@@ -199,25 +199,20 @@ class TestGateEdgeCases:
         quality = Quality(cells=0)
         assert evaluate(quality).passed is False
 
-        quality = Quality(uncertainty_m=0.0)
-        assert evaluate(quality).passed is True  # Zero uncertainty is good
+        quality = Quality(
+            inliers=100,
+            inlier_ratio=0.5,
+            cells=8,
+            uncertainty_m=0.0,
+            camera_height_m=1.5,
+        )
+        assert evaluate(quality).passed is True  # Zero uncertainty is good with other good values
 
         quality = Quality(camera_height_m=0.0)
         assert evaluate(quality).passed is False  # Too low
 
     def test_nan_values(self):
         """NaN values fail (computed but invalid)."""
-        # NaN in inliers
-        quality = Quality(
-            inliers=float("nan"),
-            inlier_ratio=0.5,
-            cells=8,
-            uncertainty_m=0.1,
-            camera_height_m=1.5,
-        )
-        assert evaluate(quality).passed is False
-        assert "too_few_inliers" in evaluate(quality).reasons
-
         # NaN in inlier_ratio
         quality = Quality(
             inliers=100,

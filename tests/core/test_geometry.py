@@ -97,19 +97,22 @@ class TestProjectPoints:
         assert np.allclose(points_2d[2], [640, 1360])
 
     def test_handles_zero_depth_gracefully(self):
-        """Points behind camera (z <= 0) don't cause division issues."""
-        points_3d = np.array([[0, 0, -1], [0, 0, 0]])
+        """Points behind camera (z <= 0) become NaN."""
+        points_3d = np.array([[0, 0, -1], [0, 0, 0], [1, 0, 1]])
         rotation = np.eye(3)
         translation = np.array([0, 0, 0])
         focal_px = 1000
         principal_point = (640, 360)
 
-        # Should not raise, may have extreme values or be clipped later
         points_2d = project_points(
             points_3d, rotation, translation, focal_px, principal_point
         )
-        assert points_2d.shape == (2, 2)
-        assert np.all(np.isfinite(points_2d))
+        assert points_2d.shape == (3, 2)
+        # Points behind camera should be NaN
+        assert np.all(np.isnan(points_2d[0]))  # z = -1
+        assert np.all(np.isnan(points_2d[1]))  # z = 0
+        # Point in front should be valid
+        assert np.isfinite(points_2d[2, 0]) and np.isfinite(points_2d[2, 1])
 
 
 class TestEstimateFocalLength:

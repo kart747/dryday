@@ -25,16 +25,16 @@ def project_points(
 
     Returns:
         (N, 2) array of 2D points in image pixels (x, y).
-        May contain points outside the image if behind camera or far away.
+        Points behind the camera (z <= 0) have NaN coordinates.
     """
     # Transform points to camera frame: P_camera = R @ P_map + t
     points_camera = points_3d @ rotation.T + translation
 
     # Perspective division: p_2d = focal * (P_camera.x/z, P_camera.y/z) + principal_point
-    # Only project points in front of camera (z > 0)
     z = points_camera[:, 2]
-    x_normalized = points_camera[:, 0] / np.maximum(z, 1e-6)
-    y_normalized = points_camera[:, 1] / np.maximum(z, 1e-6)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        x_normalized = points_camera[:, 0] / z
+        y_normalized = points_camera[:, 1] / z
 
     cx, cy = principal_point
     points_2d = np.column_stack([
@@ -42,14 +42,18 @@ def project_points(
         focal_px * y_normalized + cy,
     ])
 
+    # Points behind camera (z <= 0) become NaN
+    behind_camera = z <= 0
+    points_2d[behind_camera] = np.nan
+
     return points_2d
 
 
 def estimate_focal_length(image_size: tuple[int, int]) -> float:
     """Estimate focal length from image size.
 
-    Uses the assumption that horizontal FOV is ~80 degrees for typical phones.
-    focal_px = (width_px / 2) / tan(FOV/2)
+    Uses a 26 mm equivalent lens (typical phone main camera).
+    Focal length is independent of phone orientation (portrait vs landscape).
 
     Args:
         image_size: (width, height) in pixels.
@@ -58,8 +62,8 @@ def estimate_focal_length(image_size: tuple[int, int]) -> float:
         Estimated focal length in pixels.
     """
     width, height = image_size
-    # For 80 degree horizontal FOV: tan(40°) ≈ 0.839
-    focal_px = (width / 2) / 0.839
+    diagonal_px = np.hypot(width, height)
+    focal_px = 26 / 43.27 * diagonal_px
     return focal_px
 
 
