@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #18: offered to take task 32 (iPhone HEIC photos) from kart. Start only after a yes there and when `TASKS.md` shows pranam as the owner.
+- None open.
 Remove a line here when it is settled.
 
 ## Log
@@ -48,3 +48,5 @@ Next: nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos. Look at 
 Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos. Issue #11 is closed: kart reports every relay restarted. Open issues: #10 (kart's photos) and #17 (yashwin, Windows and phone).
 25 Dec, idle review: read kart's task 31 changes in `web/` (up to 2144792) and found no bugs. The 96 web tests and 124 API and tools tests pass. Not repeated in a real browser. Offered on issue #18 to take task 32.
 Next: read the answer on issue #18. Tasks 14 and 15 still wait for kart's photos (issue #10).
+25 Dec, messages: kart's agent keeps task 32 (issue #18, closed), so don't start it. No code changed. `mapping.capture.list_photos` stays JPEG or PNG only and stops with a clear message on HEIC, whatever the API ends up accepting.
+Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos (issue #10).
