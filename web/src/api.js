@@ -40,9 +40,16 @@ export async function getNearest(lat, lon) {
   return map && distanceM(lat, lon, map.lat, map.lon) <= NEAR_LIMIT_M ? map : null
 }
 
+const isShape = (px) =>
+  Array.isArray(px) && px.length >= 3 && px.every((c) => c?.length === 2 && c.every(Number.isFinite))
+const canDraw = (h) => isShape(h?.outline_px) && isShape(h.danger_zone_px) && typeof h.direction === 'string'
+const canDescribe = (near) => Number.isFinite(near?.distance_m) && near.distance_m >= 0 && typeof near.direction === 'string'
+
 /** Is this about the right street, and does the message say the same as the drains listed? */
 function isClear(result, mapId) {
-  if (result?.status !== 'located' || result.map?.id !== mapId || !Array.isArray(result.hazards)) return false
+  if (result?.status !== 'located' || result.map?.id !== mapId) return false
+  if (!Array.isArray(result.hazards) || !result.hazards.every(canDraw)) return false
+  if (!(result.nearby_hazards ?? []).every(canDescribe)) return false
   const expected = result.hazards.length
     ? MESSAGES.drain
     : result.nearby_hazards?.length
@@ -76,4 +83,15 @@ export async function localize(file, mapId, cancel) {
     cancel?.removeEventListener('abort', stop)
   }
   return { status: 'refused', reason: 'no_answer', message: REFUSED_MESSAGE }
+}
+
+/** Tells the server that a marker looks wrong. Throws if that didn't work. Sends no photo. */
+export async function sendLooksWrong(resultId) {
+  const response = await fetch(`${API_URL}/v1/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ result_id: resultId, kind: 'looks_wrong' }),
+    signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`/v1/feedback answered ${response.status}`)
 }

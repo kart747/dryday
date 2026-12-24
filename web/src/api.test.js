@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { MESSAGES, REFUSED_MESSAGE, getMaps, getNearest, localize } from './api.js'
+import { MESSAGES, REFUSED_MESSAGE, getMaps, getNearest, localize, sendLooksWrong } from './api.js'
 
 const photo = new File(['original bytes'], 'IMG_1.jpg', { type: 'image/jpeg' })
 const map = { id: 'lane01', version: 1, captured_on: '2026-12-25' }
-const drain = { id: 'drain-03', outline_px: [], danger_zone_px: [], direction: 'About 3 m ahead' }
+const corners = [[610, 1180], [760, 1176], [802, 1310]]
+const drain = { id: 'drain-03', outline_px: corners, danger_zone_px: corners, direction: 'About 3 m ahead' }
 const nearby = { id: 'drain-04', distance_m: 1.8, direction: 'behind you' }
 const located = { status: 'located', map, message: MESSAGES.drain, hazards: [drain] }
 const reply = (body, init) => new Response(typeof body === 'string' ? body : JSON.stringify(body), init)
@@ -64,6 +65,14 @@ test.each([
   ['a drain nearby with the message for no drain', () =>
     reply({ ...located, hazards: [], nearby_hazards: [nearby], message: MESSAGES.noDrain })],
   ['the drain message without a drain', () => reply({ ...located, hazards: [] })],
+  ['a drain without an outline', () => reply({ ...located, hazards: [{ ...drain, outline_px: [] }] })],
+  ['a drain without a danger zone', () =>
+    reply({ ...located, hazards: [{ ...drain, danger_zone_px: undefined }] })],
+  ['a corner that is not a number', () =>
+    reply({ ...located, hazards: [{ ...drain, outline_px: [[null, 2], [3, 4], [5, 6]] }] })],
+  ['a drain without a direction', () => reply({ ...located, hazards: [{ ...drain, direction: undefined }] })],
+  ['a nearby drain without a distance', () =>
+    reply({ ...located, nearby_hazards: [{ ...nearby, distance_m: null }] })],
   ['an answer about another street', () => reply({ ...located, map: { ...map, id: 'market02' } })],
 ])('refuses on %s', async (_, answer) => {
   fetch.mockResolvedValue(answer())
@@ -125,4 +134,19 @@ test('stops the upload when the person cancels', async () => {
   const answer = localize(photo, 'lane01', cancel.signal)
   cancel.abort()
   expect(await answer).toMatchObject({ status: 'refused' })
+})
+
+test('reports a marker that looks wrong', async () => {
+  fetch.mockResolvedValue(reply({ ok: true }))
+  await sendLooksWrong('r_8f2a')
+  const [url, request] = fetch.mock.calls[0]
+  expect(url).toMatch(/\/v1\/feedback$/)
+  expect(request.method).toBe('POST')
+  expect(request.headers).toEqual({ 'Content-Type': 'application/json' })
+  expect(JSON.parse(request.body)).toEqual({ result_id: 'r_8f2a', kind: 'looks_wrong' })
+})
+
+test('a report the server turns down is an error', async () => {
+  fetch.mockResolvedValue(reply({ detail: [] }, { status: 422 }))
+  await expect(sendLooksWrong('r_8f2a')).rejects.toThrow()
 })
