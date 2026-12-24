@@ -11,6 +11,12 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Machine: RTX 4050 with 6 GB, `uv` and node installed, about 169 GB free. The map must still build on 4 GB.
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
+## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
+- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Check that `pose.py` does it, also inside the 50 re-solves. The script is in that comment.
+- Issue #6: `nearby_hazards`, a warning for mapped drains just outside the photo. Once kart and yashwin agree, make the `contract:` commit and count it in task 13.
+- Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin. If the rehearsal is accepted, add a `TASKS.md` row for it and do it once `pipeline.localize` runs.
+Remove a line here when it is settled.
+
 ## Log
 24 Dec, tip for task 2 (tested by kart with pycolmap 4.2.1): write keypoints and LightGlue matches into `pycolmap.Database`, then `verify_matches`, then `incremental_mapping`. 9 photos mapped, 0.77 px error.
 Do not use COLMAP's built-in ALIKED: the pip wheels have no ONNX and it aborts. Next: task 2 once task 1 is done.
