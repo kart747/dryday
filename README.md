@@ -90,7 +90,7 @@ The limit was chosen on the same photos that showed the problem, so the table do
 - **Hidden drains:** a drain behind a wall or a car is still drawn, as if you could see through it.
 - **Mask:** it misses part of calm, mirror-like water. In the sample photos this did not change which photos were located.
 - **HEIC photos** are refused, and the app asks for a JPEG. Photos taken with the app's button on an iPhone should arrive as JPEG, according to Safari's source code (`WKFileUploadPanel.mm`). Not tested on a real iPhone.
-- **iPhone photos probably have no focal length.** By the same source code, Safari makes a new JPEG, and that step should drop the photo's details. DryDay then estimates the focal length from a usual phone main camera. On our sample photos this changed neither how many were located nor how many were wrong ([`eval/rehearsal.md`](eval/rehearsal.md), rows "focal unknown").
+- **iPhone photos probably have no focal length.** By the same source code, Safari makes a new JPEG, and that step should drop the photo's details. DryDay then estimates the focal length from a usual phone main camera. On our sample photos this changed neither how many were located nor how many were wrong ([`eval/rehearsal.md`](eval/rehearsal.md), rows "focal unknown"). Zoomed photos are mostly refused: in a synthetic test without a focal length, 0 of 15 at 0.5x, 4 of 15 at 2x and 0 of 15 at 3x were located, none with a marker over 0.5 m wrong. A real phone was not tested.
 
 ## Set up
 
