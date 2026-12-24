@@ -97,3 +97,50 @@ We trained no models. Licences and credits are in the [README](README.md#credits
 | Video | to add |
 | Page for judges (ends in `#saved`) | to add, needs real saved results and a static host |
 | Code | https://github.com/kart747/dryday, **private on 25 Dec** |
+
+## Video shot list
+
+Target 2:30, so it stays under 3:00. Shots 2 to 5 need the real map (task 14) and a real phone.
+
+| # | time | shot | say or show |
+|---|---|---|---|
+| 1 | 0:00 to 0:15 | The dry lane with its open drain | "On a dry day you can see the drain. In a flood you can't." |
+| 2 | 0:15 to 0:35 | Taking map photos, the tape, a person outlining the drain | "One person maps the street once and confirms every drain by hand." |
+| 3 | 0:35 to 1:25 | **Tarp reveal, one take, no cuts** | See below |
+| 4 | 1:25 to 1:45 | **Refusal** | "This is another street. DryDay refuses, because a wrong marker is worse than none." |
+| 5 | 1:45 to 2:10 | The results table | Only numbers from `eval/report.md`: not measured yet |
+| 6 | 2:10 to 2:30 | Limits and the app's start screen | "Not tested in a real flood. It never says a path is safe." |
+
+**Tarp reveal, in this order without stopping the camera:**
+
+1. Show the tarp lying flat over the drain, and the ground around it.
+2. Step back to safe ground. Take the photo with the app, with buildings in the frame.
+3. Keep filming while it says "Finding your position". Don't cut the wait. How long it takes is not measured yet, so time it first.
+4. Show the marker on the phone, with the tarp behind it.
+5. Pull the tarp away. The drain should be where the marker is.
+
+If the marker is wrong, keep that take and count it. Don't film until it looks right and hide the misses. Say that the tarp stands in for water. It lies flat, so it does not show how deep water shifts the view.
+
+Be safe: ask permission to put the tarp down, keep people off it, and have one person guard the drain. Don't film in a flood.
+
+**Before filming the refusal:** the app shows the same message when the server is down or has no models. Make sure the safety gate is what refuses:
+
+- [ ] `DRYDAY_STUB` is `0`, and the demo command says the answers are real
+- [ ] `/healthz` shows `models_loaded: true` and at least one map
+- [ ] The mapped lane was located just before, in the same session
+- [ ] In the app, pick the mapped lane, then photograph a different street
+- [ ] The answer's `reason` is one of the gate codes in [CONTRACT.md](CONTRACT.md), not `not_ready` or `unknown_map`
+
+If you use a stub answer or an ETH3D photo anywhere, say so on screen. ETH3D photos are CC BY-NC-SA 4.0: credit them, and check that the licence fits first.
+
+## What people still have to do
+
+- [ ] Read the ForgeHacks rules and fill in the first section
+- [ ] Lane photos, test photos and drain outlines (issue #10, tasks 14 and 15)
+- [ ] Put the lane results in the table above
+- [ ] Film and upload the video
+- [ ] Make the repo public or share the judge page, then open every link signed out
+- [ ] Choose a licence (the repo has no LICENSE file)
+- [ ] Confirm that nobody wrote code for this before 20 Dec. The first commit is from 24 Dec.
+- [ ] Say how AI was used. The repo shows that AI coding agents worked on it ([AGENTS.md](AGENTS.md)), so the text should say so too.
+- [ ] Team names
