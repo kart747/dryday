@@ -68,6 +68,15 @@ def read_marks(path: Path, sizes: dict[str, tuple[int, int]]) -> Marks:
     return marks
 
 
+def pixel_ray(image, px) -> np.ndarray:
+    """Unit direction from the camera through a photo pixel, in map axes."""
+    xy = image.camera.cam_from_img(np.asarray(px, float))
+    if xy is None:  # the lens model cannot be undone this far from the centre
+        raise MarksError(f"{list(px)} is too close to the edge of {image.name} to be used")
+    ray = image.cam_from_world().rotation.matrix().T @ np.array([*xy, 1.0])
+    return ray / np.linalg.norm(ray)
+
+
 def triangulate(rec, observations: list[tuple[str, tuple[float, float]]]) -> np.ndarray:
     """3D position of one spot seen in 2 or more photos, in the map's own units.
 
@@ -82,10 +91,8 @@ def triangulate(rec, observations: list[tuple[str, tuple[float, float]]]) -> np.
 
     centres, rays = [], []
     for image, px in seen:
-        x, y = image.camera.cam_from_img(px)
-        ray = image.cam_from_world().rotation.matrix().T @ np.array([x, y, 1.0])
         centres.append(image.projection_center())
-        rays.append(ray / np.linalg.norm(ray))
+        rays.append(pixel_ray(image, px))
     centres, rays = np.array(centres), np.array(rays)
 
     cosines = np.clip(rays @ rays.T, -1, 1)

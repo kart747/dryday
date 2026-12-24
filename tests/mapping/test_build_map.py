@@ -6,18 +6,11 @@ import numpy as np
 import pytest
 
 from mapping import build_map
+from mapping.anchor import write_hazards
 from mapping.bundle import load_bundle, parse_bundle_path
 
 DAY = "2026-12-25"
-HAZARD = {
-    "id": "synthetic-01",
-    "type": "open_drain",
-    "outline_m": [[0, 0, 1], [1, 0, 1], [1, 0, 2]],
-    "anchor_spread_m": 0.01,
-    "source_photos": ["synthetic_00.png"],
-    "confirmed_by": "synthetic test",
-    "confirmed_at": DAY,
-}
+DRAIN = np.array([(-0.4, 0, 6), (0.2, 0, 6), (0.2, 0, 7.5), (-0.4, 0, 7.5)])
 
 
 def quiet(_):
@@ -31,8 +24,23 @@ def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
     # Without a person's confirmation the map must not load.
     with pytest.raises(FileNotFoundError, match="nobody has confirmed"):
         load_bundle(out)
-    (out / "hazards.json").write_text(json.dumps([HAZARD]))
+    drain = {
+        "id": "synthetic-01",
+        "outlines": [
+            {"photo": lane.names[i], "px": lane.project(i, DRAIN)[0].tolist()} for i in (0, 3, 5)
+        ],
+        "confirmed_by": "synthetic test",
+        "confirmed_at": DAY,
+    }
+    (tmp_path / "drains.json").write_text(json.dumps([drain]))
+    write_hazards(tmp_path / "drains.json", out, log=quiet)
     loaded = load_bundle(out)
+
+    # The drain keeps its real size through the whole chain.
+    [hazard] = loaded.hazards
+    sides = np.linalg.norm(np.diff(hazard.outline_m, axis=0), axis=1)
+    np.testing.assert_allclose(sides, [0.6, 1.5, 0.6], atol=0.03)
+    assert hazard.anchor_spread_m < 0.05
 
     assert (loaded.info.id, loaded.info.version, loaded.info.captured_on) == ("synthetic", 1, DAY)
     assert loaded.info.lat is None
