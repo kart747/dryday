@@ -19,3 +19,6 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 
 Task 6 done (25 Dec): Implemented core/geometry.py with project_points (3D-to-2D projection), estimate_focal_length, camera_height_from_pose; core/gate.py with evaluate() that checks 5 safety criteria; added gate refusal reason codes to CONTRACT.md; 25 unit tests all passing.
 Next: Task 7 (GPU match.py) requires task 17 (PyTorch GPU setup); check if task 17 is done or start if unblocked.
+
+Task 20 done (25 Dec): Fixed 3 bugs in task 6: (1) gate.py now fails when values are None or NaN, not passes; (2) camera_height_from_pose now uses full camera pose (R, t) not just t[1], correctly handling tilted cameras; (3) estimate_focal_length changed from 50° diagonal to 80° horizontal FOV, reducing focal length by ~1.8x for typical phones. Updated all tests to match corrected behavior. Task 17 (PyTorch GPU) now done, so can proceed with GPU tasks 7-9.
+Next: Task 7 (GPU match.py) - should work now that task 17 is done and torch.cuda.is_available() returns True.
