@@ -62,11 +62,20 @@ Photos are processed in memory and never stored.
 | New photos of 2 places with a correct map | 22 of 23 located, none wrong, worst marker 0.10 m off |
 | The same photos with painted water | 19 of 19 located, none wrong |
 | Photos of clearly different places | 0 of 279 accepted |
-| **Photos of a similar building** | **6 of 152 accepted, all wrong** |
-| **The other wing of the same building** | **1 photo placed 29 m off** |
+| **Photos of a similar building** | **12 of 152 accepted, all wrong** |
+| **The other wing of the same building** | **2 photos placed 26 m and 29 m off** |
 | **Maps built from repeated windows** | **2 of 5 maps came out folded, with no error message** |
 
-These runs used an older gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, 45% refuses all 7 lookalike photos above, but also 18 of 112 right answers. It was chosen on these photos, so this does not prove that lookalike streets are always refused. The full test has not been repeated with 45%, and the value may still change. The position solver's error limit was also changed on the same day, and we have not confirmed that these runs include that change.
+These runs used a gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, it stops 13 of the 14 lookalike photos above, but also refuses 16 of 114 right answers:
+
+| lowest share of agreeing matches | right answers kept | wrong places accepted |
+|---|---|---|
+| 25% (used for the results above) | 114 of 114 | 14 |
+| 35% (proposed) | 110 of 114 | 2 |
+| 45% (now in the app) | 98 of 114 | 1 |
+| 55% | 87 of 114 | 0 |
+
+The final value is not decided yet. These limits were compared on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere.
 
 **Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. Seconds per photo on a real map: not measured yet.
 
@@ -77,7 +86,7 @@ These runs used an older gate that accepted 25% agreeing matches. The limit is n
 - **Folded maps:** walls that look the same can fold a map. `mapping.reconstruct` prints the size of the area the photos cover, and a person must compare it with the real street.
 - **Only what is mapped:** a drain that is new, or was missed on the dry day, is not shown. Every result shows the date of the map.
 - **Flat road:** the road is treated as one flat plane. A drain edge 10 cm below the road can already be rejected.
-- **Far drains:** markers get less exact with distance. In the sample photos, drains 25 to 29 m away were marked 0.77 to 0.87 m off.
+- **Far drains:** markers get less exact with distance. In the sample photos, drains 25 to 29 m away were marked 0.70 to 0.91 m off.
 - **Hidden drains:** a drain behind a wall or a car is still drawn, as if you could see through it.
 - **Mask:** it misses part of calm, mirror-like water. In the sample photos this did not change which photos were located.
 - **HEIC photos** are refused. Use JPEG.
