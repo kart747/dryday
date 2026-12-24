@@ -64,7 +64,7 @@ Photos are processed in memory and never stored.
 | Photos of clearly different places | 0 of 279 accepted |
 | **Photos of a similar building** | **12 of 152 accepted, all wrong** |
 | **The other wing of the same building** | **2 photos placed 26 m and 29 m off** |
-| **Maps built from repeated windows** | **2 of 5 maps came out folded, with no error message** |
+| **Maps built from repeated windows** | **2 of 5 maps came out folded.** Nothing reported it then, the build now warns on both |
 
 These runs used a gate that accepted 25% agreeing matches. The limit is now 35%. Applied to the same photos, it stops 12 of the 14 lookalike photos above and refuses 4 of 114 right answers. **2 lookalike photos still get through:**
 
@@ -83,7 +83,7 @@ The limit was chosen on the same photos that showed the problem, so the table do
 
 - **Not tested:** real floods, a tarp over a real drain, phone photos, and photos from a different day than the map.
 - **Similar streets:** the gate can accept a street that looks like the mapped one. This is the most dangerous failure we know of.
-- **Folded maps:** walls that look the same can fold a map. `mapping.reconstruct` prints the size of the area the photos cover, and a person must compare it with the real street.
+- **Folded maps:** walls that look the same can fold a map. `mapping.reconstruct` warns when photos point another way than their own matches say. On sample data it warned on 14 of 15 folded maps and on none of 15 good ones, but these maps share photos, and most were used to choose the limits. It cannot see a map that slipped along a straight street. So a person must always compare the printed size of the area the photos cover with the real street, also when there is no warning.
 - **Only what is mapped:** a drain that is new, or was missed on the dry day, is not shown. Every result shows the date of the map.
 - **Flat road:** the road is treated as one flat plane. A drain edge 10 cm below the road can already be rejected.
 - **Far drains:** markers get less exact with distance. In the sample photos, drains 25 to 29 m away were marked 0.70 to 0.91 m off.
@@ -132,7 +132,7 @@ Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside 
    ```bash
    uv run python -m tools.review_drains marks <map photos folder>
    ```
-2. **Build the map.** Compare the size it prints with the real street. If they differ, the map is folded: do not use it.
+2. **Build the map.** Always compare the size it prints with the real street, also when it prints no warning. If they differ, or it warns that the map may be folded, do not use the map.
    ```bash
    uv run python -m mapping.reconstruct <map photos folder> maps/lane01/v1
    ```
