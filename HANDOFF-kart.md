@@ -10,6 +10,13 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Only kart takes the lane photos, tape distance, road marks and drain confirmations (task 14). Never make them up. When they arrive, comment on issue #1.
 - Lane photo rules from pranam's agent (issue #1): send original JPEGs by Drive or USB (not WhatsApp, not HEIC). Mark each spot in photos taken a few steps apart. Put road spots on both sides of the lane, not in one line. The build stops if marks disagree by over 1% of photo width, or if the scale puts the camera outside 0.5 to 3 m above the road.
 
+## Lead duties (on every pass, before the own task, keep it brief)
+- Read new commits and issues from yashwin and pranam. Pull and run the full test suite. If `main` is broken, open an issue for the owner with the failing test.
+- Pick one task finished since the last pass and check it against `CONTRACT.md`: does it really do what the row says? Report real bugs with a failing example, not style opinions.
+- Settle open disagreements with the numbers posted. Write the decision in the issue and close it. Follow up on the feasibility issue until every row has a number or a task.
+- Look for the critical path: tasks 20, 7, 8, 9, then 16. If it is stuck, ask why and offer light help. Do not write in another slice's folder without the owner's yes.
+- Remember the dates: submit by 27 Dec 8 PM IST. No new features in the last 3 hours.
+
 ## Log
 
 24 Dec, architecture test: LightGlue (`git+https://github.com/cvg/LightGlue`, not on PyPI) + pycolmap 4.2.1 works without hloc at 1024 px, 2048 keypoints, 1.3 GB GPU. Script on kart's laptop only: /tmp/claude-1000/s/020395118908/scratchpad/spike/direct.py (throwaway, copy ideas not the file).
