@@ -41,3 +41,29 @@ test('says so when the file is not a photo', async () => {
   vi.stubGlobal('createImageBitmap', () => Promise.reject(new DOMException('', 'InvalidStateError')))
   expect(await checkPhoto(new File(['not a photo'], 'notes.jpg'))).toBe('unreadable')
 })
+
+// The first bytes of a file in the same container: box size, 'ftyp', main brand, version, other brands.
+const container = (...brands) => {
+  const [main, ...others] = brands
+  const size = 16 + 4 * others.length
+  return new File([new Uint8Array([0, 0, 0, size]), `ftyp${main}\0\0\0\0${others.join('')}`, 'heic'], 'photo')
+}
+
+test.each([[['heic', 'mif1', 'heic']], [['mif1', 'mif1', 'heic']], [['heix']], [['hevc', 'msf1']]])(
+  'a HEIC photo is named as such, even if the browser could open it: %s',
+  async (brands) => {
+    const open = vi.fn()
+    vi.stubGlobal('createImageBitmap', open)
+    expect(await checkPhoto(container(...brands))).toBe('heic')
+    expect(open).not.toHaveBeenCalled()
+  },
+)
+
+test.each([
+  ['AVIF', container('avif', 'mif1', 'miaf')],
+  ['a JPEG with a HEIC name', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe1]), 'heic'], 'a.heic', { type: 'image/heic' })],
+  ['an empty file', new File([], 'a.heic')],
+])('%s is not called HEIC', async (_, file) => {
+  vi.stubGlobal('createImageBitmap', () => Promise.reject(new DOMException('', 'InvalidStateError')))
+  expect(await checkPhoto(file)).toBe('unreadable')
+})

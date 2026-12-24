@@ -49,10 +49,25 @@ export function judge(gray, width, height) {
   return (100 * edges) / bright < MIN_EDGE_PERCENT ? 'blurred' : 'ok'
 }
 
-/** 'ok', 'blurred', 'dark' or 'unreadable'. Only looks at a small copy, the file stays as it is. */
+/**
+ * Is this a HEIC photo? The server can't open those. Looks at the brands in the file's first box,
+ * because the name and type can be missing or wrong.
+ */
+async function isHeic(file) {
+  const bytes = new Uint8Array(await file.slice(0, 128).arrayBuffer())
+  const text = String.fromCharCode(...bytes)
+  if (text.slice(4, 8) !== 'ftyp') return false
+  const size = new DataView(bytes.buffer).getUint32(0)
+  const brands = [text.slice(8, 12), ...(text.slice(16, size).match(/.{4}/gs) ?? [])]
+  return brands.some((brand) => /^he[iv][cxms]$/.test(brand))
+}
+
+/** 'ok', 'blurred', 'dark', 'heic' or 'unreadable'. Only looks at a small copy, the file stays as it is. */
 export async function checkPhoto(file) {
   let bitmap
   try {
+    // Before decoding, because Safari can open HEIC and the server would then refuse it without a reason.
+    if (await isHeic(file)) return 'heic'
     bitmap = await createImageBitmap(file)
     const scale = SIDE_PX / Math.max(bitmap.width, bitmap.height)
     const canvas = document.createElement('canvas')

@@ -142,7 +142,7 @@ test('the guide says where to stand and where to point', async () => {
   expect(screen.getByText(/point along the lane/i)).toBeTruthy()
   expect(screen.getByRole('heading', { name: /lane01/ })).toBeTruthy()
   expect(screen.getByText(/include buildings and signs/i)).toBeTruthy()
-  // The phone's own camera app keeps the focal length in the file.
+  // The phone's own camera app takes full-size photos, and some keep the focal length in the file.
   expect(screen.getByLabelText(/take the photo/i).getAttribute('capture')).toBe('environment')
 })
 
@@ -170,6 +170,7 @@ test.each([
   ['blurred', /blurred/i],
   ['dark', /too dark/i],
   ['unreadable', /can't read this photo/i],
+  ['heic', /HEIC.*JPEG/],
 ])('a %s photo is not uploaded, and can be taken again', async (verdict, text) => {
   checkPhoto.mockResolvedValueOnce(verdict)
   await openGuide()
