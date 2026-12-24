@@ -51,6 +51,37 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 
 Photos are processed in memory and never stored.
 
+## Measured so far
+
+**On our street: not measured yet.** The test needs a mapped street and photos with known drain positions.
+
+**On public sample photos.** We ran the chain on 5 places from [ETH3D](https://www.eth3d.net). These photos are dry, taken with a good camera, and each place was photographed on one day. The drains and the water in them are synthetic. Full tables: [eval/rehearsal.md](eval/rehearsal.md).
+
+| question | result |
+|---|---|
+| New photos of 2 places with a correct map | 22 of 23 located, none wrong, worst marker 0.10 m off |
+| The same photos with painted water | 19 of 19 located, none wrong |
+| Photos of clearly different places | 0 of 279 accepted |
+| **Photos of a similar building** | **6 of 152 accepted, all wrong** |
+| **The other wing of the same building** | **1 photo placed 29 m off** |
+| **Maps built from repeated windows** | **2 of 5 maps came out folded, with no error message** |
+
+These runs used an older gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, 45% refuses all 7 lookalike photos above, but also 18 of 112 right answers. It was chosen on these photos, so this does not prove that lookalike streets are always refused. The full test has not been repeated with 45%, and the value may still change.
+
+**Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. Seconds per photo on a real map: not measured yet.
+
+## Limits
+
+- **Not tested:** real floods, a tarp over a real drain, phone photos, and photos from a different day than the map.
+- **Similar streets:** the gate can accept a street that looks like the mapped one. This is the most dangerous failure we know of.
+- **Folded maps:** walls that look the same can fold a map. `mapping.reconstruct` prints the size of the area the photos cover, and a person must compare it with the real street.
+- **Only what is mapped:** a drain that is new, or was missed on the dry day, is not shown. Every result shows the date of the map.
+- **Flat road:** the road is treated as one flat plane. A drain edge 10 cm below the road can already be rejected.
+- **Far drains:** markers get less exact with distance. In the sample photos, drains 25 to 29 m away were marked 0.77 to 0.87 m off.
+- **Hidden drains:** a drain behind a wall or a car is still drawn, as if you could see through it.
+- **Mask:** it misses part of calm, mirror-like water. In the sample photos this did not change which photos were located.
+- **HEIC photos** are refused. Use JPEG.
+
 ## Set up
 
 You need [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. uv installs Python 3.11 itself.
