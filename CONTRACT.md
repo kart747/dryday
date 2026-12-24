@@ -174,11 +174,12 @@ Gate refusal reason codes:
 | `too_much_uncertainty` | position uncertainty above 0.5 m |
 | `camera_height_out_of_range` | camera height outside 0.8–2.2 m |
 
-Refusal reason codes from the API itself, before the pipeline runs:
+Refusal reason codes from the API itself:
 | reason | meaning |
 |--------|---------|
 | `unknown_map` | `map_id` is not a loaded map |
-| `not_ready` | the map is loaded but the locating pipeline is not |
+| `not_ready` | the map is loaded, but the models are not, or the pipeline failed on this photo. The API log says why |
+| `unreadable_photo` | the file is not a whole photo in a format the API can open. HEIC does not work yet |
 
 `POST /v1/localize` answers 200 for every request that holds a photo and a `map_id`. A broken request gets 4xx without a `LocalizeResult`: 411 (no `Content-Length`), 413 (over 30 MB), 400 or 422 (malformed or a missing field). The web app must show the refused message for any non-200 answer or network error.
 
