@@ -1,0 +1,83 @@
+"""Runs the real pycolmap on a synthetic lane. Only ALIKED and LightGlue are faked."""
+
+import json
+
+import numpy as np
+import pytest
+
+from mapping import build_map
+from mapping.bundle import load_bundle, parse_bundle_path
+
+DAY = "2026-12-25"
+HAZARD = {
+    "id": "synthetic-01",
+    "type": "open_drain",
+    "outline_m": [[0, 0, 1], [1, 0, 1], [1, 0, 2]],
+    "anchor_spread_m": 0.01,
+    "source_photos": ["synthetic_00.png"],
+    "confirmed_by": "synthetic test",
+    "confirmed_at": DAY,
+}
+
+
+def quiet(_):
+    pass
+
+
+def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
+    out = build_map(lane_photos, tmp_path / "maps" / "synthetic" / "v1", captured_on=DAY, log=quiet)
+    assert [p.name for p in out.parent.iterdir()] == ["v1"]  # no temporary folder left
+
+    # Without a person's confirmation the map must not load.
+    with pytest.raises(FileNotFoundError, match="nobody has confirmed"):
+        load_bundle(out)
+    (out / "hazards.json").write_text(json.dumps([HAZARD]))
+    loaded = load_bundle(out)
+
+    assert (loaded.info.id, loaded.info.version, loaded.info.captured_on) == ("synthetic", 1, DAY)
+    assert loaded.info.lat is None
+    assert loaded.features.keys() == set(lane.names)
+
+    images = {i.name: i for i in loaded.reconstruction.images.values()}
+    centres = np.array([images[name].projection_center() for name in lane.names])
+    np.testing.assert_allclose(centres[:, 1], lane.centres[:, 1], atol=0.03)
+    distances = np.linalg.norm(centres - centres[0], axis=1)
+    truth = np.linalg.norm(lane.centres - lane.centres[0], axis=1)
+    np.testing.assert_allclose(distances, truth, atol=0.05)
+
+    # Every keypoint leads to the right 3D point: road points must land on y = 0.
+    is_road = lane.points[:, 1] == 0
+    heights = []
+    for name, image in images.items():
+        ids = loaded.features[name].descriptors[:, 0].astype(int)
+        for point_id, point in zip(ids, image.points2D, strict=True):
+            if is_road[point_id] and point.has_point3D():
+                heights.append(loaded.reconstruction.point3D(point.point3D_id).xyz[1])
+    assert len(heights) > 200
+    assert np.percentile(np.abs(heights), 90) < 0.05
+
+
+def test_existing_map_is_never_overwritten(lane_photos, tmp_path):
+    out = tmp_path / "synthetic" / "v1"
+    out.mkdir(parents=True)
+    with pytest.raises(FileExistsError, match="use v2"):
+        build_map(lane_photos, out, captured_on=DAY, log=quiet)
+
+
+def test_missing_date_is_asked_for_not_guessed(lane_photos, tmp_path):
+    with pytest.raises(ValueError, match="captured_on"):
+        build_map(lane_photos, tmp_path / "synthetic" / "v1", log=quiet)
+
+
+def test_photos_that_do_not_match_give_a_clear_error(lane_photos, tmp_path, monkeypatch):
+    from locate import features
+
+    monkeypatch.setattr(features, "match", lambda a, b: np.empty((0, 2), np.int64))
+    with pytest.raises(ValueError, match="no two photos match"):
+        build_map(lane_photos, tmp_path / "synthetic" / "v1", captured_on=DAY, log=quiet)
+
+
+def test_bundle_path():
+    assert parse_bundle_path("maps/lane01/v12") == ("lane01", 12)
+    with pytest.raises(ValueError, match="maps/<map_id>"):
+        parse_bundle_path("maps/lane01")
