@@ -70,14 +70,22 @@ def save_results(
     if not client.get("/healthz").raise_for_status().json()["models_loaded"]:
         raise NotSaved("the API has no models loaded, or runs with DRYDAY_STUB=1 (stub answers)")
 
-    entries, pictures, taken = [], [], set()
+    out.mkdir(parents=True, exist_ok=True)
+    listing = out / "results.json"
+    old = json.loads(listing.read_text(encoding="utf-8")) if listing.exists() else []
+    # New photos never reuse a name, so the old page stays whole until results.json is replaced.
+    taken = {name.lower() for name in [*os.listdir(out), *(entry["photo"] for entry in old)]}
+
+    entries, pictures = [], []
     for path, caption in photos:
         if not caption.strip():
             raise NotSaved(f"{path}: write a caption that says what the photo shows")
+        if path.resolve().parent == out.resolve():
+            raise NotSaved(f"{path}: use the original photo, not a file from the page's own folder")
         data = path.read_bytes()
         result = _ask(client, map_id, path, data)
         pixels, _ = read_photo(data)
-        if _is_painted(path) and "synthetic" not in caption.lower():
+        if _is_painted(path) and not caption.lower().startswith("synthetic"):
             caption = f"Synthetic painted water: {caption}"
         picture = Image.fromarray(pixels)  # from bare pixels, so no metadata can come along
         width, height = picture.size
@@ -93,17 +101,19 @@ def save_results(
             }
         )
 
-    out.mkdir(parents=True, exist_ok=True)
-    listing = out / "results.json"
-    old = json.loads(listing.read_text(encoding="utf-8")) if listing.exists() else []
-    for entry, picture in zip(entries, pictures, strict=True):
-        picture.save(out / entry["photo"], "JPEG", quality=85)
     partial = out / ".results.json.partial"
-    text = json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
-    partial.write_text(text, encoding="utf-8")
-    os.replace(partial, listing)
-    for name in {entry["photo"] for entry in old} - {entry["photo"] for entry in entries}:
-        (out / Path(name).name).unlink(missing_ok=True)
+    try:
+        for entry, picture in zip(entries, pictures, strict=True):
+            picture.save(out / entry["photo"], "JPEG", quality=85)
+        text = json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
+        partial.write_text(text, encoding="utf-8")
+        os.replace(partial, listing)
+    except BaseException:  # also Ctrl+C
+        for name in [partial.name, *(entry["photo"] for entry in entries)]:
+            (out / name).unlink(missing_ok=True)
+        raise
+    for entry in old:
+        (out / Path(entry["photo"]).name).unlink(missing_ok=True)
     return entries
 
 
@@ -122,7 +132,7 @@ def main() -> None:
     try:
         with httpx.Client(base_url=args.api, timeout=TIMEOUT_S) as client:
             entries = save_results(client, args.map_id, photos, args.out)
-    except (NotSaved, httpx.HTTPError, OSError) as error:
+    except (NotSaved, httpx.HTTPError, OSError, ValueError) as error:
         raise SystemExit(f"Not saved: {error}") from error
     for entry in entries:
         result = entry["result"]
