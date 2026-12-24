@@ -3,7 +3,16 @@
 DryDay maps a street on a dry day, then marks its hidden drains on a photo taken during a flood.
 It only ever says "don't step here". It never says a path is safe.
 
-Design: [PLAN.md](PLAN.md). Shared shapes and routes: [CONTRACT.md](CONTRACT.md).
+When it is not sure where the photo was taken, it refuses, because a confident wrong marker is worse than no marker.
+
+## Status on 25 December 2026
+
+- The whole chain runs, from dry-day photos to a marker on a new photo. So far it was only tried on public sample photos and synthetic pictures.
+- **No real street is mapped yet, and there are no results from a real street or a real flood.**
+- Maps are not in git. A fresh clone can run the tests and the app with a made-up example.
+
+[CONTRACT.md](CONTRACT.md) has the current routes, data shapes and safety limits.
+[PLAN.md](PLAN.md) is the plan we started from. Where the two differ, CONTRACT.md is right.
 
 ## Set up
 
