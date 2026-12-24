@@ -31,6 +31,7 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `locate.features.match(a, b) -> (N, 2) int array` | two `Features` | matched keypoint indices | p2 (first version in task 1) |
 | `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
 | `mapping.build_map(photos_dir, out_dir)` | photos plus `marks.json` in the same folder | map bundle folder | p3 |
+| `mapping.bundle.load_bundle(path) -> MapBundle` | one `maps/<map_id>/v<n>/` folder | loaded `MapBundle`. Needs no GPU. Fails if `hazards.json` is missing, because then nobody has confirmed the drains | p3 |
 
 ## Map bundle (written by p3, read by p1 and p2)
 ```text
@@ -42,7 +43,12 @@ maps/<map_id>/v<n>/
 ```
 
 ## Data shapes
-All map coordinates are metres, road plane at y = 0.
+All map coordinates are metres, road plane at y = 0. **y points up** and the axes are right-handed, so a camera 1.5 m above the road has y = +1.5. COLMAP poses are map to camera (`x_cam = R @ x_map + t`), so the camera position is `-R.T @ t`, not `t`.
+
+`manifest.json` holds at least these keys (values are examples). `lat` and `lon` are `null` when the photos have no GPS:
+```json
+{"id": "lane01", "version": 1, "captured_on": "2026-12-25", "lat": 12.97, "lon": 77.59, "scale_m_per_unit": 0.84, "models": {"features": "aliked-n16", "matcher": "lightglue-aliked", "pycolmap": "4.2.1"}}
+```
 
 `hazards.json` entry:
 ```json
