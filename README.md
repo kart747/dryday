@@ -31,6 +31,9 @@ npm --prefix web run dev                                # http://localhost:5173
 No GPU or map yet? Set `DRYDAY_STUB=1` in `.env` and the API returns a made-up example for map `lane01`.
 Any other `map_id` is refused, so you can test both cards.
 
+If there is a map, the API loads its models before it answers, and downloads them the first time (several hundred MB).
+`/healthz` shows `models_loaded: true` when photos can be located. If it is `false`, every photo is refused and the log says why.
+
 Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .env ...`.
 
 ## Test
