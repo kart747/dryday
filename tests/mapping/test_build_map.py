@@ -5,10 +5,10 @@ import json
 import numpy as np
 import pytest
 
-from mapping import build_map
+from mapping import build_map, reconstruct
 from mapping.anchor import write_hazards
 from mapping.bundle import load_bundle, parse_bundle_path
-from mapping.reconstruct import walk_size
+from mapping.reconstruct import photos_against_map, walk_size
 
 DAY = "2026-12-25"
 DRAIN = np.array([(-0.4, 0, 6), (0.2, 0, 6), (0.2, 0, 7.5), (-0.4, 0, 7.5)])
@@ -53,8 +53,9 @@ def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
     distances = np.linalg.norm(centres - centres[0], axis=1)
     truth = np.linalg.norm(lane.centres - lane.centres[0], axis=1)
     np.testing.assert_allclose(distances, truth, atol=0.05)
-    walk = json.loads((out / "manifest.json").read_text())["stats"]["walk_m"]
-    np.testing.assert_allclose(walk, walk_size(lane.centres), atol=0.1)
+    stats = json.loads((out / "manifest.json").read_text())["stats"]
+    np.testing.assert_allclose(stats["walk_m"], walk_size(lane.centres), atol=0.1)
+    assert stats["photos_against_map"] == []
 
     # Every keypoint leads to the right 3D point: road points must land on y = 0.
     is_road = lane.points[:, 1] == 0
@@ -71,6 +72,46 @@ def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
 def test_walk_size_is_measured_on_the_ground_in_any_direction():
     corners = np.array([[0, 1.4, 0], [6, 1.6, 8], [6 - 1.6, 1.5, 8 + 1.2], [-1.6, 1.5, 1.2]])
     np.testing.assert_allclose(walk_size(corners), [10, 2], atol=1e-9)
+
+
+def about_y(degrees):
+    c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def pair_turns(lane, count=200):
+    """What each synthetic photo pair says about its turn, without any map."""
+    n, r = lane.names, lane.rotations
+    return {(n[i], n[j]): (count, r[j] @ r[i].T) for i in range(12) for j in range(i + 1, 12)}
+
+
+def test_photo_that_the_map_turned_is_reported(lane, true_map):
+    turns = pair_turns(lane)
+    assert photos_against_map(true_map, turns) == []
+
+    # The map was built with photo 3 the right way round, but its own matches say otherwise.
+    for pair, (count, turn) in turns.items():
+        if lane.names[3] in pair:
+            turns[pair] = (count, about_y(90) @ turn)
+    assert photos_against_map(true_map, turns) == [lane.names[3]]
+
+
+def test_small_turns_weak_pairs_and_photos_outside_the_map_are_no_sign_of_a_fold(lane, true_map):
+    noisy = {pair: (n, about_y(15) @ turn) for pair, (n, turn) in pair_turns(lane).items()}
+    assert photos_against_map(true_map, noisy) == []
+    weak = {pair: (99, about_y(90) @ turn) for pair, (_, turn) in pair_turns(lane).items()}
+    assert photos_against_map(true_map, weak) == []
+    assert photos_against_map(true_map, {(lane.names[0], "not_in_map.png"): (500, about_y(90))}) == []
+
+
+def test_build_warns_about_a_folded_map_and_records_it(lane, lane_photos, tmp_path, monkeypatch):
+    turned = {pair: (n, about_y(90) @ turn) for pair, (n, turn) in pair_turns(lane).items()}
+    monkeypatch.setattr(reconstruct, "_read_turns", lambda path, pairs: turned)
+    said = []
+    out = build_map(lane_photos, tmp_path / "synthetic" / "v1", captured_on=DAY, log=said.append)
+    assert any("WARNING: this map may be folded" in line for line in said)
+    stats = json.loads((out / "manifest.json").read_text())["stats"]
+    assert stats["photos_against_map"] == lane.names
 
 
 def test_existing_map_is_never_overwritten(lane_photos, tmp_path):

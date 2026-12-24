@@ -17,7 +17,7 @@ inlier ratio of 0.25 or more, and the match error limit in `locate/pose.py` from
 | Photos of clearly different places | 0 of 279 accepted |
 | **Photos of a similar building** | **12 of 152 accepted, all wrong** |
 | **The other wing of the same building** | **2 photos placed 26 and 29 m off** |
-| **Maps with repeated windows** | **2 of 5 maps were folded, and nothing reported it** |
+| **Maps with repeated windows** | **2 of 5 maps were folded, and nothing reported it then. `build_map` now warns on both** |
 
 **With today's gate (0.35, decided after these runs):** counted again from the same saved answers, not
 a new run. The first four rows stay the same. Photos of a similar building drop to **2 of 152
@@ -40,6 +40,31 @@ on these photos, so this does not prove that lookalike streets are refused.
    | facade_left | 9.2 x 4.5 m | 9.1 x 4.4 m |
    | facade (folded) | 36.0 x 12.5 m | 31.3 x 11.8 m |
    | courtyard (folded) | 8.0 x 8.2 m | 12.8 x 9.1 m |
+
+   **Can the build notice a fold itself? Mostly (task 34, 25 Dec).** `build_map` now warns when a photo
+   points another way in the map than its own matches say: at least 15% of the matches in its strong
+   pairs (100 or more matches that fit) disagree with the map by more than 20 degrees. Tried on the 5
+   maps above and 25 more from other subsets of the same photos, still sample data:
+
+   | signal | 15 folded maps | 15 good maps |
+   |---|---|---|
+   | **Photos turned against their own matches (used)** | **14 warned, share 0.21 to 1.00** | **0 warned, share at most 0.05** |
+
+   Two simpler signals were tried on the first 5 maps and dropped, because they do not separate them:
+
+   | signal | courtyard, facade (folded) | facade_left, electro, terrace (good) |
+   |---|---|---|
+   | Photos at least 5 apart in order, but within one step in the map | 4.8%, 1.4% | 5.7%, 6.5%, 7.3% |
+   | Photos the map puts side by side, but with under a fifth of the matches expected | 0%, 0.5% | 0%, 0%, 0% |
+
+   Read this with care. "Folded" means at least one photo is more than 0.5 m off, and in 4 of the 15
+   it is a single photo. It is 5 places only, the subsets share photos, and the limits were
+   chosen on most of these maps. Three maps of all photos of a place, not looked at before the limits
+   were set, came out right (2 folded, 1 good). The missed map has 3 photos off with no strong pair
+   against them. The warning names photos that disagree, not always the ones that are wrong. It is
+   **blind to a map that slipped along a straight lane without turning**, which repeated shutters
+   could cause, and no sample map tests that. So comparing the walk size with the real lane stays
+   the main check, also when there is no warning.
 
 2. **Lookalike buildings pass the gate.** The 12 accepted photos and the 2 of the other wing had 154
    to 500 inliers. The number of inliers does not help, the inlier ratio does. Below, "right answers"

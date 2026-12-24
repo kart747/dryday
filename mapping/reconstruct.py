@@ -25,6 +25,10 @@ from mapping.capture import PhotoInfo
 MIN_PHOTOS = 3
 MIN_MATCHES = 15  # COLMAP ignores photo pairs with fewer
 MIN_SHARE_IN_MAP = 0.5
+# Signs of a folded map, chosen on public sample photos: see "Folded maps" in eval/rehearsal.md.
+FOLD_MIN_MATCHES = 100
+FOLD_MIN_TURN_DEG = 20.0
+FOLD_MIN_SHARE = 0.15
 SEED = 0
 
 Log = Callable[[str], None]
@@ -75,8 +79,46 @@ def _write_database(path: Path, features, matches, infos: dict[str, PhotoInfo]) 
             db.write_matches(image_ids[a], image_ids[b], found.astype(np.uint32))
 
 
+def _read_turns(path: Path, pairs) -> dict[tuple[str, str], tuple[int, np.ndarray]]:
+    """Per photo pair: matches that fit, and the turn from a to b by those two photos alone."""
+    import pycolmap
+
+    turns = {}
+    with pycolmap.Database.open(path) as db:
+        ids = {image.name: image.image_id for image in db.read_all_images()}
+        for a, b in pairs:
+            found = db.read_two_view_geometry(ids[a], ids[b])
+            if found.cam2_from_cam1 is not None:
+                turn = found.cam2_from_cam1.rotation.matrix()
+                turns[a, b] = (len(found.inlier_matches), turn)
+    return turns
+
+
+def photos_against_map(rec, turns: dict[tuple[str, str], tuple[int, np.ndarray]]) -> list[str]:
+    """Photos whose own matches say they point another way than in the map: it may be folded.
+
+    Blind to a map that slipped along the lane without turning, and to weakly matched photos.
+    """
+    in_map = {
+        i.name: i.cam_from_world().rotation.matrix() for i in rec.images.values() if i.has_pose
+    }
+    total, against = Counter(), Counter()
+    for (a, b), (count, turn) in turns.items():
+        if count < FOLD_MIN_MATCHES or a not in in_map or b not in in_map:
+            continue
+        gap = turn @ (in_map[b] @ in_map[a].T).T
+        degrees = np.degrees(np.arccos(np.clip((np.trace(gap) - 1) / 2, -1, 1)))
+        for name in (a, b):
+            total[name] += count
+            against[name] += count if degrees > FOLD_MIN_TURN_DEG else 0
+    return sorted(name for name in total if against[name] >= FOLD_MIN_SHARE * total[name])
+
+
 def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print):
-    """Camera positions and 3D points, in arbitrary units. Returns the largest model."""
+    """Camera positions and 3D points, in arbitrary units.
+
+    Returns the largest model, and the turns between photo pairs for `photos_against_map`.
+    """
     import pycolmap
 
     if not matches:
@@ -88,7 +130,9 @@ def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print
         (work / "pairs.txt").write_text("".join(f"{a} {b}\n" for a, b in matches))
         two_view = pycolmap.TwoViewGeometryOptions()
         two_view.ransac.random_seed = SEED
+        two_view.compute_relative_pose = True
         pycolmap.verify_matches(work / "database.db", work / "pairs.txt", two_view)
+        turns = _read_turns(work / "database.db", matches)
 
         options = pycolmap.IncrementalPipelineOptions()
         options.min_model_size = MIN_PHOTOS
@@ -103,7 +147,7 @@ def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print
         f"{len(models)} model(s), largest has {best.num_reg_images()} of {len(features)} photos, "
         f"{best.num_points3D()} points, {best.compute_mean_reprojection_error():.2f} px error"
     )
-    return best
+    return best, turns
 
 
 def _capture_date(infos: list[PhotoInfo], given: str | None) -> str:
@@ -163,7 +207,8 @@ def build_map(
             features[name] = local_features.extract(capture.load_photo(path))
     log(f"features from {len(features)} photos")
 
-    rec = reconstruct(features, match_all(features, log), infos, log)
+    rec, turns = reconstruct(features, match_all(features, log), infos, log)
+    against = photos_against_map(rec, turns)
     in_map = {image.name for image in rec.images.values() if image.has_pose}
     outside = sorted(features.keys() - in_map)
     if len(in_map) < MIN_SHARE_IN_MAP * len(features):
@@ -202,6 +247,7 @@ def build_map(
             "road_residual_m": round(frame.road_residual_m, 4),
             "camera_height_m": [round(float(v), 2) for v in (min(heights), max(heights))],
             "walk_m": [round(v, 1) for v in walk],
+            "photos_against_map": against,
         },
     }
 
@@ -220,7 +266,12 @@ def build_map(
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)
         raise
-    # Walls that look the same can fold a map without any other sign, see eval/rehearsal.md.
+    if against:
+        log(
+            f"WARNING: this map may be folded. {len(against)} photo(s) point another way in the map "
+            f"than their own matches say: {', '.join(against)}"
+        )
+    # Walls that look the same can fold a map without that warning, see eval/rehearsal.md.
     log(
         f"CHECK: the photos cover {walk[0]:.1f} m x {walk[1]:.1f} m of ground. If that is not the "
         "size of the real walk, the map is folded: do not use it"
