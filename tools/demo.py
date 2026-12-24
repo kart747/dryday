@@ -115,7 +115,7 @@ def main() -> None:
     # No access log: its lines would hold the phone's GPS position.
     config = uvicorn.Config(demo_app(WEB / "dist"), host="127.0.0.1", port=args.port, access_log=False)
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run)
+    thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     try:
         # No time limit, because the first start downloads the models.
@@ -129,8 +129,9 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)  # uv can pass on the same Ctrl+C twice
         server.should_exit = True
-        thread.join()
+        thread.join(timeout=10)  # it may be busy downloading a model, so don't wait for that
 
 
 if __name__ == "__main__":
