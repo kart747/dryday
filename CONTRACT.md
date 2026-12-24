@@ -4,7 +4,7 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 
 ## Stack
 - Backend: Python 3.11 (managed with `uv`), FastAPI, one service with separate modules. Tests: `pytest`. Run: `uvicorn api.main:app --reload`.
-- Mapping and locating: ALIKED + LightGlue (the `cvg/LightGlue` package) and pycolmap, called directly. SegFormer (ADE20K) for masking. PyTorch with CUDA. No hloc, no retrieval model.
+- Mapping and locating: ALIKED + LightGlue (the `cvg/LightGlue` package) and pycolmap, called directly. UperNet with ConvNeXt-Tiny (ADE20K, `openmmlab/upernet-convnext-tiny`, MIT) for masking, because the SegFormer weights are for research or evaluation only. PyTorch with CUDA. No hloc, no retrieval model.
 - Must fit a 4 GB GPU: resize the long side to 1024 px for features (1600 px runs out of memory), 2048 keypoints, one model on the GPU at a time if needed.
 - Frontend: React + Vite in `web/`. Run: `npm run dev`. Test: `npm test`.
 - Map bundles: plain folders under `maps/`, read-only at runtime, no database.
