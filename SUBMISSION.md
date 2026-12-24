@@ -125,7 +125,7 @@ Be safe: ask permission to put the tarp down, keep people off it, and have one p
 
 **Before filming the refusal:** the app shows the same message when the server is down or has no models. Make sure the safety gate is what refuses:
 
-- [ ] `DRYDAY_STUB` is `0`, and the demo command says the answers are real
+- [ ] `DRYDAY_STUB` is `0`, and the demo command prints "Ready", not "STUB"
 - [ ] `/healthz` shows `models_loaded: true` and at least one map
 - [ ] The mapped lane was located just before, in the same session
 - [ ] In the app, pick the mapped lane, then photograph a different street
