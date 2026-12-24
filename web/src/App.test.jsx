@@ -345,3 +345,24 @@ test('opening the app leaves the focus alone', () => {
   render(<App />)
   expect(document.activeElement).toBe(document.body)
 })
+
+test('the focus stays with the report, and two taps send it once', async () => {
+  const answers = []
+  server.feedback = () => new Promise((resolve) => answers.push(resolve))
+  await openGuide()
+  await takePhoto()
+  const report = await button('Marker looks wrong')
+  report.focus()
+  fireEvent.click(report)
+  fireEvent.click(report)
+  expect(answers).toHaveLength(1)
+  expect(report.disabled).toBe(false) // a disabled button drops the focus
+  answers[0](json({}, 500))
+  await screen.findByText(/could not send/i)
+  expect(document.activeElement).toBe(report)
+  fireEvent.click(report)
+  await waitFor(() => expect(answers).toHaveLength(2))
+  answers[1](json({ ok: true }))
+  await screen.findByText(/reported/i)
+  expect(focused()).toBe("Reported. Still don't step there.")
+})

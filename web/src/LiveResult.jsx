@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react'
 import { sendLooksWrong } from './api.js'
 import ResultCard from './ResultCard.jsx'
 
+// The button is gone once the report is sent, so the line that replaces it takes the focus.
+const takeFocus = (element) => element?.focus()
+
 /** One tap. The warning stays, and nobody is asked to go and look. */
 function LooksWrong({ resultId }) {
   const [state, setState] = useState('ready') // ready, sending, sent, failed
 
   async function report() {
+    if (state === 'sending') return
     setState('sending')
     try {
       await sendLooksWrong(resultId)
@@ -16,11 +20,11 @@ function LooksWrong({ resultId }) {
     }
   }
 
-  if (state === 'sent') return <p role="status">Reported. Still don't step there.</p>
+  if (state === 'sent') return <p ref={takeFocus} tabIndex={-1} role="status">Reported. Still don't step there.</p>
   return (
     <>
       {state === 'failed' && <p role="status">Could not send the report. Still don't step there.</p>}
-      <button disabled={state === 'sending'} onClick={report}>Marker looks wrong</button>
+      <button aria-disabled={state === 'sending'} onClick={report}>Marker looks wrong</button>
     </>
   )
 }
