@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>DryDay: mark photos by hand</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 210px 1fr 330px;
+         font: 15px/1.4 system-ui, sans-serif; color: #1c2024; background: #f3f4f6; }
+  header { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; padding: 8px 14px;
+           background: #fff; border-bottom: 1px solid #ccd1d7; }
+  h1 { font-size: 17px; margin: 0; } h2 { font-size: 15px; margin: 16px 0 6px; }
+  #help { flex: 1; color: #4a525b; font-size: 13px; }
+  #photos, #side { overflow-y: auto; padding: 8px; background: #fff; }
+  #photos button { display: flex; width: 100%; justify-content: space-between; gap: 6px; border: 0;
+                   background: none; text-align: left; overflow-wrap: anywhere; }
+  #stage { position: relative; overflow: hidden; background: #2b2f34; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  button, input, select { font: inherit; padding: 5px 9px; border: 1px solid #a9b0b8;
+                          border-radius: 5px; background: #fff; color: inherit; }
+  button { cursor: pointer; } button:hover { background: #eef1f4; }
+  button.main { background: #17497d; border-color: #17497d; color: #fff; }
+  #photos button.on { background: #dce8f5; font-weight: 600; }
+  label { display: block; margin: 6px 0; } label.row { display: flex; gap: 7px; align-items: start; }
+  label > input:not([type=checkbox]), label > select { display: block; width: 100%; }
+  .item { border: 1px solid #ccd1d7; border-left: 5px solid #ccd1d7; border-radius: 5px;
+          padding: 7px 9px; margin: 7px 0; }
+  .item.on { border-color: #17497d; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .chip { display: inline-flex; margin: 3px 4px 0 0; }
+  .chip button { padding: 1px 6px; font-size: 12px; }
+  .chip button:first-child { border-radius: 5px 0 0 5px; }
+  .chip button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
+  #note { white-space: pre-wrap; margin: 8px 0; padding: 8px; border-radius: 5px; background: #eef1f4; }
+  #note.bad { background: #fbe3e1; color: #7c1510; }
+  small { color: #4a525b; }
+</style>
+<header>
+  <h1 id="title"></h1><div id="help"></div>
+  <button id="undo">Undo last point</button><button id="fit">Fit photo</button>
+  <button id="save" class="main">Save</button>
+</header>
+<nav id="photos"></nav>
+<main id="stage"><canvas id="canvas"></canvas></main>
+<aside id="side"><div id="note" role="status"></div><div id="form"></div></aside>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const COLOURS = ["#ffb000", "#00c2ff", "#ff5fa2", "#a4e100", "#c58bff", "#ff7a45", "#5ff0c0"];
+const HELP = {
+  marks: "Click the same physical spot in 2 or more photos, taken from different places. Road spots: 6 or more, on both sides of the lane.",
+  drains: "Click the drain's corners in order around its edge, at road level, in 2 or more photos taken at least 0.5 m apart.",
+  truth: "For every photo, say where each mapped drain is. Outline a drain in view with 4 corners in order. Leave a photo unfinished if its frame cuts a drain.",
+};
+let session, state, photo, active = 0, image = null;
+let view = { scale: 1, x: 0, y: 0 };
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function note(text, bad = false) {
+  $("note").textContent = text; $("note").hidden = !text; $("note").className = bad ? "bad" : "";
+}
+async function call(path, body) {
+  let answer;
+  try {
+    answer = await fetch(path, body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch { return { status: 0, message: "The tool is not running any more. Start it again, your clicks are kept." }; }
+  const data = await answer.json().catch(() => ({ message: `error ${answer.status}` }));
+  return { status: answer.status, ...data };
+}
+
+// ---- state: every item has corners per photo. The three modes only differ at load and save.
+const draftKey = () => `dryday:${session.mode}:${session.target}`;
+const item = () => state.items[active];
+const newPhoto = () => ({ set: "", scene: "", place: {}, px: {}, marked_by: "", done: false });
+const entry = (name) => (state.photos[name] ??= newPhoto());
+function pointsOf(it, name) {
+  return (session.mode === "truth" ? state.photos[name]?.px[it.id] : it.px[name]) ?? [];
+}
+function setPoints(it, name, points) {
+  const store = session.mode === "truth" ? entry(name).px : it.px;
+  const key = session.mode === "truth" ? it.id : name;
+  if (points.length) store[key] = points; else delete store[key];
+  // What a person confirmed is no longer what is drawn, so they have to confirm it again.
+  if (session.mode === "truth") entry(name).done = false; else it.confirmed = false;
+}
+const maxPoints = () => ({ marks: 1, drains: Infinity, truth: 4 })[session.mode];
+
+function fromFile(saved) {
+  const perPhoto = (list) => Object.fromEntries(list.map((m) => [m.photo, m.px]));
+  const single = (list) => Object.fromEntries(list.map((m) => [m.photo, [m.px]]));
+  if (session.mode === "marks") return {
+    distance: saved?.scale.distance_m ?? "",
+    items: [
+      { id: "Tape end A", px: single(saved?.scale.a ?? []) },
+      { id: "Tape end B", px: single(saved?.scale.b ?? []) },
+      ...(saved?.road_points ?? []).map((spot, i) => ({ id: `Road spot ${i + 1}`, px: single(spot) })),
+    ],
+  };
+  if (session.mode === "drains") return {
+    items: (saved ?? []).map(({ outlines, ...rest }) => ({ ...rest, px: perPhoto(outlines), confirmed: true })),
+  };
+  const photos = {};
+  for (const p of saved?.photos ?? []) {
+    const place = Object.fromEntries(session.drains.map((d) =>
+      [d.id, d.id in p.drains ? "in" : p.nearby_drains.includes(d.id) ? "near" : "no"]));
+    photos[p.photo] = { set: p.set, scene: p.scene, place, px: p.drains, marked_by: p.marked_by, done: true };
+  }
+  return { about: saved?.about ?? "", name: "", photos, items: session.drains.map((d) => ({ ...d })) };
+}
+
+function toFile() {
+  const list = (it) => Object.entries(it.px).map(([name, px]) => ({ photo: name, px: px[0] }));
+  if (session.mode === "marks") {
+    const [a, b, ...road] = state.items;
+    return { scale: { distance_m: state.distance === "" ? null : Number(state.distance), a: list(a), b: list(b) },
+             road_points: road.map(list) };
+  }
+  if (session.mode === "drains") return state.items.map(({ px, confirmed, landmark, ...rest }) => ({
+    ...rest, landmark: landmark?.trim() || null,
+    outlines: Object.entries(px).map(([name, corners]) => ({ photo: name, px: corners })) }));
+  return { about: state.about, photos: Object.entries(state.photos).filter(([, p]) => p.done).map(([name, p]) => ({
+    photo: name, set: p.set, scene: p.scene.trim(), marked_by: p.marked_by,
+    drains: Object.fromEntries(Object.entries(p.px).filter(([id]) => p.place[id] === "in")),
+    nearby_drains: Object.keys(p.place).filter((id) => p.place[id] === "near") })) };
+}
+
+const keepDraft = () => localStorage.setItem(draftKey(), JSON.stringify({ version: session.version, state }));
+function changed() { keepDraft(); render(); }
+
+// ---- photo and points
+function toPhoto(event) {
+  const box = $("canvas").getBoundingClientRect();
+  return [(event.clientX - box.left - view.x) / view.scale, (event.clientY - box.top - view.y) / view.scale];
+}
+function fit() {
+  if (!image) return;
+  const { clientWidth: w, clientHeight: h } = $("stage");
+  const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+  view = { scale, x: (w - image.naturalWidth * scale) / 2, y: (h - image.naturalHeight * scale) / 2 };
+  draw();
+}
+function draw() {
+  const canvas = $("canvas"), ratio = devicePixelRatio, g = canvas.getContext("2d");
+  canvas.width = canvas.clientWidth * ratio; canvas.height = canvas.clientHeight * ratio;
+  if (!image) return;
+  g.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g.imageSmoothingEnabled = view.scale < 3;
+  g.drawImage(image, view.x, view.y, image.naturalWidth * view.scale, image.naturalHeight * view.scale);
+  state.items.forEach((it, i) => {
+    const px = pointsOf(it, photo).map(([x, y]) => [x * view.scale + view.x, y * view.scale + view.y]);
+    if (!px.length) return;
+    g.strokeStyle = g.fillStyle = COLOURS[i % COLOURS.length];
+    g.lineWidth = i === active ? 2.5 : 1.2;
+    g.beginPath(); px.forEach(([x, y]) => g.lineTo(x, y));
+    if (px.length > 2) g.closePath();
+    g.stroke();
+    for (const [x, y] of px) {
+      g.beginPath(); g.arc(x, y, 6, 0, 7); g.moveTo(x - 10, y); g.lineTo(x + 10, y);
+      g.moveTo(x, y - 10); g.lineTo(x, y + 10); g.stroke();
+    }
+    g.font = "600 13px system-ui"; g.strokeStyle = "#000"; g.lineWidth = 3;
+    g.strokeText(it.id, px[0][0] + 11, px[0][1] - 9); g.fillText(it.id, px[0][0] + 11, px[0][1] - 9);
+  });
+}
+function show(name) {
+  photo = name; image = null; draw(); render();
+  const next = new Image();
+  next.onload = () => {
+    if (photo !== name) return;
+    const [w, h] = session.photos.find((p) => p.name === name).size;
+    if (next.naturalWidth !== w || next.naturalHeight !== h)
+      return note(`${name} is ${next.naturalWidth} x ${next.naturalHeight} in this browser but ${w} x ${h} in the file. Clicks would land in the wrong place. Use another browser.`, true);
+    image = next; fit();
+  };
+  next.onerror = () => photo === name && note(`${name} cannot be opened`, true);
+  next.src = `/photo/${encodeURIComponent(name)}`;
+}
+
+let drag = null;
+$("canvas").onpointerdown = (e) => {
+  if (!image || e.button) return;
+  e.target.setPointerCapture(e.pointerId);
+  const [x, y] = toPhoto(e), px = item() ? pointsOf(item(), photo) : [];
+  const near = px.findIndex((p) => Math.hypot(p[0] - x, p[1] - y) * view.scale < 10);
+  drag = { corner: near, from: [e.clientX, e.clientY], view: { ...view }, moved: false };
+};
+$("canvas").onpointermove = (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.from[0], dy = e.clientY - drag.from[1];
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  if (drag.corner < 0) view = { ...view, x: drag.view.x + dx, y: drag.view.y + dy };
+  else setPoints(item(), photo, pointsOf(item(), photo).with(drag.corner, inside(toPhoto(e))));
+  draw();
+};
+$("canvas").onpointerup = (e) => {
+  const was = drag; drag = null;
+  if (!was) return;
+  if (was.moved) { if (was.corner >= 0) changed(); return; }
+  if (was.corner >= 0) return;
+  addPoint(toPhoto(e));
+};
+$("canvas").onpointercancel = () => { drag = null; };
+$("canvas").addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const [x, y] = toPhoto(e), scale = Math.min(40, Math.max(0.02, view.scale * Math.exp(-e.deltaY / 400)));
+  view = { scale, x: view.x + x * (view.scale - scale), y: view.y + y * (view.scale - scale) };
+  draw();
+}, { passive: false });
+const inside = ([x, y]) => [Math.min(image.naturalWidth, Math.max(0, x)), Math.min(image.naturalHeight, Math.max(0, y))]
+  .map((v) => Math.round(v * 10) / 10);
+function addPoint([x, y]) {
+  if (x < 0 || y < 0 || x > image.naturalWidth || y > image.naturalHeight) return;
+  if (!item()) return note("Add a drain first, on the right.", true);
+  if (session.mode === "truth" && entry(photo).place[item().id] !== "in")
+    return note(`First say that ${item().id} is in this photo, on the right.`, true);
+  const px = pointsOf(item(), photo);
+  if (px.length >= maxPoints() && maxPoints() > 1) return note("This drain has its 4 corners. Drag one to move it.", true);
+  setPoints(item(), photo, maxPoints() === 1 ? [inside([x, y])] : [...px, inside([x, y])]);
+  note(""); changed();
+}
+function undo() {
+  if (!item() || !pointsOf(item(), photo).length) return;
+  setPoints(item(), photo, pointsOf(item(), photo).slice(0, -1)); changed();
+}
+function step(by) {
+  const names = session.photos.map((p) => p.name), next = names[names.indexOf(photo) + by];
+  if (next) show(next);
+}
+onkeydown = (e) => {
+  if (["INPUT", "SELECT"].includes(e.target.tagName)) return;
+  if (e.key === "Backspace") { e.preventDefault(); undo(); }
+  if (e.key === "ArrowRight") step(1);
+  if (e.key === "ArrowLeft") step(-1);
+};
+
+// ---- side panel
+function field(label, value, set, props = {}) {
+  const input = el("input", { value: value ?? "", ...props });
+  // No render() here: it would replace the button the person is about to click.
+  input.oninput = () => {
+    set(input.value); keepDraft(); listPhotos();
+    for (const box of $("form").querySelectorAll("[type=checkbox]")) box.checked = box.isOn();
+  };
+  return el("label", {}, label, input);
+}
+function tick(label, isOn, set) {
+  const input = el("input", { type: "checkbox", checked: isOn(), isOn });
+  input.onchange = () => { set(input.checked); changed(); };
+  return el("label", { className: "row" }, input, label);
+}
+function choice(label, value, options, set) {
+  const select = el("select", {}, ...options.map(([v, text]) => el("option", { value: v, textContent: text })));
+  select.value = value ?? "";
+  select.onchange = () => { set(select.value); changed(); };
+  return el("label", {}, label, select);
+}
+function box(it, i, ...children) {
+  const node = el("div", { className: i === active ? "item on" : "item" }, ...children);
+  node.style.borderLeftColor = COLOURS[i % COLOURS.length];
+  node.addEventListener("click", (e) => {
+    if (active !== i && !["INPUT", "SELECT", "BUTTON"].includes(e.target.tagName)) { active = i; render(); }
+  });
+  return node;
+}
+function head(it, i, removable) {
+  const row = el("div", { className: "head" },
+    el("button", { textContent: i === active ? `${it.id} (marking)` : it.id, onclick: () => { active = i; render(); } }));
+  if (removable) row.append(el("button", { textContent: "Delete", onclick: () => {
+    if (!confirm(`Delete ${it.id}?`)) return;
+    state.items.splice(i, 1); active = Math.max(0, Math.min(active, state.items.length - 1));
+    if (session.mode === "marks") state.items.slice(2).forEach((spot, n) => { spot.id = `Road spot ${n + 1}`; });
+    changed();
+  } }));
+  return row;
+}
+function chips(it) {
+  const names = Object.keys(it.px);
+  if (!names.length) return el("small", { textContent: "Not marked in any photo yet" });
+  return el("div", {}, ...names.map((name) => el("span", { className: "chip" },
+    el("button", { textContent: name, onclick: () => session.photos.some((p) => p.name === name) ? show(name) : note(`${name} is not in this map`, true) }),
+    el("button", { textContent: "×", ariaLabel: `Remove from ${name}`, onclick: () => { setPoints(it, name, []); changed(); } }))));
+}
+function marksForm() {
+  const add = () => { state.items.push({ id: `Road spot ${state.items.length - 1}`, px: {} }); active = state.items.length - 1; changed(); };
+  return [
+    field("Tape distance from A to B, in metres", state.distance, (v) => { state.distance = v; }, { type: "number", step: "0.01", min: "0" }),
+    ...state.items.map((it, i) => box(it, i, head(it, i, i > 1), chips(it))),
+    el("button", { textContent: "Add a road spot", onclick: add }),
+  ];
+}
+function drainsForm() {
+  const add = () => {
+    const last = Math.max(0, ...state.items.map((it) => Number(it.id.match(/\d+$/)?.[0] ?? 0)));
+    state.items.push({ id: `drain-${String(last + 1).padStart(2, "0")}`, landmark: "", confirmed_by: "", confirmed_at: "", px: {}, confirmed: false });
+    active = state.items.length - 1; changed();
+  };
+  const check = async (it) => {
+    const outlines = Object.entries(it.px).map(([name, px]) => ({ photo: name, px }));
+    const answer = await call("/api/check", { id: it.id, outlines });
+    note(`${it.id}: ${answer.message}`, answer.status !== 200);
+  };
+  return [
+    ...state.items.map((it, i) => box(it, i, head(it, i, true), chips(it),
+      el("button", { textContent: "Check this drain", onclick: () => check(it) }),
+      field("Landmark next to it, such as “blue shutter”", it.landmark, (v) => { it.landmark = v; }),
+      field("Confirmed by (your name)", it.confirmed_by, (v) => { it.confirmed_by = v.trim(); it.confirmed = false; }),
+      field("Date you confirmed it", it.confirmed_at, (v) => { it.confirmed_at = v; it.confirmed = false; }, { type: "date" }),
+      tick("I know this place, and this outline is an open drain", () => it.confirmed, (v) => { it.confirmed = v; }))),
+    el("button", { textContent: "Add a drain", onclick: add }),
+  ];
+}
+function truthForm() {
+  const p = state.photos[photo] ?? newPhoto();
+  const edit = (change) => (v) => { const e = entry(photo); change(e, v); e.done = false; };
+  const elsewhere = p.set === "other_street";
+  const finish = (v) => {
+    const e = entry(photo);
+    const open = e.set !== "other_street" && state.items.find((it) => !e.place[it.id]);
+    const short = state.items.find((it) => e.place[it.id] === "in" && (e.px[it.id]?.length ?? 0) !== 4);
+    const problem = !state.name.trim() ? "Type your name first." : !e.set ? "Choose the kind of photo." :
+      !e.scene.trim() ? "Name the phone position." : open ? `Say where ${open.id} is.` : short ? `${short.id} needs 4 corners.` : "";
+    note(v ? problem : "", true);
+    e.done = v && !problem;
+    if (e.done) e.marked_by = state.name.trim();
+  };
+  return [
+    field("What are these photos? Say real or sample, who took them and when", state.about, (v) => { state.about = v; }),
+    field("Your name", state.name, (v) => { state.name = v; }),
+    el("h2", { textContent: photo }),
+    choice("Kind of photo", p.set, [["", "Choose"], ["tarp", "Tarp over the drain"], ["painted_water", "Painted water"], ["dusk", "Dusk"], ["other_street", "Another street, not in the map"]],
+      edit((e, v) => { e.set = v; if (v === "other_street") { e.place = {}; e.px = {}; } })),
+    field("Phone position. Use the same name for photos from one spot", p.scene, edit((e, v) => { e.scene = v; })),
+    ...(elsewhere ? [] : state.items.map((it, i) => box(it, i, head(it, i, false),
+      el("small", { textContent: it.landmark ?? "" }),
+      choice("Where is it?", p.place[it.id], [["", "Choose"], ["in", "In this photo"], ["near", "Not in the photo, but within 5 m of the phone (also behind)"], ["no", "Neither"]],
+        edit((e, v) => { e.place[it.id] = v; active = i; if (v !== "in") delete e.px[it.id]; }))))),
+    tick("This photo is finished. I checked every drain", () => state.photos[photo]?.done ?? false, finish),
+    el("small", { textContent: p.done ? `Marked by ${p.marked_by}` : "Only finished photos are saved" }),
+  ];
+}
+function listPhotos() {
+  $("photos").replaceChildren(...session.photos.map(({ name }) => {
+    const count = state.items.filter((it) => pointsOf(it, name).length).length;
+    const mark = session.mode === "truth" ? (state.photos[name]?.done ? "done" : "") : count || "";
+    return el("button", { className: name === photo ? "on" : "", onclick: () => show(name) }, name, el("small", { textContent: mark }));
+  }));
+}
+function render() {
+  listPhotos();
+  $("form").replaceChildren(...{ marks: marksForm, drains: drainsForm, truth: truthForm }[session.mode]());
+  draw();
+}
+
+async function save() {
+  if (session.mode === "drains") {
+    const open = state.items.find((it) => !it.confirmed);
+    if (open) return note(`${open.id} is not confirmed. Confirm or delete it.`, true);
+  }
+  if (session.mode === "truth") {
+    const open = Object.keys(state.photos).filter((name) => !state.photos[name].done);
+    if (open.length && !confirm(`Not finished, so NOT saved: ${open.join(", ")}. Save the others?`)) return;
+  }
+  const body = toFile();
+  let answer = await call("/api/save", body);
+  if (answer.status === 409 && confirm(answer.message)) answer = await call("/api/save?replace=true", body);
+  note(answer.message, answer.status !== 200);
+  if (answer.version) session.version = answer.version;
+  if (answer.status !== 200) return keepDraft();
+  const unfinished = session.mode === "truth" && Object.values(state.photos).some((p) => !p.done);
+  if (unfinished) changed(); else localStorage.removeItem(draftKey());
+}
+$("save").onclick = save; $("undo").onclick = undo; $("fit").onclick = fit;
+new ResizeObserver(() => session && draw()).observe($("stage"));
+
+(async () => {
+  const answer = await call("/api/session");
+  if (answer.status !== 200) return note(answer.message, true);
+  session = answer;
+  $("title").textContent = { marks: "Tape and road spots", drains: "Outline drains", truth: "Test photos" }[session.mode];
+  $("help").textContent = `${HELP[session.mode]} Scroll to zoom, drag to move the photo, arrow keys change photo.`;
+  const draft = JSON.parse(localStorage.getItem(draftKey()) ?? "null");
+  const usable = draft?.version === session.version;
+  state = usable ? draft.state : fromFile(session.saved);
+  note(usable ? "Restored your clicks that were not saved yet." : "");
+  show(session.photos[0].name);
+})();
+</script>
+</html>
