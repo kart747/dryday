@@ -27,6 +27,14 @@ package = false
 [tool.uv.sources]
 # Not on PyPI. Pinned to the commit tested on 24 Dec.
 lightglue = { git = "https://github.com/cvg/LightGlue", rev = "5a650c444718caffc2669dc0094cde908f42dd73" }
+# On Windows, PyPI only has CPU builds of PyTorch. Linux wheels on PyPI already have CUDA.
+torch = { index = "pytorch-cu132", marker = "sys_platform == 'win32'" }
+torchvision = { index = "pytorch-cu132", marker = "sys_platform == 'win32'" }
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
