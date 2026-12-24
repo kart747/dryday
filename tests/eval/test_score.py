@@ -9,6 +9,7 @@ from core.types import LocalizeResult, Quality
 from eval.score import Limits, Outcome, ScoreError, check_hazards, judge, marker_errors, summarise, tune
 from eval.splits import TestPhoto
 from tests.eval.conftest import DRAIN, view
+from tests.mapping.conftest import look
 
 GOOD = {"inliers": 200, "inlier_ratio": 0.7, "cells": 9, "uncertainty_m": 0.1, "camera_height_m": 1.5}
 
@@ -52,6 +53,19 @@ def test_clipped_marker_is_wrong(query, hazard):
     outcome = judge(truth(query), located(clipped), [hazard], 1.0)
     assert outcome.wrong == "marker more than 0.5 m off"
     assert outcome.as_json()["errors_m"] == {hazard.id: None}
+
+
+@pytest.mark.parametrize("start", range(4))
+def test_clipped_marker_that_still_has_four_corners_is_wrong(query, hazard, start):
+    """The app thinks it stands over the drain, so the two near corners are behind it."""
+    shown = truth(query)
+    query.centres[0] = np.array([0.0, 1.5, 6.6])
+    query.rotations[0] = look(query.centres[0], [0.0, 1.4, 12.0])
+    near, far = DRAIN[:2], DRAIN[[3, 2]]
+    cut = near + (far - near) * 0.5  # the drain's sides where the clip cuts them, z = 6.75
+    corners = np.roll([cut[0], cut[1], DRAIN[2], DRAIN[3]], start, axis=0)
+    outcome = judge(shown, located(view(query, 0, corners)), [hazard], 1.0)
+    assert outcome.wrong == "marker more than 0.5 m off"
 
 
 def test_drain_that_cannot_be_measured_is_found_early(hazard):
