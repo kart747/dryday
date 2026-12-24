@@ -158,7 +158,7 @@ def judge(
 
     shown = {view.id for view in result.hazards}
     # The field arrives in core/types.py with task 9. Until then nobody is warned.
-    warned = {near.id for near in getattr(result, "nearby_hazards", [])}
+    warned = {near["id"] for near in result.nearby_hazards}
     errors = {}
     if photo.set == OTHER_STREET:
         wrong = "accepted a street that is not in the map"

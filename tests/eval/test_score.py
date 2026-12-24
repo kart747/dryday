@@ -1,5 +1,4 @@
 import math
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -93,13 +92,11 @@ def test_every_kind_of_wrong_answer(query, hazard):
 
 
 def test_drain_just_outside_the_photo_must_be_mentioned(query, hazard):
-    class WithNearby(LocalizeResult):  # the shape from CONTRACT.md, until task 9 adds it
-        nearby_hazards: list = []
-
     photo = truth(query, drains={}, nearby_drains=[hazard.id])
     silent = "said nothing about a drain just outside the photo"
     assert judge(photo, located(), [hazard], 1.0).wrong == silent
-    warning = WithNearby(**located().model_dump(), nearby_hazards=[SimpleNamespace(id=hazard.id)])
+    near = {"id": hazard.id, "distance_m": 1.8, "direction": "behind you, on your left"}
+    warning = located().model_copy(update={"nearby_hazards": [near]})
     assert judge(photo, warning, [hazard], 1.0).wrong is None
 
 
