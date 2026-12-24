@@ -26,7 +26,7 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p1 |
 | `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p1 |
 | `GET /healthz` | none | `{models_loaded, maps_loaded}` | p1 |
-| `locate.pipeline.localize(image, map_bundle) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
+| `locate.pipeline.localize(image, map_bundle, focal_px=None, use_mask=True) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
 | `locate.features.extract(image, mask=None) -> Features` | RGB image, optional keep-mask | keypoints in original pixels, descriptors. Used by both p2 and p3 | p2 (first version in task 1) |
 | `locate.features.match(a, b) -> (N, 2) int array` | two `Features` | matched keypoint indices | p2 (first version in task 1) |
 | `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
@@ -133,6 +133,7 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
     "danger_zone_px": [[560, 1090], [815, 1085], [870, 1370], [540, 1380]],
     "direction": "About 3 m ahead, on your left, near the blue shutter"
   }],
+  "nearby_hazards": [],
   "quality": {"inliers": 214, "inlier_ratio": 0.61, "cells": 9, "uncertainty_m": 0.12, "camera_height_m": 1.5},
   "message": "Open drain here. Don't step here.",
   "timing_ms": {"mask": 0, "match": 0, "pose": 0}

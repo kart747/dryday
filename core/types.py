@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 # Exact wording from CONTRACT.md. Never show any of these in green.
 MESSAGE_DRAIN = "Open drain here. Don't step here."
 MESSAGE_NO_DRAIN = "No mapped drain in this view. This does not mean it is safe."
+MESSAGE_NEARBY = "Open drain near you, outside this photo. Don't walk through the water."
 MESSAGE_REFUSED = "Can't locate this street. Don't walk through the water."
 
 PointPx = tuple[float, float]
