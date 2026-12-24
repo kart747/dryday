@@ -7,6 +7,8 @@ import pycolmap
 
 from core.geometry import camera_height_from_pose, estimate_focal_length
 
+RESOLVES = 50
+
 
 def localize(
     kp_query_px: np.ndarray,
@@ -21,7 +23,7 @@ def localize(
 
     Args:
         kp_query_px: (N, 2) query keypoints in original photo pixels.
-        points_3d_m: (N, 3) 3D points in map metres (y=0 is road, z-up).
+        points_3d_m: (N, 3) 3D points in map metres (y=0 is road, y up).
         image_size: (width, height) of the original query photo.
         focal_px_initial: Initial focal length estimate (pixels). If None, estimated from image_size.
 
@@ -118,7 +120,8 @@ def _estimate_uncertainty(
 ) -> float:
     """Estimate position uncertainty from 50 random re-solves.
 
-    Returns the 90th percentile of distances from the median camera centre.
+    Returns the 90th percentile of distances from the median camera centre, or infinity
+    if more than 10% of the re-solves fail.
     """
     centres = []
     rng = np.random.default_rng(42)
@@ -126,7 +129,7 @@ def _estimate_uncertainty(
     width = int(2 * principal_point[0])
     height = int(2 * principal_point[1])
 
-    for _ in range(50):
+    for _ in range(RESOLVES):
         # Random subset of inliers (at least half)
         subset_size = len(inlier_indices) // 2
         subset_indices = rng.choice(inlier_indices, size=subset_size, replace=False)
@@ -152,8 +155,10 @@ def _estimate_uncertainty(
             centre = -rotation.T @ translation
             centres.append(centre)
 
-    if not centres:
-        return 0.0
+    # A failed re-solve is infinitely far off. If more than 10% fail, so is the 90th percentile,
+    # and the gate refuses. Leaving them out would report a shaky pose as a certain one.
+    if len(centres) < 0.9 * RESOLVES:
+        return float("inf")
 
     centres = np.array(centres)
     median_centre = np.median(centres, axis=0)

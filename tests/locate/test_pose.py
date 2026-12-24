@@ -1,8 +1,11 @@
 """Tests for PnP pose estimation with focal length search and uncertainty."""
 
 import numpy as np
+import pycolmap
 import pytest
 
+from core.gate import evaluate
+from core.types import Quality
 from locate import pose
 
 
@@ -173,3 +176,24 @@ class TestLocalizeGPU:
 
         assert num_inliers >= 20
         assert abs(height_est - 1.5) < 0.3  # Within 30 cm
+
+
+@pytest.mark.parametrize("working_resolves", [0, 2, 44])
+def test_failed_resolves_make_the_gate_refuse(monkeypatch, working_resolves):
+    """SYNTHETIC. Too few re-solves must never look like a certain position."""
+    rng = np.random.default_rng(0)
+    points = np.c_[rng.uniform(-2, 2, 40), rng.uniform(1, 4, 40), rng.uniform(5, 12, 40)]
+    in_camera = points * [-1, -1, 1] + [0, 1.5, 0]
+    pixels = 700 * in_camera[:, :2] / in_camera[:, 2:] + [512, 384]
+    solve, calls = pycolmap.estimate_and_refine_absolute_pose, []
+
+    def fails_later(*args, **kwargs):
+        calls.append(1)
+        return solve(*args, **kwargs) if len(calls) <= 7 + working_resolves else None
+
+    monkeypatch.setattr(pycolmap, "estimate_and_refine_absolute_pose", fails_later)
+    uncertainty = pose.localize(pixels, points, (1024, 768), 700.0)[4]
+    quality = Quality(
+        inliers=40, inlier_ratio=1, cells=9, uncertainty_m=uncertainty, camera_height_m=1.5
+    )
+    assert not evaluate(quality).passed
