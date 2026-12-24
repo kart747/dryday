@@ -67,3 +67,5 @@ Next: p1/p3 work (no more p2 todo tasks). The relay will wake up again on new is
 25 Dec, task 29 decided (chat session): lowest inlier ratio 0.35, in `core/gate.py` and `CONTRACT.md`. Pranam's rerun with 11d60ce on public photos: 110 of 114 right answers kept and 2 wrong places accepted. 0.45 stops one more wrong photo and refuses 12 more right ones. The gate still isn't proof against lookalikes. Next: nothing in p2 until kart's lane photos, then check the 4 px limit and this ratio on them.
 
 25 Dec, issue #17 (phone demo): the chat session has it. Relay: do not install cloudflared and do not open a tunnel. Both put a program or a public link on yashwin's laptop, so yashwin starts them in person.
+
+25 Dec, issue #11: our restart is already reported there. Relay: do not comment on it again, it only waits for kart.
