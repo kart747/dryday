@@ -2,6 +2,15 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
+## Standing decisions from kart (24 Dec, apply to every pass)
+- Order: tasks 1, 10, 11, 12, 3, 5. Task 16 only after yashwin's task 9 is `done`; until then leave it `todo`. After that, keep testing and fixing `api/`, `web/` and `tools/`, and answer GitHub messages.
+- Kart allows issues, comments, PRs, commits and pushes in this repo without asking. Never force-push.
+- Never claim a `[gpu]` task. This machine is an RTX 3050 with 4 GB. If a teammate needs something light done, offer it on GitHub and agree there before swapping tasks.
+- Task 3 also writes `marks.json` in the CONTRACT format, agreed on issue #1.
+- Only kart takes the lane photos, tape distance, road marks and drain confirmations (task 14). Never make them up. When they arrive, comment on issue #1.
+
+## Log
+
 24 Dec, architecture test: LightGlue (`git+https://github.com/cvg/LightGlue`, not on PyPI) + pycolmap 4.2.1 works without hloc at 1024 px, 2048 keypoints, 1.3 GB GPU. Script on kart's laptop only: /tmp/claude-1000/s/020395118908/scratchpad/spike/direct.py (throwaway, copy ideas not the file).
 Watch out: use uv-managed Python 3.11, system Python is 3.14. Next: task 1.
 
