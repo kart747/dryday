@@ -1,17 +1,103 @@
 # CONTRACT
 
-The shared agreement between slices. Fill this in during the first 20 minutes, before anyone builds.
+The shared agreement between slices. Source: PLAN.md. Change only with a commit message starting `contract:`.
 
 ## Stack
-(language, framework, how to run, how to test)
+- Backend: Python 3.11, FastAPI, one service with separate modules. Tests: `pytest`. Run: `uvicorn api.main:app --reload`.
+- Mapping and locating: hloc, pycolmap, ALIKED + LightGlue, CosPlace (via hloc), SegFormer (ADE20K), Grounding DINO. PyTorch with CUDA.
+- Frontend: React + Vite in `web/`. Run: `npm run dev`. Test: `npm test`.
+- Map bundles: plain folders under `maps/`, read-only at runtime, no database.
+- Rule: `core/` never imports a model. Gate and geometry stay pure code.
+- Judging page: static build of `web/` with saved results, no server needed.
+
+## Slices and folders
+| slice | folders |
+|-------|---------|
+| p1 | `mapping/`, `tools/`, `tests/mapping/`, `tests/tools/` |
+| p2 | `core/`, `locate/`, `tests/core/`, `tests/locate/` |
+| p3 | `api/`, `web/`, `eval/`, `tests/api/`, `tests/eval/` |
 
 ## API routes / interfaces
 | route or function | input | output | owner |
 |-------------------|-------|--------|-------|
-| (fill in) | | | |
+| `GET /v1/maps/near?lat=&lon=` | lat, lon | nearest `MapInfo`, or `null` | p3 |
+| `GET /v1/maps` | none | list of `MapInfo` | p3 |
+| `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p3 |
+| `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p3 |
+| `GET /healthz` | none | `{models_loaded, maps_loaded}` | p3 |
+| `locate.pipeline.localize(image, map_bundle) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
+| `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
+| `mapping.build_map(photos_dir, scale_m, out_dir)` | photos, one tape distance | map bundle folder | p1 |
+
+## Map bundle (written by p1, read by p2 and p3)
+```text
+maps/<map_id>/v<n>/
+  manifest.json    map id, version, capture date, scale, model versions
+  sfm/             3D points and camera positions (COLMAP format)
+  features.h5      ALIKED features
+  global.h5        retrieval descriptors
+  hazards.json     confirmed drains
+```
 
 ## Data shapes
-(JSON examples or types)
+All map coordinates are metres, road plane at y = 0.
+
+`hazards.json` entry:
+```json
+{
+  "id": "drain-03",
+  "type": "open_drain", "landmark": "blue shutter",
+  "outline_m": [[2.1, 0.0, 5.4], [2.7, 0.0, 5.4], [2.7, 0.0, 6.9], [2.1, 0.0, 6.9]],
+  "anchor_spread_m": 0.06,
+  "source_photos": ["IMG_0412", "IMG_0419"],
+  "confirmed_by": "karthik",
+  "confirmed_at": "2026-12-25"
+}
+```
+
+`LocalizeResult` (`status` is `located` or `refused`; values are examples):
+```json
+{
+  "status": "located",
+  "result_id": "r_8f2a",
+  "map": {"id": "lane01", "version": 1, "captured_on": "2026-12-25"},
+  "hazards": [{
+    "id": "drain-03",
+    "outline_px": [[610, 1180], [760, 1176], [802, 1310], [598, 1318]],
+    "danger_zone_px": [[560, 1090], [815, 1085], [870, 1370], [540, 1380]],
+    "direction": "About 3 m ahead, on your left, near the blue shutter"
+  }],
+  "quality": {"inliers": 214, "inlier_ratio": 0.61, "cells": 9, "uncertainty_m": 0.12, "camera_height_m": 1.5},
+  "message": "Open drain here. Don't step here.",
+  "timing_ms": {"mask": 0, "match": 0, "pose": 0}
+}
+```
+Refused: `{"status": "refused", "reason": "<code>", "message": "Can't locate this street. Don't walk through the water.", ...}` with the same `map` and `quality` keys where known.
+
+Fixed messages (exact wording, never green):
+| case | message |
+|------|---------|
+| located, drain in view | Open drain here. Don't step here. |
+| located, no drain in view | No mapped drain in this view. This does not mean it is safe. |
+| refused | Can't locate this street. Don't walk through the water. |
+
+Safety gate (all must pass, or refuse). Starting values, frozen before the final test:
+| check | start value |
+|-------|-------------|
+| inliers | >= 30 |
+| inlier ratio | >= 25% |
+| grid cells covered (of 16) | >= 4 |
+| position uncertainty | <= 0.5 m |
+| camera height above road | 0.8 to 2.2 m |
+
+Rules: danger zone covers the outline at road level and 0.5 m above it. Uncertainty comes from 50 re-solves on random match subsets. Photos are processed in memory and never stored.
 
 ## Env vars
-(name, what it is, never commit real values)
+Never commit real values. List only; use `.env.example`.
+| name | what it is | default |
+|------|------------|---------|
+| `DRYDAY_MAPS_DIR` | folder holding map bundles | `./maps` |
+| `DRYDAY_DEVICE` | `cuda` or `cpu` | `cuda` |
+| `DRYDAY_STUB` | `1` makes the API return the example response, no models | `0` |
+| `DRYDAY_CORS_ORIGINS` | allowed web origins, comma separated | `http://localhost:5173` |
+| `VITE_API_URL` | API base URL used by the web app | `http://localhost:8000` |
