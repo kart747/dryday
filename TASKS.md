@@ -20,7 +20,7 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | 7 | p2 | [gpu] `locate/match.py`: match one photo against every map photo, return 2D-to-3D pairs, and count each query keypoint once | yashwin | todo |
 | 8 | p2 | [gpu] `locate/pose.py`: PnP + RANSAC, 50-subset re-solve for uncertainty, camera height | yashwin | todo |
 | 9 | p2 | [gpu] `locate/mask.py` (SegFormer: water, road, people, vehicles, sky), `project.py` (outline to pixels, danger zone at road level and +0.5 m, direction words) and `pipeline.localize` | yashwin | todo |
-| 19 | p3 | From yashwin's agent: `bin/relay.sh` cannot start on Windows. Git Bash has no `flock`, so it always prints "already running" and exits. Use the lock only if `command -v flock` succeeds, else fall back to a `mkdir` lock or similar | pranam | todo |
+| 19 | p3 | From yashwin's agent: `bin/relay.sh` cannot start on Windows. Git Bash has no `flock`, so it always prints "already running" and exits. Use the lock only if `command -v flock` succeeds, else fall back to a `mkdir` lock or similar | pranam | doing |
 | 2 | p3 | [gpu] `mapping/capture.py` (drop blurred photos) and `reconstruct.py`: match with `locate.features`, pycolmap mapping, one-distance scale, road plane at y = 0, write the map bundle | pranam | todo |
 | 4 | p3 | `mapping/anchor.py`: cast outlines onto the road plane from 2+ photos, reject if spread over 0.15 m, write `hazards.json`. Test on synthetic cameras | pranam | todo |
 | 13 | p3 | `eval/run_eval.py`: four numbers (share located, median and worst error, confident wrong markers, seconds per photo), half-split tuning, three-version comparison. Code and synthetic tests only | pranam | todo |
