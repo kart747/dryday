@@ -157,6 +157,8 @@ def judge(
         return Outcome(located=False, reason=result.reason, **common)
 
     shown = {view.id for view in result.hazards}
+    # The field arrives in core/types.py with task 9. Until then nobody is warned.
+    warned = {near.id for near in getattr(result, "nearby_hazards", [])}
     errors = {}
     if photo.set == OTHER_STREET:
         wrong = "accepted a street that is not in the map"
@@ -165,6 +167,8 @@ def judge(
             errors = marker_errors(result.hazards, {h.id: h for h in hazards}, photo.drains)
         if photo.drains.keys() - shown:
             wrong = "said nothing about a drain in view"
+        elif set(photo.nearby_drains) - shown - warned:
+            wrong = "said nothing about a drain just outside the photo"
         elif shown - photo.drains.keys():
             wrong = "marked a drain that is not in view"
         elif max(errors.values(), default=0) > WRONG_M:

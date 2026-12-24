@@ -12,7 +12,8 @@ from eval.splits import Splits, SplitsError, assign_halves, read_splits
 def entry(name, **changes):
     square = [[1, 1], [9, 1], [9, 9], [1, 9]]
     return {
-        "photo": name, "set": "tarp", "scene": name, "drains": {"d": square}, "marked_by": "synthetic",
+        "photo": name, "set": "tarp", "scene": name, "drains": {"d": square},
+        "nearby_drains": [], "marked_by": "synthetic",
     } | changes
 
 
@@ -61,9 +62,10 @@ def test_unfair_files_are_refused(tmp_path, photos, reason):
 
 
 def test_truth_must_come_from_a_person():
-    without = entry("a")
-    del without["drains"]
-    for bad in (without, entry("a", marked_by=""), entry("a", set="other_street"),
+    unsaid = [entry("a"), entry("a")]
+    del unsaid[0]["drains"], unsaid[1]["nearby_drains"]
+    for bad in (*unsaid, entry("a", nearby_drains=["d"]),
+                entry("a", set="other_street", drains={}, nearby_drains=["d"]), entry("a", marked_by=""), entry("a", set="other_street"),
                 entry("a", drains={"d": [[1, 1], [2, 2]]})):
         with pytest.raises(ValidationError):
             splits(bad)

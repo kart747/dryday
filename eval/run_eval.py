@@ -71,8 +71,9 @@ def check_photos(photos: list[TestPhoto], photos_dir: Path, bundle: MapBundle) -
         path = Path(photos_dir) / photo.photo
         if photo.photo in bundle.features:
             problems.append(f"{photo.photo} is in the map. Test photos never go into the map")
-        if photo.drains.keys() - known:
-            problems.append(f"{photo.photo}: no such drain {sorted(photo.drains.keys() - known)}")
+        unknown = sorted((photo.drains.keys() | set(photo.nearby_drains)) - known)
+        if unknown:
+            problems.append(f"{photo.photo}: no such drain {unknown}")
         if not path.exists():
             problems.append(f"{path} is missing")
             continue
@@ -184,7 +185,7 @@ def render(about: str, map_ref: str, frozen: dict, runs: dict[str, list[Outcome]
         "",
         "- **Located:** share of photos from the mapped lane that got an answer, right or wrong.",
         f"- **Confident wrong:** the app answered, and the marker was more than {WRONG_M} m off, "
-        "a drain in view was not marked, a marker had no drain, or the street is not in the map.",
+        "a drain in view or within 5 m was not mentioned, a marker had no drain, or the street is not in the map.",
         "- **Error:** largest gap on the road between the marker and the outline a person drew. "
         "It is measured through the camera position the app found, so large errors are rough.",
         "- **Time:** median per photo, without loading the models.",

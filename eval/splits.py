@@ -32,13 +32,16 @@ class TestPhoto(BaseModel):
     scene: str = Field(min_length=1)
     # No default: an empty {} is a person saying that no mapped drain is in view.
     drains: dict[str, list[tuple[float, float]]]
+    nearby_drains: list[str]  # within 5 m of the phone but outside the photo, also behind it
     marked_by: str = Field(min_length=1)
     half: Half | None = None
 
     @model_validator(mode="after")
     def _drains_make_sense(self):
-        if self.set == OTHER_STREET and self.drains:
+        if self.set == OTHER_STREET and (self.drains or self.nearby_drains):
             raise ValueError(f"{self.photo} is not in the mapped lane, so it has no mapped drain")
+        if self.drains.keys() & set(self.nearby_drains):
+            raise ValueError(f"{self.photo}: a drain is both in the photo and outside it")
         if any(len(px) < 3 for px in self.drains.values()):
             raise ValueError(f"{self.photo}: an outline needs 3 or more corners")
         return self

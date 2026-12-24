@@ -83,6 +83,7 @@ def test_set(query, tmp_path):
             "set": "other_street" if other else "tarp",
             "scene": f"spot-{i}",
             "drains": {} if other else {"synthetic-01": view(query, i).outline_px},
+            "nearby_drains": [],
             "marked_by": "synthetic test",
         })
     splits = tmp_path / "splits.json"

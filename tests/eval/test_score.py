@@ -1,4 +1,5 @@
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ GOOD = {"inliers": 200, "inlier_ratio": 0.7, "cells": 9, "uncertainty_m": 0.1, "
 def truth(query, i=0, **changes):
     return TestPhoto.model_validate({
         "photo": query.names[i], "set": "tarp", "scene": "s", "marked_by": "synthetic",
+        "nearby_drains": [],
         "drains": {"synthetic-01": view(query, i).outline_px},
     } | changes)
 
@@ -74,6 +76,17 @@ def test_every_kind_of_wrong_answer(query, hazard):
         (street, located(), "accepted a street that is not in the map"),
     ]:
         assert judge(photo, result, [hazard], 1.0).wrong == wrong
+
+
+def test_drain_just_outside_the_photo_must_be_mentioned(query, hazard):
+    class WithNearby(LocalizeResult):  # the shape from CONTRACT.md, until task 9 adds it
+        nearby_hazards: list = []
+
+    photo = truth(query, drains={}, nearby_drains=[hazard.id])
+    silent = "said nothing about a drain just outside the photo"
+    assert judge(photo, located(), [hazard], 1.0).wrong == silent
+    warning = WithNearby(**located().model_dump(), nearby_hazards=[SimpleNamespace(id=hazard.id)])
+    assert judge(photo, warning, [hazard], 1.0).wrong is None
 
 
 def test_refusing_is_never_wrong(query, hazard):
