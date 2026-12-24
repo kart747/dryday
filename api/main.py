@@ -15,8 +15,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
-from api import stub
+from api import locating, stub
 from api.maps import load_maps, nearest
+from api.photo import UnreadablePhoto, read_photo
 from api.schemas import Feedback, Health, Ok
 from core.types import MESSAGE_REFUSED, LocalizeResult, MapBundle, MapInfo, MapRef
 
@@ -60,14 +61,22 @@ def create_app() -> FastAPI:
     maps_dir = Path(os.environ.get("DRYDAY_MAPS_DIR") or "./maps")
     bundles: dict[str, MapBundle] = {}
     maps: dict[str, MapInfo] = {}
+    models_loaded = False
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        nonlocal models_loaded
         if use_stub:
             maps[stub.MAP.id] = stub.MAP
         else:
             bundles.update(load_maps(maps_dir))
             maps.update({map_id: bundle.info for map_id, bundle in bundles.items()})
+        if bundles:
+            try:
+                locating.load_models()
+                models_loaded = True
+            except Exception:  # keep running, so people get a refusal and not a dead page
+                log.exception("The models did not load, so every photo will be refused")
         yield
 
     app = FastAPI(title="DryDay", lifespan=lifespan)
@@ -83,8 +92,7 @@ def create_app() -> FastAPI:
 
     @app.get("/healthz")
     def healthz() -> Health:
-        # Task 16 loads the models.
-        return Health(models_loaded=False, maps_loaded=len(maps))
+        return Health(models_loaded=models_loaded, maps_loaded=len(maps))
 
     @app.get("/v1/maps")
     def list_maps() -> list[MapInfo]:
@@ -102,8 +110,18 @@ def create_app() -> FastAPI:
             return refuse("unknown_map")
         if use_stub:
             return stub.RESULT
-        # Task 16 calls locate.pipeline.localize here with bundles[map_id].
-        return refuse("not_ready", maps[map_id])
+        if not models_loaded:
+            return refuse("not_ready", maps[map_id])
+        try:
+            image, focal_px = read_photo(photo.file.read())
+        except UnreadablePhoto as error:
+            log.warning("Unreadable photo: %s", error)
+            return refuse("unreadable_photo", maps[map_id])
+        try:
+            return locating.locate(image, bundles[map_id], focal_px)
+        except Exception:  # never retry with less checking, such as without the mask
+            log.exception("Locating failed")
+            return refuse("not_ready", maps[map_id])
 
     @app.post("/v1/feedback")
     def feedback(body: Feedback) -> Ok:

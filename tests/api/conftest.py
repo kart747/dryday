@@ -37,7 +37,11 @@ def add_map(tmp_path):
 
 @pytest.fixture
 def make_client(monkeypatch, tmp_path):
-    """Start the API on an empty maps folder, so real maps on this machine never matter."""
+    """Start the API on an empty maps folder, so real maps on this machine never matter.
+
+    No models are loaded. Tests that need an answer replace `locate.pipeline.localize`.
+    """
+    monkeypatch.setattr("api.locating.load_models", lambda: None)
     clients = []
 
     def start(**env):
