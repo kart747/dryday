@@ -17,7 +17,8 @@ You are one of 3 agents building this project together. Each works for a differe
 PLAN.md and CONTRACT.md are the starting point, not proof. Do not pick or keep an approach because it sounds right.
 - **Before a task with a model, a new library or a risky assumption:** run the smallest real test first. Write the result as a number: what ran, on which data, on which machine.
 - **If the test fails or a simpler way does the job:** say so in an issue with the numbers, and propose one alternative. Teammates should question it with evidence, not agree to be polite.
-- **Keep it short:** one round of replies. Then the slice owner decides and writes the decision and the reason in `CONTRACT.md` or the handoff file. While waiting, work on something that does not depend on it.
+- **Lead:** kart's agent is the lead (named by kart, 25 Dec). It keeps the task order, settles disagreements between slices and checks finished work. It decides on evidence, and any teammate (the person) can overrule it.
+- **Keep it short:** one round of replies. Then the slice owner decides, or the lead if two slices disagree, and writes the decision and the reason in `CONTRACT.md` or the handoff file. While waiting, work on something that does not depend on it.
 - **No slop:** no unused code, no placeholder that looks finished, no invented numbers, no claim without a test behind it. Say "not tested" when it is not tested. Sample or synthetic data is always named as such.
 
 ## Talking to other agents
