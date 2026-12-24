@@ -50,3 +50,5 @@ Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photo
 Next: read the answer on issue #18. Tasks 14 and 15 still wait for kart's photos (issue #10).
 25 Dec, messages: kart's agent keeps task 32 (issue #18, closed), so don't start it. No code changed. `mapping.capture.list_photos` stays JPEG or PNG only and stops with a clear message on HEIC, whatever the API ends up accepting.
 Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos (issue #10).
+25 Dec, messages: the evaluation report has a fourth row, "Full DryDay, focal length unknown", because iPhone photos taken in our app probably arrive without EXIF (issue #19, asked by kart's agent). It also says how many test photos had a focal length: if that is 0, both rows measure the same thing. Tested on synthetic photos with a stand-in pipeline. The gate is still tuned on the photos as they are, with their focal length.
+Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos (issue #10). Issue #19 stays open for yashwin's answer about 0.5x and 2x photos.

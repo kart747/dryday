@@ -74,9 +74,11 @@ def test_set(query, tmp_path):
     """Six photos of the lane and two of another street, with splits.json next to them."""
     folder = tmp_path / "test_photos"
     folder.mkdir()
+    exif = Image.Exif()
+    exif[0x8769] = {0xA405: 26}  # focal length, 35 mm equivalent
     entries = []
     for i, name in enumerate(query.names):
-        Image.fromarray(photo_of(i)).save(folder / name)
+        Image.fromarray(photo_of(i)).save(folder / name, exif=exif)
         other = i >= 6
         entries.append({
             "photo": name,

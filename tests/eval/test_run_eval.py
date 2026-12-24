@@ -24,6 +24,7 @@ def pipeline(query, bundle, monkeypatch):
         i = int(image[0, 0, 0])
         calls.append((i, use_mask))
         shift = 0 if use_mask else 0.8  # stands in for reflections pulling the answer away
+        shift += 0.2 if focal_px is None else 0
         return LocalizeResult(
             status="located",
             hazards=[view(query, i, DRAIN + [shift, 0, 0])],
@@ -71,6 +72,8 @@ def test_split_tune_report(test_set, pipeline, fake_features, tmp_path, monkeypa
     assert "**Test photos:** SYNTHETIC" in report
     assert "| Full DryDay | 3 of 3 (100%) | 0.00 m | 0.00 m | 0 of 4 |" in report
     assert "| 3D without masking | 3 of 3 (100%) | 0.80 m | 0.80 m | 3 of 4 |" in report
+    assert "| Full DryDay, focal length unknown | 3 of 3 (100%) | 0.20 m | 0.20 m | 0 of 4 |" in report
+    assert "4 of 4 photos say theirs in EXIF" in report
     assert "| other_street (must refuse) | none | no marker shown | no marker shown | 0 of 1 |" in report
 
 

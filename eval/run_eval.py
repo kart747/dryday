@@ -58,8 +58,18 @@ def _full(image, bundle, focal_px):
     return pipeline.localize(image, bundle, focal_px=focal_px)
 
 
+def _no_focal(image, bundle, focal_px):
+    """An iPhone photo taken in our app probably arrives without EXIF (issue #19)."""
+    return _full(image, bundle, None)
+
+
 FLAT, FULL = "Flat warp", "Full DryDay"
-VERSIONS: dict[str, Locator] = {FLAT: _flat, "3D without masking": _no_mask, FULL: _full}
+VERSIONS: dict[str, Locator] = {
+    FLAT: _flat,
+    "3D without masking": _no_mask,
+    FULL: _full,
+    "Full DryDay, focal length unknown": _no_focal,
+}
 
 
 def check_photos(photos: list[TestPhoto], photos_dir: Path, bundle: MapBundle) -> None:
@@ -150,7 +160,9 @@ def _device() -> str:
     return torch.cuda.get_device_name() if chosen().startswith("cuda") else "CPU"
 
 
-def render(about: str, map_ref: str, frozen: dict, runs: dict[str, list[Outcome]]) -> str:
+def render(
+    about: str, map_ref: str, frozen: dict, runs: dict[str, list[Outcome]], with_focal: int
+) -> str:
     full = runs[FULL]
     head = "| | located | median error | worst error | confident wrong | time per photo |"
     lines = [
@@ -161,7 +173,7 @@ def render(about: str, map_ref: str, frozen: dict, runs: dict[str, list[Outcome]
         f"Map {map_ref}. {len(full)} photos, none used for the map or for tuning. "
         f"Run on {date.today().isoformat()}, {_device()}.",
         "",
-        "## Three versions, same photos",
+        "## All versions, same photos",
         "",
         head,
         "|---|---|---|---|---|---|",
@@ -189,6 +201,9 @@ def render(about: str, map_ref: str, frozen: dict, runs: dict[str, list[Outcome]
         "- **Error:** largest gap on the road between the marker and the outline a person drew. "
         "It is measured through the camera position the app found, so large errors are rough.",
         "- **Time:** median per photo, without loading the models.",
+        f"- **Focal length:** {with_focal} of {len(full)} photos say theirs in EXIF. The "
+        "'focal length unknown' row ignores it, because iPhone photos taken in our app "
+        "probably arrive without it.",
         f"- **Gate:** {limits}. Tuned on {len(frozen['tuned_on'])} other photos, where it took "
         f"wrong answers from {frozen['wrong_before']} to {frozen['wrong_after']} and located "
         f"photos from {frozen['located_before']} to {frozen['located_after']}. The flat warp has "
@@ -225,7 +240,9 @@ def write_report(
         "limits": frozen["limits"],
         "versions": {name: [o.as_json() for o in run] for name, run in runs.items()},
     }
-    text = render(splits.about, f"{bundle.info.id} v{bundle.info.version}", frozen, runs)
+    with_focal = sum(read_info(Path(photos_dir) / p.photo).focal_px is not None for p in photos)
+    map_ref = f"{bundle.info.id} v{bundle.info.version}"
+    text = render(splits.about, map_ref, frozen, runs, with_focal)
     (out_dir / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     report = out_dir / "report.md"
     report.write_text(text)
