@@ -25,3 +25,6 @@ Next: Task 7 (GPU match.py) requires task 17 (PyTorch GPU setup); check if task 
 
 Task 20 done (25 Dec): Fixed 3 bugs in task 6: (1) gate.py now fails when values are None or NaN, not passes; (2) camera_height_from_pose now uses full camera pose (R, t) not just t[1], correctly handling tilted cameras; (3) estimate_focal_length changed from 50° diagonal to 80° horizontal FOV, reducing focal length by ~1.8x for typical phones. Updated all tests to match corrected behavior. Task 17 (PyTorch GPU) now done, so can proceed with GPU tasks 7-9.
 Next: Task 7 (GPU match.py) - should work now that task 17 is done and torch.cuda.is_available() returns True.
+
+Task 20 continued (25 Dec): Applied remaining fixes from issue #3 reviewer comments: (1) estimate_focal_length now uses hypot(width, height) formula (26/43.27 * diagonal) so phone orientation doesn't affect focal length; (2) project_points returns NaN for points with z <= 0 (behind camera) instead of projecting them normally; (3) test_zero_values fixed to include good values for other metrics when testing one field; (4) test_nan_values dropped first case with NaN in int field (pydantic rejects it). All 35 core tests pass. Issue #3 closed.
+Next: Task 7 (GPU match.py) - feature matching, count each query keypoint once.
