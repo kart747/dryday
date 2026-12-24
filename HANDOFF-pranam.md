@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Check that `pose.py` does it, also inside the 50 re-solves. The script is in that comment.
+- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Check that `pose.py` does it, also inside the 50 re-solves. The script is in that comment. Task 26 points yashwin to it.
 - Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin. Kart accepted the rehearsal, it is task 25.
 Remove a line here when it is settled.
 
@@ -29,3 +29,5 @@ Next: task 13 (`eval/run_eval.py`), which can reuse `anchor.cast_outline` and `a
 Next: row 3 of issue #4 (a similar street must be refused) needs task 8, so task 13 should count wrong accepts. Opened issue #5 (task 3 writes `drains.json`) and reported a focal length error and 5 failing `tests/core` tests from task 20 on issue #3.
 25 Dec, task 13: `eval/run_eval.py` has `split`, `tune` (freezes `eval/gate.json`, only ever stricter than the start values) and `report` (`eval/report.md`, `results.json`). Tested on synthetic photos with a stand-in for `locate.pipeline`, which does not exist yet. The flat warp also ran with real models on 4 public Sceaux photos: 0.3 s each against 10 map photos. Marker error is measured through `outline_px`, because the result has no camera position. On 4000 synthetic cameras that missed 61 of 1967 wrong markers, all under 0.64 m off.
 Next: tasks 14 and 15 are blocked on kart's photos. Do the full rehearsal on sample photos with a lookalike place (yes from kart, issue #7) as soon as `pipeline.localize` runs. Take `mask.py` and `project.py` only if yashwin says yes on issue #7. After tuning, yashwin has to copy the limits from `gate.json` into `core/gate.py`.
+25 Dec, messages: checked the core fixes in 9003366 (all 147 tests pass). Issue #3 is closed. Added task 26 so the focal length search and the wider danger zone from issue #4 are not lost in tasks 8 and 9.
+Next: nothing is `todo` for p3. Task 25 starts when task 9 is done, tasks 14 and 15 wait for kart's photos. Waiting for answers on issue #7 (yashwin, `mask.py` and `project.py`) and issue #10 (kart, who writes the outlines for `splits.json`).
