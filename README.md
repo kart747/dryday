@@ -14,6 +14,43 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 [CONTRACT.md](CONTRACT.md) has the current routes, data shapes and safety limits.
 [PLAN.md](PLAN.md) is the plan we started from. Where the two differ, CONTRACT.md is right.
 
+## How it works
+
+**On a dry day, once per street**
+
+1. A person takes 60 to 100 overlapping photos and measures one distance with a tape.
+2. ALIKED finds features, LightGlue matches them between photos, and COLMAP builds a 3D map. The tape distance sets the scale, and marked road spots set the road plane.
+3. A person outlines each drain by hand in 2 or more photos and confirms it. The outlines are placed on the road plane. If the photos disagree by more than 0.15 m, the drain is rejected.
+
+**During a flood, one photo at a time**
+
+1. The person picks their street and takes one photo from dry ground.
+2. A segmentation model (UperNet) masks out water, road, people, vehicles and sky. Water mirrors buildings, and those reflections could be matched by mistake.
+3. The rest is matched against every photo in the map, which gives the camera position and focal length.
+4. The safety gate checks that position. If one check fails, the app refuses.
+5. The drain is drawn in red with a danger zone around it. The zone covers the drain at road level and seen through 0.5 m of water, plus the measured uncertainty.
+
+**The safety gate** is plain code with no model in it ([core/gate.py](core/gate.py)). All five checks must pass:
+
+| check | limit |
+|---|---|
+| matches that agree on one camera position | at least 30 |
+| share of matches that agree | at least 45% (provisional, see [Measured so far](#measured-so-far)) |
+| spread over the photo | at least 4 of 16 grid cells |
+| position uncertainty, from 50 repeated solves | at most 0.5 m |
+| camera height above the road | 0.8 to 2.2 m |
+
+**The app has four answers.** None of them says a path is safe:
+
+| case | message |
+|---|---|
+| drain in the photo | Open drain here. Don't step here. |
+| drain within about 5 m, outside the photo | Open drain near you, outside this photo. Don't walk through the water. |
+| no mapped drain in view or nearby | No mapped drain in this view. This does not mean it is safe. |
+| refused | Can't locate this street. Don't walk through the water. |
+
+Photos are processed in memory and never stored.
+
 ## Set up
 
 You need [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. uv installs Python 3.11 itself.
