@@ -1,0 +1,59 @@
+// Talks to the DryDay API. Routes and shapes are in CONTRACT.md.
+
+export const REFUSED_MESSAGE = "Can't locate this street. Don't walk through the water."
+
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+const LIST_TIMEOUT_MS = 10_000
+const LOCALIZE_TIMEOUT_MS = 60_000 // a full-size photo on a slow mobile network
+// /v1/maps/near has no distance limit, so a street in another city would be suggested.
+const NEAR_LIMIT_M = 300
+
+async function getJson(path) {
+  const response = await fetch(API_URL + path, { signal: AbortSignal.timeout(LIST_TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+  return response.json()
+}
+
+/** All mapped streets. Throws if the list can't be loaded. */
+export async function getMaps() {
+  const maps = await getJson('/v1/maps')
+  if (!Array.isArray(maps)) throw new Error('/v1/maps did not answer with a list')
+  return maps
+}
+
+function distanceM(lat1, lon1, lat2, lon2) {
+  const rad = Math.PI / 180
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a))
+}
+
+/** The mapped street the person is probably standing in, or null. */
+export async function getNearest(lat, lon) {
+  const map = await getJson(`/v1/maps/near?lat=${lat}&lon=${lon}`)
+  return map && distanceM(lat, lon, map.lat, map.lon) <= NEAR_LIMIT_M ? map : null
+}
+
+/**
+ * Where the drains are in this photo. Never throws: anything but a clear answer is a refusal.
+ * Sends the file as it is, because re-encoding it would lose the EXIF focal length.
+ */
+export async function localize(file, mapId) {
+  const body = new FormData()
+  body.append('photo', file)
+  body.append('map_id', mapId)
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), LOCALIZE_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${API_URL}/v1/localize`, { method: 'POST', body, signal: abort.signal })
+    const result = response.status === 200 ? await response.json() : null
+    if (result?.status === 'refused') return { ...result, message: REFUSED_MESSAGE }
+    if (result?.status === 'located' && result.message && Array.isArray(result.hazards)) return result
+  } catch {
+    // Offline, timed out, or not JSON. Refused below.
+  } finally {
+    clearTimeout(timer)
+  }
+  return { status: 'refused', reason: 'no_answer', message: REFUSED_MESSAGE }
+}
