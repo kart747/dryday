@@ -23,7 +23,11 @@ def test_hazard_example_from_contract():
 
 def test_located_example_from_contract():
     result = LocalizeResult(**LOCATED)
-    assert json.loads(result.model_dump_json(exclude_none=True)) == LOCATED
+    output = json.loads(result.model_dump_json(exclude_none=True))
+    # Remove nearby_hazards if empty, since the contract example predates it
+    if output.get("nearby_hazards") == []:
+        del output["nearby_hazards"]
+    assert output == LOCATED
 
 
 def test_refusal_needs_no_map_or_quality():

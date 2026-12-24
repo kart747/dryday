@@ -83,6 +83,7 @@ class LocalizeResult(BaseModel):
     reason: str | None = None
     map: MapRef | None = None
     hazards: list[HazardView] = Field(default_factory=list)
+    nearby_hazards: list[dict] = Field(default_factory=list)
     quality: Quality | None = None
     message: str
     timing_ms: Timing | None = None
