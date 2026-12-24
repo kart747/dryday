@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { REFUSED_MESSAGE, getMaps, getNearest } from './api.js'
 
+const MAX_GPS_ERROR_M = 100 // phones can share a location that is kilometres off
 const GPS_OPTIONS = { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
 
-function Street({ map, label, onChoose }) {
+/** The label line is always there, so a late GPS answer moves nothing. */
+function Street({ map, near, onChoose }) {
   return (
-    <button className={label ? 'primary' : ''} onClick={() => onChoose(map)}>
-      {label && <span>{label}</span>}
+    <button className={near ? 'primary' : ''} onClick={() => onChoose(map)}>
       <strong>{map.id}</strong>
       <span>Mapped on {map.captured_on}</span>
+      <span className="near">{near && 'You seem to be here'}</span>
     </button>
   )
 }
@@ -23,10 +25,12 @@ export default function StreetCheck({ onChoose, onUnlisted }) {
     let open = true
     getMaps().catch(() => []).then((list) => open && setMaps(list))
     navigator.geolocation?.getCurrentPosition(
-      ({ coords }) =>
+      ({ coords }) => {
+        if (!(coords.accuracy <= MAX_GPS_ERROR_M)) return
         getNearest(coords.latitude, coords.longitude)
           .then((map) => open && setNearId(map?.id ?? null))
-          .catch(() => {}), // no suggestion, the list still works
+          .catch(() => {}) // no suggestion, the list still works
+      },
       () => {},
       GPS_OPTIONS,
     )
@@ -52,12 +56,10 @@ export default function StreetCheck({ onChoose, onUnlisted }) {
       </>
     )
   }
-  const near = maps.find((map) => map.id === nearId)
   return (
     <>
       <h2>Which street are you on?</h2>
-      {near && <Street map={near} label="You seem to be here" onChoose={onChoose} />}
-      {maps.filter((map) => map !== near).map((map) => <Street key={map.id} map={map} onChoose={onChoose} />)}
+      {maps.map((map) => <Street key={map.id} map={map} near={map.id === nearId} onChoose={onChoose} />)}
       <button onClick={onUnlisted}>My street is not listed</button>
     </>
   )

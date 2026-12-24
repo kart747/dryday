@@ -10,6 +10,13 @@ const REFUSED = "Can't locate this street. Don't walk through the water."
 const DRAIN = "Open drain here. Don't step here."
 const lane = { id: 'lane01', version: 1, captured_on: '2026-12-25', lat: 12.97, lon: 77.59 }
 const market = { id: 'market02', version: 1, captured_on: '2026-12-26', lat: null, lon: null }
+const located = {
+  status: 'located',
+  map: lane,
+  message: DRAIN,
+  hazards: [{ id: 'drain-03', outline_px: [], danger_zone_px: [], direction: 'About 3 m ahead' }],
+}
+const NO_DRAIN = 'No mapped drain in this view. This does not mean it is safe.'
 const photo = (name = 'IMG_1.jpg') => new File([name], name, { type: 'image/jpeg' })
 
 let server // what each route answers. A function may also return a promise.
@@ -24,7 +31,7 @@ beforeEach(() => {
   server = {
     maps: () => json([lane, market]),
     near: () => json(lane),
-    localize: () => json({ status: 'located', message: DRAIN, hazards: [] }),
+    localize: () => json(located),
   }
   vi.stubGlobal('fetch', vi.fn(async (url, request) => {
     if (url.includes('/maps/near')) return server.near()
@@ -64,21 +71,37 @@ test('home tells the user to stay on dry ground', () => {
 })
 
 test('suggests the street from GPS and still lets the person pick another', async () => {
-  gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59 } }))
+  gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59, accuracy: 20 } }))
   await openStreets()
-  expect(await button(/you seem to be here.*lane01/i)).toBeTruthy()
+  expect(await button(/lane01.*you seem to be here/i)).toBeTruthy()
   expect(await button(/market02/)).toBeTruthy()
   expect(screen.getAllByRole('button', { name: /lane01/ })).toHaveLength(1)
+})
+
+test('a late GPS answer never moves the streets under a finger', async () => {
+  let found
+  gps((callback) => (found = callback))
+  server.maps = () => json([market, lane])
+  await openStreets()
+  await button(/market02/)
+  const order = () => screen.getAllByRole('button').map((b) => b.textContent.match(/lane01|market02/)?.[0])
+  const before = order()
+  found({ coords: { latitude: 12.97, longitude: 77.59, accuracy: 20 } })
+  expect(await button(/lane01.*you seem to be here/i)).toBeTruthy()
+  expect(order()).toEqual(before)
 })
 
 test.each([
   ['GPS is refused', () => {}],
   ['the browser has no GPS', () => vi.stubGlobal('navigator', {})],
   ['no mapped street is near', () => {
-    gps((found) => found({ coords: { latitude: 13.08, longitude: 80.27 } }))
+    gps((found) => found({ coords: { latitude: 13.08, longitude: 80.27, accuracy: 20 } }))
+  }],
+  ['GPS is only roughly right', () => {
+    gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59, accuracy: 2000 } }))
   }],
   ['the suggestion fails', () => {
-    gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59 } }))
+    gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59, accuracy: 20 } }))
     server.near = () => json({}, 500)
   }],
 ])('lists the streets without a suggestion when %s', async (_, arrange) => {
@@ -112,6 +135,7 @@ test('the guide says where to stand and where to point', async () => {
   await openGuide()
   expect(await screen.findByText(/stay on dry ground/i)).toBeTruthy()
   expect(screen.getByText(/point along the lane/i)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: /lane01/ })).toBeTruthy()
   expect(screen.getByText(/include buildings and signs/i)).toBeTruthy()
   // The phone's own camera app keeps the focal length in the file.
   expect(screen.getByLabelText(/take the photo/i).getAttribute('capture')).toBe('environment')
@@ -121,7 +145,7 @@ test('uploads the original file for the chosen street and shows the message', as
   let sent
   server.localize = ({ body }) => {
     sent = body
-    return json({ status: 'located', message: DRAIN, hazards: [] })
+    return json(located)
   }
   await openGuide()
   await takePhoto(photo('IMG_7.jpg'))
@@ -148,6 +172,7 @@ test.each([
   const warning = await screen.findByRole('alert')
   expect(warning.textContent).toMatch(text)
   expect(warning.textContent).toMatch(/stay where you are/i)
+  expect(warning.textContent).toMatch(/don't walk through the water/i)
   expect(uploads()).toHaveLength(0)
   await takePhoto()
   expect(await screen.findByText(DRAIN)).toBeTruthy()
@@ -183,10 +208,10 @@ test('the answer to a cancelled photo is never shown for the next one', async ()
   await click('Cancel')
   await takePhoto(photo('new.jpg'))
   await waitFor(() => expect(answers).toHaveLength(2))
-  answers[0](json({ status: 'located', message: 'answer to the old photo', hazards: [] }))
+  answers[0](json({ ...located, hazards: [], message: NO_DRAIN }))
   await new Promise((done) => setTimeout(done, 20))
-  expect(screen.queryByText('answer to the old photo')).toBeNull()
-  answers[1](json({ status: 'located', message: DRAIN, hazards: [] }))
+  expect(screen.queryByText(NO_DRAIN)).toBeNull()
+  answers[1](json(located))
   expect(await screen.findByText(DRAIN)).toBeTruthy()
 })
 

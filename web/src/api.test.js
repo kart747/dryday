@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { REFUSED_MESSAGE, getMaps, getNearest, localize } from './api.js'
+import { MESSAGES, REFUSED_MESSAGE, getMaps, getNearest, localize } from './api.js'
 
 const photo = new File(['original bytes'], 'IMG_1.jpg', { type: 'image/jpeg' })
-const located = { status: 'located', message: "Open drain here. Don't step here.", hazards: [] }
+const map = { id: 'lane01', version: 1, captured_on: '2026-12-25' }
+const drain = { id: 'drain-03', outline_px: [], danger_zone_px: [], direction: 'About 3 m ahead' }
+const nearby = { id: 'drain-04', distance_m: 1.8, direction: 'behind you' }
+const located = { status: 'located', map, message: MESSAGES.drain, hazards: [drain] }
 const reply = (body, init) => new Response(typeof body === 'string' ? body : JSON.stringify(body), init)
 
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()))
@@ -24,6 +27,23 @@ test('uploads the original file, untouched, with the street', async () => {
   expect(request.headers).toBeUndefined()
 })
 
+test('has the exact wording from CONTRACT.md', () => {
+  expect(MESSAGES).toEqual({
+    drain: "Open drain here. Don't step here.",
+    nearby: "Open drain near you, outside this photo. Don't walk through the water.",
+    noDrain: 'No mapped drain in this view. This does not mean it is safe.',
+  })
+})
+
+test.each([
+  ['no drain', { hazards: [], message: MESSAGES.noDrain }],
+  ['a drain outside the photo', { hazards: [], nearby_hazards: [nearby], message: MESSAGES.nearby }],
+  ['a drain in the photo and one outside', { nearby_hazards: [nearby] }],
+])('accepts an answer with %s', async (_, part) => {
+  fetch.mockResolvedValue(reply({ ...located, ...part }))
+  expect(await localize(photo, 'lane01')).toEqual({ ...located, ...part })
+})
+
 test('keeps the refusal the server sent', async () => {
   const refused = { status: 'refused', reason: 'too_few_inliers', message: REFUSED_MESSAGE }
   fetch.mockResolvedValue(reply(refused))
@@ -37,8 +57,14 @@ test.each([
   ['a web page instead of JSON', () => reply('<html>tunnel</html>')],
   ['an empty answer', () => reply('null')],
   ['an unknown status', () => reply({ status: 'ok', message: 'hello' })],
-  ['a located answer without a message', () => reply({ status: 'located', hazards: [] })],
-  ['a located answer without drains listed', () => reply({ status: 'located', message: 'hello' })],
+  ['a located answer without a message', () => reply({ ...located, message: undefined })],
+  ['a located answer without drains listed', () => reply({ ...located, hazards: undefined })],
+  ['a message that is not one of the fixed ones', () => reply({ ...located, message: 'Safe to walk' })],
+  ['a drain with the message for no drain', () => reply({ ...located, message: MESSAGES.noDrain })],
+  ['a drain nearby with the message for no drain', () =>
+    reply({ ...located, hazards: [], nearby_hazards: [nearby], message: MESSAGES.noDrain })],
+  ['the drain message without a drain', () => reply({ ...located, hazards: [] })],
+  ['an answer about another street', () => reply({ ...located, map: { ...map, id: 'market02' } })],
 ])('refuses on %s', async (_, answer) => {
   fetch.mockResolvedValue(answer())
   expect(await localize(photo, 'lane01')).toMatchObject({

@@ -53,6 +53,7 @@ button, .button {
 }
 .primary { background: var(--sign); font-weight: 700; }
 button strong { font-size: 1.3rem; }
+.near { min-height: 1lh; }
 button:focus-visible, .button:focus-within { outline: 4px solid #1f5fd0; outline-offset: 3px; }
 /* Hidden from view, still reachable by keyboard and screen reader. */
 .button { position: relative; }

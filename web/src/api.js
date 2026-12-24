@@ -1,6 +1,11 @@
 // Talks to the DryDay API. Routes and shapes are in CONTRACT.md.
 
 export const REFUSED_MESSAGE = "Can't locate this street. Don't walk through the water."
+export const MESSAGES = {
+  drain: "Open drain here. Don't step here.",
+  nearby: "Open drain near you, outside this photo. Don't walk through the water.",
+  noDrain: 'No mapped drain in this view. This does not mean it is safe.',
+}
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const LIST_TIMEOUT_MS = 10_000
@@ -35,6 +40,17 @@ export async function getNearest(lat, lon) {
   return map && distanceM(lat, lon, map.lat, map.lon) <= NEAR_LIMIT_M ? map : null
 }
 
+/** Is this about the right street, and does the message say the same as the drains listed? */
+function isClear(result, mapId) {
+  if (result?.status !== 'located' || result.map?.id !== mapId || !Array.isArray(result.hazards)) return false
+  const expected = result.hazards.length
+    ? MESSAGES.drain
+    : result.nearby_hazards?.length
+      ? MESSAGES.nearby
+      : MESSAGES.noDrain
+  return result.message === expected
+}
+
 /**
  * Where the drains are in this photo. Never throws: anything but a clear answer is a refusal.
  * Sends the file as it is, because re-encoding it would lose the EXIF focal length.
@@ -52,7 +68,7 @@ export async function localize(file, mapId, cancel) {
     const response = await fetch(`${API_URL}/v1/localize`, { method: 'POST', body, signal: abort.signal })
     const result = response.status === 200 ? await response.json() : null
     if (result?.status === 'refused') return { ...result, message: REFUSED_MESSAGE }
-    if (result?.status === 'located' && result.message && Array.isArray(result.hazards)) return result
+    if (isClear(result, mapId)) return result
   } catch {
     // Offline, timed out, or not JSON. Refused below.
   } finally {
