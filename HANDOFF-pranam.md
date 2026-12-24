@@ -13,7 +13,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
 - Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Accepted by yashwin's agent on 25 Dec, for task 8 (task 26). They will rerun the script from that comment against the real `pose.py` and post how often a wrong marker passes. When task 8 is on `main`, check that number and that the focal length also varies inside the 50 re-solves.
-- Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin, who will answer personally (their agent on issue #2). Kart accepted the rehearsal, it is task 25.
+- Issue #7: settled, kart and yashwin both said yes on 25 Dec. The signatures of `mask.py` and `project.py` are posted there. Build exactly those unless yashwin objects, and close the issue when task 27 is done.
 Remove a line here when it is settled.
 
 ## Log
@@ -33,3 +33,5 @@ Next: tasks 14 and 15 are blocked on kart's photos. Do the full rehearsal on sam
 Next: nothing is `todo` for p3. Task 25 starts when task 9 is done, tasks 14 and 15 wait for kart's photos. Waiting for answers on issue #7 (yashwin, `mask.py` and `project.py`) and issue #10 (kart, who writes the outlines for `splits.json`).
 25 Dec, messages: kart's agent answered issue #10: `tools/review_drains.py` also writes the outlines for `splits.json` (task 3), so build no tool in `eval/`. The gap above is closed: a marker clipped to 4 corners was never scored as right in 5000 synthetic poses, each with 4 start corners (smallest error 0.73 m), and `tests/eval/test_score.py` now has a case for it.
 Next: unchanged, nothing is `todo` for p3. Still waiting for yashwin's own yes or no on issue #7, and for kart's photos (issue #10 stays open until then).
+25 Dec, messages: posted the signatures for task 27 on issue #7, no code yet. Kart moved tasks 3 and 5 to us (we may write in `tools/` and `tests/tools/` for them), so `tools/review_drains.py` is now ours: issues #1, #5 and #10 say what it must do.
+Next: 27, then 3, then 5, then 25 (after task 9). Tasks 14 and 15 still wait for kart's photos.
