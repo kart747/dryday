@@ -32,6 +32,7 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
 | `mapping.build_map(photos_dir, out_dir)` | photos plus `marks.json` in the same folder | map bundle folder | p3 |
 | `mapping.bundle.load_bundle(path) -> MapBundle` | one `maps/<map_id>/v<n>/` folder | loaded `MapBundle`. Needs no GPU. Fails if `hazards.json` is missing, because then nobody has confirmed the drains | p3 |
+| `mapping.anchor.write_hazards(drains_path, bundle_dir, replace=False)` | `drains.json` and one `maps/<map_id>/v<n>/` folder | writes `hazards.json`. If any drain is rejected it writes nothing and raises `AnchorError` listing every problem | p3 |
 
 ## Map bundle (written by p3, read by p1 and p2)
 ```text
@@ -57,11 +58,28 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
   "type": "open_drain", "landmark": "blue shutter",
   "outline_m": [[2.1, 0.0, 5.4], [2.7, 0.0, 5.4], [2.7, 0.0, 6.9], [2.1, 0.0, 6.9]],
   "anchor_spread_m": 0.06,
-  "source_photos": ["IMG_0412", "IMG_0419"],
+  "source_photos": ["IMG_0412.jpg", "IMG_0419.jpg"],
   "confirmed_by": "karthik",
   "confirmed_at": "2026-12-25"
 }
 ```
+
+`anchor_spread_m` is the largest gap between the outlines from different photos, measured on the road.
+
+`drains.json`, written by `tools/review_drains.py` from what a person outlined and confirmed. It is a list, and one entry looks like this (values are examples):
+```json
+{
+  "id": "drain-03", "type": "open_drain", "landmark": "blue shutter",
+  "outlines": [
+    {"photo": "IMG_0412.jpg", "px": [[1510, 2310], [1822, 2304], [1905, 2620], [1466, 2631]]},
+    {"photo": "IMG_0419.jpg", "px": [[1320, 2105], [1575, 2098], [1640, 2341], [1284, 2350]]}
+  ],
+  "confirmed_by": "karthik", "confirmed_at": "2026-12-25"
+}
+```
+- Outline the drain's edge at road level in 2 or more photos that are in the map and taken at least 0.5 m apart. Photos that disagree by more than 0.15 m reject the drain.
+- Corners go in order around the drain, 3 or more. The start corner, direction and number of corners may differ between photos.
+- `px` uses the same pixels as `marks.json`. `confirmed_by` and `confirmed_at` must come from the person, never from a default.
 
 `marks.json`, made by a person and kept next to the mapping photos. It sets the scale and the road plane (values are examples):
 ```json
