@@ -5,5 +5,5 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 24 Dec, architecture test: LightGlue (`git+https://github.com/cvg/LightGlue`, not on PyPI) + pycolmap 4.2.1 works without hloc at 1024 px, 2048 keypoints, 1.3 GB GPU. Script on kart's laptop only: /tmp/claude-1000/s/020395118908/scratchpad/spike/direct.py (throwaway, copy ideas not the file).
 Watch out: use uv-managed Python 3.11, system Python is 3.14. Next: task 1.
 
-25 Dec, task 1 done: folders, uv project, `core/types.py`, `locate/features.py`, `/healthz`, React page, README. Fresh clone passes `uv run pytest` and `npm test`; real models gave 273 to 510 matches per photo pair at 1.2 GB GPU. Keypoints use COLMAP pixel coordinates (photo corner is 0,0), and `features.h5` must also store `image_size`.
+24 Dec, task 1 done: folders, uv project, `core/types.py`, `locate/features.py`, `/healthz`, React page, README. Fresh clone passes `uv run pytest` and `npm test`; real models gave 273 to 510 matches per photo pair at 1.2 GB GPU. Keypoints use COLMAP pixel coordinates (photo corner is 0,0), and `features.h5` must also store `image_size`.
 Next: task 10, stub endpoints. Gap to settle there: `/v1/maps/near` needs lat and lon, but the CONTRACT `manifest.json` does not list them (`MapInfo` has them as optional). First `uv sync` downloads about 3 GB, so teammates should run it early.
