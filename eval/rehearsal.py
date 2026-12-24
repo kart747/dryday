@@ -16,7 +16,9 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import threading
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -296,7 +298,7 @@ def _truth(scene: Scene, photo: str, drains: dict[str, np.ndarray]) -> TestPhoto
 
 
 def locate(name: str, part: str) -> None:
-    from locate import pipeline, pose
+    from locate import features, mask, match, pipeline, pose
     from tools.paint_water import paint_file
 
     scene = load_scene(MAPS[name][0])
@@ -310,43 +312,54 @@ def locate(name: str, part: str) -> None:
         f"position, median {np.median(list(off.values())):.3f} m"
     )
 
-    solved = {}
+    # Several photos are solved at once on the CPU, but only one at a time uses the GPU.
+    solved, gpu = threading.local(), threading.Lock()
     solve = pose.localize
 
+    def one_at_a_time(function):
+        def wrapped(*args, **kwargs):
+            with gpu:
+                return function(*args, **kwargs)
+
+        return wrapped
+
     def remember(*args):  # the app does not return the camera position, so listen in
-        solved.clear()
         result = solve(*args)
-        solved["centre"] = -result[0].T @ result[1]
+        solved.centre = -result[0].T @ result[1]
         return result
 
     pose.localize = remember
-    rows = []
+    mask.class_mask = one_at_a_time(mask.class_mask)
+    features.extract = one_at_a_time(features.extract)
+    match.match_to_map = one_at_a_time(match.match_to_map)
+    pool, jobs = ThreadPoolExecutor(4), []
 
-    def run(path: Path, group: str, mask: bool = True, focal: bool = True, truth=None, centre=None):
+    def run(*args, **kwargs):
+        jobs.append(pool.submit(locate_one, *args, **kwargs))
+
+    def locate_one(path: Path, group: str, use_mask=True, focal=True, truth=None, centre=None) -> dict:
         focal_px = capture.read_info(path).focal_px if focal else None
-        solved.clear()
-        result = pipeline.localize(capture.load_photo(path), loaded, focal_px, use_mask=mask)
+        solved.centre = None
+        result = pipeline.localize(capture.load_photo(path), loaded, focal_px, use_mask=use_mask)
         row = {
             "map": name, "photo": path.name, "group": group, "located": result.status == "located",
             "reason": result.reason, "quality": result.quality.model_dump(), "wrong": None,
-            "seconds": sum(result.timing_ms.model_dump().values()) / 1000,
         }  # fmt: skip
         if centre is None:
             row["wrong"] = "place is not in the map" if row["located"] else None
-        elif solved:
-            row["camera_error_m"] = float(np.linalg.norm(solved["centre"] - centre))
+        elif solved.centre is not None:
+            row["camera_error_m"] = float(np.linalg.norm(solved.centre - centre))
             if row["located"] and row["camera_error_m"] > WRONG_M:
                 row["wrong"] = f"camera more than {WRONG_M} m off"
         if truth is not None and row["located"]:
-            outcome = judge(truth, result, loaded.hazards, row["seconds"])
+            outcome = judge(truth, result, loaded.hazards, seconds=0)  # not timed here
             row["marker_error_m"] = {k: v if np.isfinite(v) else None for k, v in outcome.errors_m.items()}
             row["wrong"] = outcome.wrong or row["wrong"]
-        rows.append(row)
+        return row
 
     in_map = set(loaded.features)
     _, test = split_photos(name, scene)
-    run(small_photo(scene, test[0]), "warm-up")  # loads the models
-    rows.clear()
+    locate_one(small_photo(scene, test[0]), "warm-up")  # loads the models once
     for photo in test if part == "own" else []:
         path, truth = small_photo(scene, photo), _truth(scene, photo, drains)
         centre = turn @ scene.centre(photo) + shift
@@ -354,16 +367,17 @@ def locate(name: str, part: str) -> None:
         run(path, "dry", truth=truth, centre=centre)
         if MAPS[name][1] is not None:
             continue
-        run(path, "dry, no mask", mask=False, truth=truth, centre=centre)
+        run(path, "dry, no mask", use_mask=False, truth=truth, centre=centre)
         run(path, "dry, focal unknown", focal=False, truth=truth, centre=centre)
         painted = folder / "painted" / photo
         painted.parent.mkdir(exist_ok=True)
-        try:
-            paint_file(path, painted, list(truth.drains.values()) if truth else [])
+        try:  # the paint tool has its own class_mask, so hold the GPU for it
+            with gpu:
+                paint_file(path, painted, list(truth.drains.values()) if truth else [])
         except ValueError:  # hardly any ground in this photo
             continue
         run(painted, "painted water", truth=truth, centre=centre)
-        run(painted, "painted water, no mask", mask=False, truth=truth, centre=centre)
+        run(painted, "painted water, no mask", use_mask=False, truth=truth, centre=centre)
 
     for other in SCENES if part == "other" else []:
         if other == scene.name:
@@ -373,7 +387,7 @@ def locate(name: str, part: str) -> None:
         step = 1 if alike else max(1, len(place.photos) // OTHERS_PER_SCENE)
         for photo in place.photos[::step]:
             run(small_photo(place, photo), "lookalike place" if alike else "other place")
-    (folder / f"rows_{part}.json").write_text(json.dumps(rows, indent=1))
+    (folder / f"rows_{part}.json").write_text(json.dumps([job.result() for job in jobs], indent=1))
 
 
 def table() -> str:
