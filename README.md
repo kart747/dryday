@@ -176,6 +176,7 @@ The first start downloads the models, so start it once before the demo.
 
 - **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The tunnel and a real phone are not tested there yet.
 - **Seconds per photo:** not measured yet, because it needs a real map.
+- **Small screens and accessibility:** every screen was checked in headless Chrome only, at 320 and 375 px wide with normal and doubled text: text contrast, button size, cut-off words, and where the focus lands. A real screen reader is not tested.
 - **Tunnel tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
 
 ## Page for judges
