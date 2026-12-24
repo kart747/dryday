@@ -4,7 +4,7 @@ const corners = (px) => px.map((corner) => corner.join()).join(' ')
 
 /** Such as "About 1.5 m away, behind you". Rounded down, so a drain never sounds further than it is. */
 function away({ distance_m, direction }) {
-  if (distance_m === 0) return `Right ${direction}`
+  if (direction === 'where you are standing') return `Right ${direction}`
   const distance = Math.floor(distance_m * 2) / 2
   return `${distance < 1 ? 'Less than 1 m' : `About ${distance} m`} away, ${direction}`
 }

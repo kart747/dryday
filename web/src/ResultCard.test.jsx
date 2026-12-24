@@ -72,6 +72,12 @@ test.each([
   expect(screen.getByText(text)).toBeTruthy()
 })
 
+test('a drain a few centimetres away, rounded to 0, keeps its side', () => {
+  const close = near({ distance_m: 0, direction: 'on your left' })
+  show({ ...located, hazards: [], nearby_hazards: [close], message: MESSAGES.nearby })
+  expect(screen.getByText('Less than 1 m away, on your left')).toBeTruthy()
+})
+
 test('a drain under the person has no distance', () => {
   const here = near({ distance_m: 0, direction: 'where you are standing' })
   show({ ...located, hazards: [], nearby_hazards: [here], message: MESSAGES.nearby })
