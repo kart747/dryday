@@ -27,3 +27,6 @@ Next: task 10, stub endpoints. Gap to settle there: `/v1/maps/near` needs lat an
 
 25 Dec, task 17 done: Windows now installs PyTorch 2.16.0+cu132 and Linux keeps the PyPI build. Checked on Linux only (lock resolves for Windows, both wheels are on the server, tests pass); yashwin confirms on the real laptop.
 Next: task 10, stub endpoints. The lat/lon gap is settled: `manifest.json` now lists `lat` and `lon`, and they can be `null`, so `/v1/maps/near` must skip those maps. `mapping.bundle.load_bundle` arrives with task 2.
+
+25 Dec, task 10 done: all routes in `api/` work, with `DRYDAY_STUB=1` serving the CONTRACT example for `lane01` (any other `map_id` is refused). Without the stub, `/v1/localize` always refuses (`unknown_map` or `not_ready`) until task 16. Uploads up to 30 MB stay in memory. API and web tests pass, and a live stub server answered every route. Real maps were only tested with empty synthetic bundles.
+Next: task 11 (`web/`) against the stub. Two `tests/core` tests are red on `main`, yashwin's task 20 (issue #3). Task 16 fills in `localize` in `api/main.py`, where `bundles[map_id]` is already loaded.
