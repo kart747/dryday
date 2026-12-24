@@ -48,8 +48,8 @@ def project_points(
 def estimate_focal_length(image_size: tuple[int, int]) -> float:
     """Estimate focal length from image size.
 
-    Uses the assumption that diagonal FOV is ~50 degrees for typical phones.
-    focal_px = (diagonal_px / 2) / tan(FOV/2)
+    Uses the assumption that horizontal FOV is ~80 degrees for typical phones.
+    focal_px = (width_px / 2) / tan(FOV/2)
 
     Args:
         image_size: (width, height) in pixels.
@@ -58,19 +58,25 @@ def estimate_focal_length(image_size: tuple[int, int]) -> float:
         Estimated focal length in pixels.
     """
     width, height = image_size
-    diagonal_px = np.sqrt(width**2 + height**2)
-    # For 50 degree diagonal FOV: tan(25°) ≈ 0.466
-    focal_px = (diagonal_px / 2) / 0.466
+    # For 80 degree horizontal FOV: tan(40°) ≈ 0.839
+    focal_px = (width / 2) / 0.839
     return focal_px
 
 
-def camera_height_from_pose(translation: np.ndarray) -> float:
+def camera_height_from_pose(rotation: np.ndarray, translation: np.ndarray) -> float:
     """Extract camera height above the road plane (y=0).
 
+    Uses the camera pose to compute the camera center in world coordinates,
+    then extracts the y component (height above road plane at y=0).
+
     Args:
-        translation: (3,) translation vector, where y is the height.
+        rotation: (3, 3) camera rotation matrix (map -> camera frame).
+        translation: (3,) translation vector (map -> camera frame).
 
     Returns:
         Camera height in metres above the road plane.
     """
-    return float(translation[1])
+    # Camera center in world: C = -R^T @ t
+    # Height is the y-component: height = -(R^T @ t)[1] = -(R[:, 1] @ t)
+    camera_center = -rotation.T @ translation
+    return float(camera_center[1])
