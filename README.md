@@ -36,6 +36,18 @@ If there is a map, the API loads its models before it answers, and downloads the
 
 Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .env ...`.
 
+## Fill the saved results page
+
+The page at `#saved` works without a server. It shows the photos and answers in `web/public/saved/`.
+With the API running with a real map (not the stub):
+
+```bash
+uv run python -m tools.save_results lane01 --photo tarp.jpg "Tarp over the drain" --photo other.jpg "A street that is not mapped"
+```
+
+Each run replaces the whole page. Saved photos are small and hold no EXIF or GPS, but they are public:
+look at each one for faces and number plates before you commit it.
+
 ## Test
 
 ```bash
