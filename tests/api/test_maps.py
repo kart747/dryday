@@ -69,7 +69,10 @@ def test_confirmed_new_version_that_fails_hides_the_old_one(make_client, add_map
 def test_a_looping_link_does_not_stop_the_api(make_client, add_map, tmp_path):
     add_map("good")
     (tmp_path / "maps" / "loop").mkdir()
-    (tmp_path / "maps" / "loop" / "v1").symlink_to("v1")
+    try:
+        (tmp_path / "maps" / "loop" / "v1").symlink_to("v1")
+    except OSError:
+        pytest.skip("cannot create links here")  # Windows without developer mode
     assert [m["id"] for m in make_client().get("/v1/maps").json()] == ["good"]
 
 
