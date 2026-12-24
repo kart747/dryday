@@ -109,6 +109,15 @@ Safety gate (all must pass, or refuse). Starting values, frozen before the final
 | position uncertainty | <= 0.5 m |
 | camera height above road | 0.8 to 2.2 m |
 
+Gate refusal reason codes:
+| reason | meaning |
+|--------|---------|
+| `too_few_inliers` | fewer than 30 inlier matches |
+| `too_few_inlier_ratio` | inlier ratio below 25% |
+| `too_few_cells` | fewer than 4 of 16 grid cells covered |
+| `too_much_uncertainty` | position uncertainty above 0.5 m |
+| `camera_height_out_of_range` | camera height outside 0.8–2.2 m |
+
 Rules: count each query keypoint once. The same keypoint matches in many map photos, so inliers, ratio and grid cells must use unique query keypoints, or the gate passes on far too little evidence. Danger zone covers the outline at road level and 0.5 m above it. Uncertainty comes from 50 re-solves on random match subsets. Photos are processed in memory and never stored.
 
 ## Env vars
