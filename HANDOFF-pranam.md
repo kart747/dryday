@@ -13,7 +13,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
 - Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Check that `pose.py` does it, also inside the 50 re-solves. The script is in that comment.
-- Issue #6: `nearby_hazards`, a warning for mapped drains just outside the photo. Once kart and yashwin agree, make the `contract:` commit and count it in task 13.
+- `nearby_hazards` is in `CONTRACT.md` (issue #6, closed). Task 13 must count a "no drain" result with a mapped drain that close as a failure.
 - Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin. If the rehearsal is accepted, add a `TASKS.md` row for it and do it once `pipeline.localize` runs.
 Remove a line here when it is settled.
 
