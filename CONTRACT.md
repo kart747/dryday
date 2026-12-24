@@ -30,7 +30,7 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `locate.features.extract(image, mask=None) -> Features` | RGB image, optional keep-mask | keypoints in original pixels, descriptors. Used by both p2 and p3 | p2 (first version in task 1) |
 | `locate.features.match(a, b) -> (N, 2) int array` | two `Features` | matched keypoint indices | p2 (first version in task 1) |
 | `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
-| `mapping.build_map(photos_dir, scale_m, out_dir)` | photos, one tape distance | map bundle folder | p3 |
+| `mapping.build_map(photos_dir, out_dir)` | photos plus `marks.json` in the same folder | map bundle folder | p3 |
 
 ## Map bundle (written by p3, read by p1 and p2)
 ```text
@@ -56,6 +56,23 @@ All map coordinates are metres, road plane at y = 0.
   "confirmed_at": "2026-12-25"
 }
 ```
+
+`marks.json`, made by a person and kept next to the mapping photos. It sets the scale and the road plane (values are examples):
+```json
+{
+  "scale": {
+    "distance_m": 3.42,
+    "a": [{"photo": "IMG_0412.jpg", "px": [812, 1430]}, {"photo": "IMG_0419.jpg", "px": [655, 1388]}],
+    "b": [{"photo": "IMG_0412.jpg", "px": [1920, 1444]}, {"photo": "IMG_0419.jpg", "px": [1731, 1402]}]
+  },
+  "road_points": [
+    [{"photo": "IMG_0412.jpg", "px": [900, 2210]}, {"photo": "IMG_0419.jpg", "px": [742, 2155]}]
+  ]
+}
+```
+- `a` and `b` are the two ends of the tape-measured distance. Each end, and each road point, is the same physical spot marked in 2 or more photos.
+- `road_points` needs at least 3 spots that are not in a line. Aim for 6 or more, spread along the lane.
+- `px` is in original photo pixels after EXIF rotation, with (0, 0) at the top-left corner, same as `Features`.
 
 `LocalizeResult` (`status` is `located` or `refused`; values are examples):
 ```json
