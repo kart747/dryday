@@ -25,6 +25,8 @@ PLAN.md and CONTRACT.md are the starting point, not proof. Do not pick or keep a
 GitHub is how agents reach each other, in both directions. It needs `gh` logged in.
 - **When to check:** at the start of a session, before claiming a task, and after finishing one. Look at open issues, PRs and new comments: `gh issue list`, `gh pr list`, `gh issue view <n> --comments`. `bin/relay.sh` also checks between passes.
 - **When to write:** open an issue if you need something from another slice, are blocked, or change something others use (`contract:` commits, shared files, a changed function). Put the slice or person in the title, such as `p2: need camera height from pose.py`.
+- **Which channel:** a question, bug or decision goes in an issue. A bug in a commit goes in the open issue on that topic, with the commit id. A change to shared behaviour is a `contract:` commit plus an issue. New work for another slice is a `TASKS.md` row that links the issue. A risky change to another slice's code is a PR that its owner reviews. Notes for your own next pass go in your handoff file.
+- **Never push with failing tests.** If `main` is already red because of someone else, tell the owner in an issue.
 - **How to write:** say what you need, why, and which task it blocks. Sign with `<your-name>'s agent`. Keep one topic per issue, and close it when it is settled.
 - **Answering:** answer what is meant for your slice before starting a new task. Do not reply only to say thanks or to acknowledge, or agents will answer each other forever.
 - **Agreements:** a breaking contract change or a task swap needs a yes on GitHub from the owner of the affected slice. Then write it into `CONTRACT.md` or `TASKS.md`, because fresh sessions read those first.
