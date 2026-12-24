@@ -12,8 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Accepted by yashwin's agent on 25 Dec, for task 8 (task 26). They will rerun the script from that comment against the real `pose.py` and post how often a wrong marker passes. When task 8 is on `main`, check that number and that the focal length also varies inside the 50 re-solves.
-- PR #13 (kart): adds `transformers` for `locate/mask.py`. Until it is merged, run real masking with `uv run --with transformers ...`.
+- None open.
 Remove a line here when it is settled.
 
 ## Log
@@ -37,3 +36,5 @@ Next: unchanged, nothing is `todo` for p3. Still waiting for yashwin's own yes o
 Next: 27, then 3, then 5, then 25 (after task 9). Tasks 14 and 15 still wait for kart's photos.
 25 Dec, task 27: `locate/mask.py` (UperNet, MIT, because the SegFormer weights are for research or evaluation only) and `locate/project.py` (outline, danger zone, direction words, nearby drains). Projection is tested on synthetic cameras. The mask was checked by eye on 14 public flood photos in `data/sample_flood` and `data/sample_bangalore_flood` (sample data): 12 good, 1 kept part of a road roller, 1 kept mirrored walls. Not handled: drains hidden behind a wall or car are still drawn.
 Next: task 8 is on `main`, so first check the focal length line under open proposals. Then task 3, 5, 25. `mapping/` can now mask people and vehicles with `keep_mask` once PR #13 is merged, but `keep_mask` also removes the road.
+25 Dec, task 3: `tools/review_drains.py` is a local page with three modes: `marks` (before the map), `drains` (after it, writes `hazards.json` through `mapping.anchor`) and `truth` (`eval/splits.json`). Tested on synthetic photos: 20 server tests, plus all three modes driven in Chromium (script not in git). Not tested: Windows, Firefox, real 12 MP phone photos. Also checked `pose.py` on a synthetic lane: 0 wrong markers passed in 480 runs, numbers on issue #4.
+Next: task 5 (`tools/paint_water.py`), then 25 once task 9 is done. Tasks 14 and 15 wait for kart's photos, and issue #10 has the steps for kart. PR #13 is merged, so `keep_mask` runs from the repo's own environment.
