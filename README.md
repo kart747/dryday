@@ -1,5 +1,56 @@
-# Dryday
+# DryDay
 
-Hackathon project. Idea and stack: TODO (fill in CONTRACT.md).
+DryDay maps a street on a dry day, then marks its hidden drains on a photo taken during a flood.
+It only ever says "don't step here". It never says a path is safe.
 
-How we work: see AGENTS.md. Run `bin/relay.sh <your-name>` to start your agent.
+Design: [PLAN.md](PLAN.md). Shared shapes and routes: [CONTRACT.md](CONTRACT.md).
+
+## Set up
+
+You need [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. uv installs Python 3.11 itself.
+
+```bash
+cp .env.example .env
+uv sync                      # several GB the first time, because of PyTorch
+npm --prefix web ci
+```
+
+Check that PyTorch sees the GPU. If this prints `False`, set `DRYDAY_DEVICE=cpu` in `.env`:
+
+```bash
+uv run python -c "import torch; print(torch.cuda.is_available())"
+```
+
+## Run
+
+```bash
+uv run uvicorn api.main:app --reload --env-file .env    # http://localhost:8000/healthz
+npm --prefix web run dev                                # http://localhost:5173
+```
+
+Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .env ...`.
+
+## Test
+
+```bash
+uv run pytest            # fast, no GPU and no model download
+uv run pytest -m gpu     # real models, needs CUDA
+npm --prefix web test
+```
+
+## Folders
+
+| folder | what is in it |
+|--------|---------------|
+| `core/` | shared types, geometry, safety gate. No models. |
+| `mapping/` | dry day: photos to map bundle |
+| `locate/` | flood day: one photo to a camera position and markers |
+| `api/` | FastAPI service |
+| `web/` | React app |
+| `tools/` | drain review and painted-water test photos |
+| `eval/` | accuracy numbers |
+| `maps/` | map bundles, not in git |
+
+## Working on it
+
+See [AGENTS.md](AGENTS.md). Run `bin/relay.sh <your-name>` to start your agent.
