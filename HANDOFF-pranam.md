@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- None open.
+- Issue #18: offered to take task 32 (iPhone HEIC photos) from kart. Start only after a yes there and when `TASKS.md` shows pranam as the owner.
 Remove a line here when it is settled.
 
 ## Log
@@ -46,3 +46,5 @@ Next: when kart's photos arrive (task 14), compare the printed walk size with th
 Next: nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos. Look at 0.35 again with the photos of a similar street (issue #10).
 25 Dec, messages: nothing new was waiting for p3. Checked the README numbers against `eval/rehearsal.md` (they match) and closed issue #4, because every row has a number or a decision. What is left of it needs real photos and is in issue #10 (lane and a similar street) and issue #17 (seconds per photo on the demo laptop).
 Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos. Issue #11 is closed: kart reports every relay restarted. Open issues: #10 (kart's photos) and #17 (yashwin, Windows and phone).
+25 Dec, idle review: read kart's task 31 changes in `web/` (up to 2144792) and found no bugs. The 96 web tests and 124 API and tools tests pass. Not repeated in a real browser. Offered on issue #18 to take task 32.
+Next: read the answer on issue #18. Tasks 14 and 15 still wait for kart's photos (issue #10).
