@@ -1,11 +1,203 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
+import { checkPhoto } from './photoCheck.js'
 
-afterEach(cleanup)
+// happy-dom has no real canvas, so the photo check is faked here and tested on its own.
+vi.mock('./photoCheck.js', () => ({ checkPhoto: vi.fn() }))
 
-test('tells the user to stay on dry ground', () => {
+const REFUSED = "Can't locate this street. Don't walk through the water."
+const DRAIN = "Open drain here. Don't step here."
+const lane = { id: 'lane01', version: 1, captured_on: '2026-12-25', lat: 12.97, lon: 77.59 }
+const market = { id: 'market02', version: 1, captured_on: '2026-12-26', lat: null, lon: null }
+const photo = (name = 'IMG_1.jpg') => new File([name], name, { type: 'image/jpeg' })
+
+let server // what each route answers. A function may also return a promise.
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+
+function gps(callback) {
+  vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: callback } })
+}
+
+beforeEach(() => {
+  checkPhoto.mockReset().mockResolvedValue('ok')
+  server = {
+    maps: () => json([lane, market]),
+    near: () => json(lane),
+    localize: () => json({ status: 'located', message: DRAIN, hazards: [] }),
+  }
+  vi.stubGlobal('fetch', vi.fn(async (url, request) => {
+    if (url.includes('/maps/near')) return server.near()
+    if (url.endsWith('/maps')) return server.maps()
+    return server.localize(request)
+  }))
+  gps((_, fail) => fail({ code: 1 }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const button = (name) => screen.findByRole('button', { name })
+const click = async (name) => fireEvent.click(await button(name))
+const uploads = () => fetch.mock.calls.filter(([url]) => url.endsWith('/localize'))
+
+async function openStreets() {
+  render(<App />)
+  await click('Check my street')
+}
+
+async function openGuide() {
+  await openStreets()
+  await click(/lane01/)
+}
+
+async function takePhoto(file = photo()) {
+  fireEvent.change(await screen.findByLabelText(/take the photo/i), { target: { files: [file] } })
+}
+
+test('home tells the user to stay on dry ground', () => {
   render(<App />)
   expect(screen.getByRole('heading', { name: 'DryDay' })).toBeTruthy()
-  expect(screen.getByText(/stay on dry ground/i)).toBeTruthy()
+  expect(screen.getByText('Stay on dry ground and take the photo from here.')).toBeTruthy()
+})
+
+test('suggests the street from GPS and still lets the person pick another', async () => {
+  gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59 } }))
+  await openStreets()
+  expect(await button(/you seem to be here.*lane01/i)).toBeTruthy()
+  expect(await button(/market02/)).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /lane01/ })).toHaveLength(1)
+})
+
+test.each([
+  ['GPS is refused', () => {}],
+  ['the browser has no GPS', () => vi.stubGlobal('navigator', {})],
+  ['no mapped street is near', () => {
+    gps((found) => found({ coords: { latitude: 13.08, longitude: 80.27 } }))
+  }],
+  ['the suggestion fails', () => {
+    gps((found) => found({ coords: { latitude: 12.97, longitude: 77.59 } }))
+    server.near = () => json({}, 500)
+  }],
+])('lists the streets without a suggestion when %s', async (_, arrange) => {
+  arrange()
+  await openStreets()
+  expect(await button(/lane01/)).toBeTruthy()
+  await new Promise((done) => setTimeout(done))
+  expect(screen.queryByText(/you seem to be here/i)).toBeNull()
+})
+
+test('a street that is not listed stops at the refusal', async () => {
+  await openStreets()
+  await click('My street is not listed')
+  expect(screen.getByRole('alert').textContent).toContain(REFUSED)
+  expect(screen.queryByLabelText(/take the photo/i)).toBeNull()
+})
+
+test.each([
+  ['cannot be loaded', () => json({}, 500)],
+  ['is empty', () => json([])],
+])('refuses when the street list %s, and can try again', async (_, answer) => {
+  server.maps = answer
+  await openStreets()
+  expect((await screen.findByRole('alert')).textContent).toContain(REFUSED)
+  server.maps = () => json([lane])
+  await click('Try again')
+  expect(await button(/lane01/)).toBeTruthy()
+})
+
+test('the guide says where to stand and where to point', async () => {
+  await openGuide()
+  expect(await screen.findByText(/stay on dry ground/i)).toBeTruthy()
+  expect(screen.getByText(/point along the lane/i)).toBeTruthy()
+  expect(screen.getByText(/include buildings and signs/i)).toBeTruthy()
+  // The phone's own camera app keeps the focal length in the file.
+  expect(screen.getByLabelText(/take the photo/i).getAttribute('capture')).toBe('environment')
+})
+
+test('uploads the original file for the chosen street and shows the message', async () => {
+  let sent
+  server.localize = ({ body }) => {
+    sent = body
+    return json({ status: 'located', message: DRAIN, hazards: [] })
+  }
+  await openGuide()
+  await takePhoto(photo('IMG_7.jpg'))
+  expect((await screen.findByRole('alert')).textContent).toContain(DRAIN)
+  expect(sent.get('map_id')).toBe('lane01')
+  expect(await sent.get('photo').text()).toBe('IMG_7.jpg')
+})
+
+test('says it is working while the server looks', async () => {
+  server.localize = () => new Promise(() => {})
+  await openGuide()
+  await takePhoto()
+  expect(await screen.findByText(/finding your position/i)).toBeTruthy()
+})
+
+test.each([
+  ['blurred', /blurred/i],
+  ['dark', /too dark/i],
+  ['unreadable', /can't read this photo/i],
+])('a %s photo is not uploaded, and can be taken again', async (verdict, text) => {
+  checkPhoto.mockResolvedValueOnce(verdict)
+  await openGuide()
+  await takePhoto()
+  const warning = await screen.findByRole('alert')
+  expect(warning.textContent).toMatch(text)
+  expect(warning.textContent).toMatch(/stay where you are/i)
+  expect(uploads()).toHaveLength(0)
+  await takePhoto()
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+})
+
+test.each([
+  ['the server fails', () => json({}, 500)],
+  ['the network is down', () => Promise.reject(new TypeError('Failed to fetch'))],
+])('shows the refusal when %s', async (_, answer) => {
+  server.localize = answer
+  await openGuide()
+  await takePhoto()
+  expect((await screen.findByRole('alert')).textContent).toContain(REFUSED)
+})
+
+test('another view goes back to the guide for the same street', async () => {
+  await openGuide()
+  await takePhoto()
+  await click('Check another view')
+  expect(screen.queryByText(DRAIN)).toBeNull()
+  await takePhoto(photo('IMG_2.jpg'))
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+  expect(uploads().map(([, request]) => request.body.get('map_id'))).toEqual(['lane01', 'lane01'])
+})
+
+test('the answer to a cancelled photo is never shown for the next one', async () => {
+  const answers = []
+  server.localize = () => new Promise((resolve) => answers.push(resolve))
+  await openGuide()
+  await takePhoto(photo('old.jpg'))
+  await screen.findByText(/finding your position/i)
+  await waitFor(() => expect(answers).toHaveLength(1))
+  await click('Cancel')
+  await takePhoto(photo('new.jpg'))
+  await waitFor(() => expect(answers).toHaveLength(2))
+  answers[0](json({ status: 'located', message: 'answer to the old photo', hazards: [] }))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(screen.queryByText('answer to the old photo')).toBeNull()
+  answers[1](json({ status: 'located', message: DRAIN, hazards: [] }))
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+})
+
+test('a photo cancelled during the check is not uploaded', async () => {
+  let finish
+  checkPhoto.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+  await openGuide()
+  await takePhoto()
+  await click('Cancel')
+  finish('ok')
+  await new Promise((done) => setTimeout(done, 20))
+  expect(uploads()).toHaveLength(0)
+  expect(screen.getByLabelText(/take the photo/i)).toBeTruthy()
 })
