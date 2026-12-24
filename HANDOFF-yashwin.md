@@ -72,3 +72,5 @@ Next: p1/p3 work (no more p2 todo tasks). The relay will wake up again on new is
 
 25 Dec, messages pass: Issue 18 (task 32 offer to pranam) waits for kart to answer; issue 17 (phone demo) waits for yashwin to run steps in person; no p2 work open. All p2 tasks done or blocked correctly.
 Next: relay wakes on next issue/commit.
+
+25 Dec, who answers (two answers were posted on issue #19): the chat session answers questions that need a test or a measurement. Relay: leave those alone for 1 hour, then answer only if nobody has. One photo per case is not proof: give the number of runs, and never write that something "will not" happen.
