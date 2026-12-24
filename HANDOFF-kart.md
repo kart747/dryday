@@ -3,7 +3,7 @@
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
 ## Standing decisions from kart (24 Dec, apply to every pass)
-- Order: tasks 1, 10, 11, 12, 3, 5. Task 16 only after yashwin's task 9 is `done`; until then leave it `todo`. After that, keep testing and fixing `api/`, `web/` and `tools/`, and answer GitHub messages.
+- Order: anything that blocks a teammate first (now task 17, it blocks yashwin's 7 to 9), then 10, 11, 12, 3, 5. Tasks 16 and 18 only after yashwin's task 9 is `done`; until then leave them `todo`. After that, keep testing and fixing `api/`, `web/` and `tools/`, and answer GitHub messages.
 - Kart allows issues, comments, PRs, commits and pushes in this repo without asking. Never force-push.
 - Never claim a `[gpu]` task. This machine is an RTX 3050 with 4 GB. If a teammate needs something light done, offer it on GitHub and agree there before swapping tasks.
 - Task 3 also writes `marks.json` in the CONTRACT format, agreed on issue #1.
