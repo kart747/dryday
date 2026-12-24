@@ -1,1 +1,17 @@
 .relay/
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+web/dist/
+.DS_Store
+
+# Big files go to Drive or a GitHub release, never git
+/maps/*
+!/maps/.gitkeep
+*.h5
+*.db
+*.pth
+*.safetensors
