@@ -4,8 +4,8 @@
 (CC BY-NC-SA 4.0). They are dry, taken with a good camera, and all photos of a place were taken on
 the same day. ETH3D measured the camera positions with a laser scanner, and errors are measured
 against those. The marks, drains and water are synthetic, because nobody marked a real drain there.
-Run on 25 Dec 2026 on an RTX 4050 with `eval/rehearsal.py`, the start values of the gate, and the
-match error limit in `locate/pose.py` from 11d60ce (4 px at 1024 px).
+Run on 25 Dec 2026 on an RTX 4050 with `eval/rehearsal.py`, a gate that accepted an
+inlier ratio of 0.25 or more, and the match error limit in `locate/pose.py` from 11d60ce (4 px at 1024 px).
 
 ## Result
 
@@ -43,9 +43,10 @@ match error limit in `locate/pose.py` from 11d60ce (4 px at 1024 px).
 
    | lowest allowed ratio | right answers kept | wrong places accepted | with the old limit: right, wrong |
    |---|---|---|---|
-   | 0.25 (now) | 114 of 114 | 14 | 112 of 112, 7 |
+   | 0.25 (used for all other tables here) | 114 of 114 | 14 | 112 of 112, 7 |
    | 0.30 | 111 of 114 | 9 | 110 of 112, 2 |
    | **0.35** | **110 of 114** | **2** | 104 of 112, 1 |
+   | 0.40 | 103 of 114 | 1 | 98 of 112, 1 |
    | 0.45 | 98 of 114 | 1 | 94 of 112, 0 |
    | 0.55 | 87 of 114 | 0 | 77 of 112, 0 |
 
