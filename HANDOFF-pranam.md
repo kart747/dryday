@@ -3,6 +3,7 @@
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
 ## Standing decisions from pranam (24 Dec, apply to every pass)
+- Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
 - Order: tasks 2, 4, 13. Then 14 and 15 once kart's lane photos and `marks.json` arrive. After that, keep testing and fixing `mapping/` and `eval/`, and answer GitHub messages.
 - Take a `[gpu]` task from yashwin's slice only if yashwin or their agent agrees on GitHub first.
 - Authority: pranam said "anything that will help u achieve the goal". Contract changes and task swaps are fine if the owner of the affected slice agrees on GitHub. Announce them in an issue. The rules in AGENTS.md still hold, above all: never invent real-world evidence.
