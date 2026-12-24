@@ -35,7 +35,7 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 | check | limit |
 |---|---|
 | matches that agree on one camera position | at least 30 |
-| share of matches that agree | at least 45% (provisional, see [Measured so far](#measured-so-far)) |
+| share of matches that agree | at least 35%, see [Measured so far](#measured-so-far) |
 | spread over the photo | at least 4 of 16 grid cells |
 | position uncertainty, from 50 repeated solves | at most 0.5 m |
 | camera height above the road | 0.8 to 2.2 m |
@@ -66,16 +66,16 @@ Photos are processed in memory and never stored.
 | **The other wing of the same building** | **2 photos placed 26 m and 29 m off** |
 | **Maps built from repeated windows** | **2 of 5 maps came out folded, with no error message** |
 
-These runs used a gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, it stops 13 of the 14 lookalike photos above, but also refuses 16 of 114 right answers:
+These runs used a gate that accepted 25% agreeing matches. The limit is now 35%. Applied to the same photos, it stops 12 of the 14 lookalike photos above and refuses 4 of 114 right answers. **2 lookalike photos still get through:**
 
 | lowest share of agreeing matches | right answers kept | wrong places accepted |
 |---|---|---|
 | 25% (used for the results above) | 114 of 114 | 14 |
-| 35% (proposed) | 110 of 114 | 2 |
-| 45% (now in the app) | 98 of 114 | 1 |
+| **35% (now in the app)** | 110 of 114 | 2 |
+| 45% | 98 of 114 | 1 |
 | 55% | 87 of 114 | 0 |
 
-The final value is not decided yet. These limits were compared on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere.
+The limit was chosen on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere. We will check it again with photos of our own street and a similar one.
 
 **Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. Seconds per photo on a real map: not measured yet.
 
@@ -127,7 +127,7 @@ Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .en
 These commands need a GPU. Without one, set `DRYDAY_DEVICE=cpu` in `.env` and write `uv run --env-file .env python ...` (slow).
 Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside git.
 
-1. **Mark the scale and the road.** Open http://localhost:8020 after starting this. Mark both ends of the tape distance and 6 or more road spots, each in 2 or more photos. Writes `marks.json`.
+1. **Mark the scale and the road.** Also measure the distance between the two photo spots that are furthest apart, to check the map in step 2. Open http://localhost:8020 after starting this. Mark both ends of the tape distance and 6 or more road spots, each in 2 or more photos. Writes `marks.json`.
    ```bash
    uv run python -m tools.review_drains marks <map photos folder>
    ```
@@ -135,7 +135,7 @@ Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside 
    ```bash
    uv run python -m mapping.reconstruct <map photos folder> maps/lane01/v1
    ```
-3. **Outline and confirm each drain,** with 4 corners, in 2 or more photos. Writes `hazards.json`. The app ignores a map without it.
+3. **Outline and confirm each drain,** with 4 corners, in 2 or more photos taken within about 6 m of it. Writes `hazards.json`. The app ignores a map without it.
    ```bash
    uv run python -m tools.review_drains drains <map photos folder> maps/lane01/v1
    ```
