@@ -186,6 +186,35 @@ npm --prefix web test
 | `eval/` | accuracy numbers |
 | `maps/` | map bundles, not in git |
 
+## Credits and licences
+
+**Models.** We trained none of them. They are downloaded when first used and are not in this repo.
+
+| model | used for | licence |
+|---|---|---|
+| [ALIKED](https://github.com/Shiaoming/ALIKED) (`aliked-n16`) | finding features | BSD-3-Clause |
+| [LightGlue](https://github.com/cvg/LightGlue) (Lindenberger, Sarlin and Pollefeys, ICCV 2023) | matching features | Apache-2.0, code and weights |
+| [UperNet with ConvNeXt-Tiny](https://huggingface.co/openmmlab/upernet-convnext-tiny), trained on ADE20K | masking water, road, people, vehicles and sky | MIT |
+
+**Python libraries**
+
+| licence | libraries |
+|---|---|
+| BSD | [COLMAP and pycolmap](https://github.com/colmap/colmap) (3D maps and camera position), PyTorch (its package also includes parts under other open licences), torchvision, NumPy, h5py, httpx, uvicorn |
+| MIT | FastAPI, Pydantic, pytest |
+| MIT-CMU | Pillow |
+| Apache-2.0 | Transformers, python-multipart |
+
+**Web libraries,** all MIT: React, React DOM, Vite, its React plugin, Vitest, happy-dom, Testing Library.
+
+These are the libraries we use directly. The full lists, with versions, are in `uv.lock` and `web/package-lock.json`.
+
+**Sample photos:** [ETH3D](https://www.eth3d.net), CC BY-NC-SA 4.0. Used for the numbers above, not included in this repo.
+
+## When the code was written
+
+The first commit in this repo is from 24 December 2026, and the git history shows everything after it.
+
 ## Working on it
 
 See [AGENTS.md](AGENTS.md). Run `bin/relay.sh <your-name>` to start your agent.
