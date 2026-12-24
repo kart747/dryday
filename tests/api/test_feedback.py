@@ -22,3 +22,12 @@ def test_feedback_is_logged(make_client, caplog):
 )
 def test_bad_feedback_is_rejected(make_client, body):
     assert make_client().post("/v1/feedback", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("result_id", ["NaN", r'"\ud800"'])
+def test_feedback_that_cannot_be_echoed_is_still_a_422(make_client, result_id):
+    body = f'{{"result_id": {result_id}, "kind": "looks_wrong"}}'
+    response = make_client().post(
+        "/v1/feedback", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
@@ -35,6 +36,12 @@ async def limit_upload(request: Request, call_next):
         if int(size) > MAX_UPLOAD_BYTES:
             return JSONResponse({"detail": "The photo is too big"}, 413)
     return await call_next(request)
+
+
+async def invalid_request(_: Request, error: RequestValidationError):
+    # The default reply repeats the input, which may be private or not valid JSON.
+    detail = [{key: e[key] for key in ("type", "loc", "msg")} for e in error.errors()]
+    return JSONResponse({"detail": detail}, 422)
 
 
 def refuse(reason: str, info: MapInfo | None = None) -> LocalizeResult:
@@ -64,6 +71,7 @@ def create_app() -> FastAPI:
         yield
 
     app = FastAPI(title="DryDay", lifespan=lifespan)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.middleware("http")(limit_upload)
     # Added last so it runs first, and the web app can also read the errors above.
     app.add_middleware(

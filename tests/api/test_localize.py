@@ -54,3 +54,18 @@ def test_localize_needs_a_photo_and_a_map(make_client):
     client = make_client(DRYDAY_STUB="1")
     assert client.post("/v1/localize", data={"map_id": "lane01"}).status_code == 422
     assert client.post("/v1/localize", files={"photo": b"x"}).status_code == 422
+
+
+def test_a_real_map_is_refused_until_the_pipeline_exists(make_client, add_map):
+    add_map("synthetic")
+    response = post(make_client(), map_id="synthetic")
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["status"], body["reason"], body["message"]) == ("refused", "not_ready", REFUSED)
+    assert body["map"] == {"id": "synthetic", "version": 1, "captured_on": "2026-12-25"}
+
+
+def test_errors_do_not_send_the_input_back(make_client):
+    response = make_client().post("/v1/localize", data={"map_id": "x", "photo": "private"})
+    assert response.status_code == 422
+    assert "private" not in response.text
