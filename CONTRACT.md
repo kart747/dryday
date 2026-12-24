@@ -98,6 +98,28 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
 - `road_points` needs at least 3 spots that are not in a line. Aim for 6 or more, spread along the lane.
 - `px` is in original photo pixels after EXIF rotation, with (0, 0) at the top-left corner, same as `Features`.
 
+`eval/splits.json`, the test photos and where the drains really are. People write it, and only `half` is filled in by code (`uv run python -m eval.run_eval split`). Values are examples:
+```json
+{
+  "about": "Real photos of lane01, taken by karthik on 26 Dec 2026", "map_id": "lane01",
+  "photos": [
+    {
+      "photo": "TEST_0031.jpg", "set": "tarp", "scene": "spot-07",
+      "drains": {"drain-03": [[1510.0, 2310.0], [1822.0, 2304.0], [1905.0, 2620.0], [1466.0, 2631.0]]},
+      "marked_by": "karthik", "half": "tune"
+    },
+    {
+      "photo": "STREET_0004.jpg", "set": "other_street", "scene": "other-street-4",
+      "drains": {}, "marked_by": "karthik", "half": "test"
+    }
+  ]
+}
+```
+- `set` is `tarp`, `painted_water`, `dusk` or `other_street` (a street that is not in the map, so `drains` is `{}`).
+- `drains` has the true outline of every mapped drain in view, in original photo pixels after EXIF rotation. `{}` means a person checked and none is in view. Leave out photos where the frame cuts a drain.
+- Photos from one phone position, and painted copies of a photo, share one `scene`. A scene is never split over both halves.
+- A drain needs 4 corners with no 3 in a line, or its error in metres cannot be measured.
+
 `LocalizeResult` (`status` is `located` or `refused`; values are examples):
 ```json
 {
