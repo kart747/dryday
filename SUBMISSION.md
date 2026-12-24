@@ -129,7 +129,7 @@ Be safe: ask permission to put the tarp down, keep people off it, and have one p
 - [ ] `/healthz` shows `models_loaded: true` and at least one map
 - [ ] The mapped lane was located just before, in the same session
 - [ ] In the app, pick the mapped lane, then photograph a different street
-- [ ] The answer's `reason` is one of the gate codes in [CONTRACT.md](CONTRACT.md), not `not_ready` or `unknown_map`
+- [ ] The answer's `reason` is one of the gate codes in [CONTRACT.md](CONTRACT.md), not `not_ready` or `unknown_map`. The app does not show it. Send the same photo to the API: `curl -F photo=@other.jpg -F map_id=lane01 http://localhost:8000/v1/localize`
 
 If you use a stub answer or an ETH3D photo anywhere, say so on screen. ETH3D photos are CC BY-NC-SA 4.0: credit them, and check that the licence fits first.
 
