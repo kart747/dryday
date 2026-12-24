@@ -117,12 +117,12 @@ def test_painted_photos_are_called_synthetic(client, out, tmp_path):
     by_tag = write_photo(tmp_path / "a.jpg", tags=[(0x0131, MADE_BY)])
     by_name = write_photo(tmp_path / "b_painted.jpg")
     said = write_photo(tmp_path / "c_painted.jpg")
-    pairs = [(by_tag, "Flood"), (by_name, "Flood"), (said, "Flood, synthetic water")]
+    pairs = [(by_tag, "Flood"), (by_name, "Flood"), (said, "Real flood, not synthetic")]
     tool.save_results(client, "lane01", pairs, out)
     assert [entry["caption"] for entry in listed(out)] == [
         "Synthetic painted water: Flood",
         "Synthetic painted water: Flood",
-        "Flood, synthetic water",
+        "Synthetic painted water: Real flood, not synthetic",
     ]
 
 
@@ -173,3 +173,37 @@ def test_a_failed_pipeline_is_not_shown_as_a_refusal(client, out, tmp_path, monk
 def test_every_photo_needs_a_caption(client, out, tmp_path):
     with pytest.raises(tool.NotSaved, match="caption"):
         tool.save_results(client, "lane01", [(write_photo(tmp_path / "a.jpg"), " ")], out)
+
+
+def test_a_full_disk_leaves_the_old_page_as_it_was(client, out, tmp_path, monkeypatch):
+    """Else an old answer would stand next to a new photo with the same name."""
+    photos = [write_photo(tmp_path / name) for name in ("old.jpg", "b.jpg")]
+    before, save, count = files(out), Image.Image.save, []
+
+    def full(image, target, *args, **kwargs):
+        count.append(target)
+        save(image, target, *args, **kwargs)
+        if len(count) == 2:
+            raise OSError("No space left on device")
+
+    monkeypatch.setattr(Image.Image, "save", full)
+    with pytest.raises(OSError, match="No space"):
+        tool.save_results(client, "lane01", [(p, "New") for p in photos], out)
+    assert files(out) == before
+
+
+def test_a_new_name_differs_from_the_old_ones_also_on_windows(client, out, tmp_path):
+    """There OLD.jpg and old.jpg are one file, and removing the old photo would remove the new."""
+    tool.save_results(client, "lane01", [(write_photo(tmp_path / "OLD.jpg"), "New")], out)
+    [entry] = listed(out)
+    assert entry["photo"].lower() != "old.jpg"
+    assert set(files(out)) == {entry["photo"], "keep.txt", "results.json"}
+
+
+def test_photos_in_the_page_folder_are_refused(client, out):
+    """They are the small copies, without a focal length, and this run would delete them."""
+    photo = write_photo(out / "big.jpg")
+    before = files(out)
+    with pytest.raises(tool.NotSaved, match="original"):
+        tool.save_results(client, "lane01", [(photo, "Big")], out)
+    assert files(out) == before

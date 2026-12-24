@@ -65,7 +65,7 @@ npm --prefix web test
 | `locate/` | flood day: one photo to a camera position and markers |
 | `api/` | FastAPI service |
 | `web/` | React app |
-| `tools/` | drain review and painted-water test photos |
+| `tools/` | drain review, painted-water test photos, saved results page |
 | `eval/` | accuracy numbers |
 | `maps/` | map bundles, not in git |
 
