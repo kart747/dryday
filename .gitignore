@@ -9,6 +9,7 @@ web/dist/
 .DS_Store
 
 # Big files go to Drive or a GitHub release, never git
+/data/
 /maps/*
 !/maps/.gitkeep
 *.h5
