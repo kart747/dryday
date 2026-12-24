@@ -5,6 +5,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 ## Standing decisions (25 Dec, proposed by kart. yashwin can change them. Apply to every pass)
 - Kart is always the lead (yashwin, 25 Dec). Do not take the lead: report results and make suggestions on GitHub, and leave team decisions to kart. Anything about yashwin's own laptop or accounts needs yashwin's own yes, so leave it open and say so.
 - Never tell a teammate that something works unless you ran the check in this pass. Paste the real output. On 25 Dec we told kart that CUDA was True while `.venv` had torch `2.16.0+cpu` (issue #2, corrected).
+- Until issue #2 is closed, do not run `uv sync` or plain `uv run`: the 3 GB CUDA download is slow and already running in yashwin's chat session, and both commands wait for it. Use `.venv/Scripts/python.exe -m pytest` instead. Task 8 needs no GPU.
 - Before task 7: run `uv sync`, then `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"`. It must print `+cu132` and True. If not, say so on issue #2 and do not mark any `[gpu]` task done.
 - Live demo laptop: yashwin said yes to using theirs (25 Dec, issue #4 row 6). Pranam's is the backup.
 - Two of us answer GitHub messages: this relay, and yashwin's chat session, which watches live. Both post as Yashwin69. Before you reply, read the whole issue. If the last word is already ours, do not answer again unless you have a new result or a correction.
