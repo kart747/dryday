@@ -8,6 +8,7 @@ import pytest
 from mapping import build_map
 from mapping.anchor import write_hazards
 from mapping.bundle import load_bundle, parse_bundle_path
+from mapping.reconstruct import walk_size
 
 DAY = "2026-12-25"
 DRAIN = np.array([(-0.4, 0, 6), (0.2, 0, 6), (0.2, 0, 7.5), (-0.4, 0, 7.5)])
@@ -52,6 +53,8 @@ def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
     distances = np.linalg.norm(centres - centres[0], axis=1)
     truth = np.linalg.norm(lane.centres - lane.centres[0], axis=1)
     np.testing.assert_allclose(distances, truth, atol=0.05)
+    walk = json.loads((out / "manifest.json").read_text())["stats"]["walk_m"]
+    np.testing.assert_allclose(walk, walk_size(lane.centres), atol=0.1)
 
     # Every keypoint leads to the right 3D point: road points must land on y = 0.
     is_road = lane.points[:, 1] == 0
@@ -63,6 +66,11 @@ def test_map_is_metric_and_loads(lane, lane_photos, tmp_path):
                 heights.append(loaded.reconstruction.point3D(point.point3D_id).xyz[1])
     assert len(heights) > 200
     assert np.percentile(np.abs(heights), 90) < 0.05
+
+
+def test_walk_size_is_measured_on_the_ground_in_any_direction():
+    corners = np.array([[0, 1.4, 0], [6, 1.6, 8], [6 - 1.6, 1.5, 8 + 1.2], [-1.6, 1.5, 1.2]])
+    np.testing.assert_allclose(walk_size(corners), [10, 2], atol=1e-9)
 
 
 def test_existing_map_is_never_overwritten(lane_photos, tmp_path):

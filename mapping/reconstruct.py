@@ -123,6 +123,14 @@ def _median_gps(infos: list[PhotoInfo]) -> tuple[float | None, float | None]:
     return round(float(lat), 6), round(float(lon), 6)
 
 
+def walk_size(centres: np.ndarray) -> tuple[float, float]:
+    """Length and width in metres of the ground the photos were taken from."""
+    flat = centres[:, [0, 2]] - centres[:, [0, 2]].mean(0)
+    axes = np.linalg.svd(flat, full_matrices=False)[2]
+    along, across = np.ptp(flat @ axes.T, axis=0)
+    return float(along), float(across)
+
+
 def build_map(
     photos_dir: Path, out_dir: Path, captured_on: str | None = None, log: Log = print
 ) -> Path:
@@ -169,7 +177,8 @@ def build_map(
     rec.transform(
         pycolmap.Sim3d(frame.scale, pycolmap.Rotation3d(frame.rotation), frame.translation)
     )
-    heights = [image.projection_center()[1] for image in rec.images.values() if image.has_pose]
+    centres = np.array([i.projection_center() for i in rec.images.values() if i.has_pose])
+    heights, walk = centres[:, 1], walk_size(centres)
     lat, lon = _median_gps([infos[name] for name in in_map])
     manifest = {
         "id": map_id,
@@ -192,6 +201,7 @@ def build_map(
             "road_spots": frame.road_spots,
             "road_residual_m": round(frame.road_residual_m, 4),
             "camera_height_m": [round(float(v), 2) for v in (min(heights), max(heights))],
+            "walk_m": [round(v, 1) for v in walk],
         },
     }
 
@@ -210,6 +220,11 @@ def build_map(
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)
         raise
+    # Walls that look the same can fold a map without any other sign, see eval/rehearsal.md.
+    log(
+        f"CHECK: the photos cover {walk[0]:.1f} m x {walk[1]:.1f} m of ground. If that is not the "
+        "size of the real walk, the map is folded: do not use it"
+    )
     log(f"wrote {out_dir}. Next: confirm the drains, which writes hazards.json")
     return out_dir
 

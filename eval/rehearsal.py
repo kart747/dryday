@@ -249,18 +249,28 @@ def build(name: str) -> None:
     (folder / "truth.json").write_text(json.dumps(truth))
 
 
-def _scene_to_map(scene: Scene, loaded) -> tuple[np.ndarray, np.ndarray, float]:
-    """Rotation and shift from laser metres to map metres, and the mean gap that is left.
+def _angle(rotation: np.ndarray) -> float:
+    return float(np.degrees(np.arccos(np.clip((np.trace(rotation) - 1) / 2, -1, 1))))
 
-    There is no scaling, so a wrong map scale counts as an error.
+
+def compare_with_laser(scene: Scene, loaded) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
+    """Rotation and shift from laser metres to map metres, and how far off each map photo is.
+
+    Walls that look the same can fold a map, so the fit uses the largest group of photos that
+    agree about the rotation. There is no scaling, so a wrong map scale counts as an error.
     """
     images = [i for i in loaded.reconstruction.images.values() if i.has_pose]
+    turns = [i.cam_from_world().rotation.matrix().T @ scene.cameras[i.name][0] for i in images]
+    agree = np.array([[_angle(a.T @ b) < 2 for b in turns] for a in turns])
+    group = agree[agree.sum(1).argmax()]
     ours = np.array([i.projection_center() for i in images])
     laser = np.array([scene.centre(i.name) for i in images])
-    u, _, vt = np.linalg.svd((ours - ours.mean(0)).T @ (laser - laser.mean(0)))
+    a, b = ours[group], laser[group]
+    u, _, vt = np.linalg.svd((a - a.mean(0)).T @ (b - b.mean(0)))
     rotation = u @ np.diag([1, 1, np.linalg.det(u @ vt)]) @ vt
-    shift = ours.mean(0) - rotation @ laser.mean(0)
-    return rotation, shift, float(np.linalg.norm(laser @ rotation.T + shift - ours, axis=1).mean())
+    shift = a.mean(0) - rotation @ b.mean(0)
+    off = np.linalg.norm(laser @ rotation.T + shift - ours, axis=1)
+    return rotation, shift, {i.name: float(gap) for i, gap in zip(images, off)}
 
 
 def _truth(scene: Scene, photo: str, drains: dict[str, np.ndarray]) -> TestPhoto | None:
@@ -293,8 +303,12 @@ def locate(name: str, part: str) -> None:
     folder = WORK / name
     loaded = bundle.load_bundle(folder / "maps" / f"sample-{name.replace('_', '-')}" / "v1")
     drains = {d: np.array(c) for d, c in json.loads((folder / "truth.json").read_text()).items()}
-    turn, shift, map_error = _scene_to_map(scene, loaded)
-    print(f"{name}: map cameras are {map_error:.3f} m from the laser positions on average")
+    turn, shift, off = compare_with_laser(scene, loaded)
+    wrong = sum(gap > WRONG_M for gap in off.values())
+    print(
+        f"{name}: {wrong} of {len(off)} map photos are more than {WRONG_M} m from their laser "
+        f"position, median {np.median(list(off.values())):.3f} m"
+    )
 
     solved = {}
     solve = pose.localize

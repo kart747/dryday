@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #4 row 1 (yashwin): the mask misses much of the painted water. Task 25 should compare painted photos with and without the mask before anyone changes `mask.py`.
+- Issue #4 row 3 (yashwin decides, task 29): raise the gate's lowest inlier ratio from 0.25 to 0.45. If yes, change `Limits` and `TUNING_STEPS` in `eval/score.py` to match.
 Remove a line here when it is settled.
 
 ## Log
@@ -40,3 +40,5 @@ Next: task 8 is on `main`, so first check the focal length line under open propo
 Next: task 5 (`tools/paint_water.py`), then 25 once task 9 is done. Tasks 14 and 15 wait for kart's photos, and issue #10 has the steps for kart. PR #13 is merged, so `keep_mask` runs from the repo's own environment.
 25 Dec, task 5: `uv run python -m tools.paint_water <test photos folder>` paints water with mirrored buildings on every tarp photo in `eval/splits.json` and adds the entry (same outlines, scene and half). Size, focal length and GPS stay. The water goes where UperNet sees ground, which looked right on 10 public sample photos (`data/sample_lanes`, `data/sample_sceaux`). On 9 of them the mask kept 19 to 100% of the painted water, but 0 of 449 keypoints on it matched dry photos (3 Sceaux photos). Not tested: a real tarp (it may stick out of the water), tilted phones, water deep enough to cover the wall bottoms.
 Next: task 25. The gate bug (issue #15) is fixed in 8fc05fa and all 240 fast tests pass, so its wrong-accept counts mean something now. Tasks 14 and 15 wait for kart's photos.
+25 Dec, task 25: rehearsed the whole chain on public ETH3D photos (`eval/rehearsal.py`, results in `eval/rehearsal.md`, sample data in `data/`). On maps that are right, 22 of 23 left-out photos were located with markers within 0.10 m, and 0 of 279 photos of different places passed. Two problems: 6 of 152 photos of a similar building passed the gate, and 2 of 5 maps folded where windows repeat, with no error. `build_map` now prints the size of the walk, which shows a fold. Run at most 2 locate jobs at once on 6 GB. The rehearsal script has no tests of its own.
+Next: when kart's photos arrive (task 14), compare the printed walk size with the real lane before anything else. The mask changed nothing here, dry or painted, so `mask.py` stays as it is.
