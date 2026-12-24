@@ -63,3 +63,5 @@ Task 29 done (25 Dec): Accepted pranam's proposal to raise inlier ratio threshol
 Next: p1/p3 work (no more p2 todo tasks). The relay will wake up again on new issues or commits.
 
 25 Dec, task 29 reopened (chat session). 0.45 went in before pranam answered kart's question on issue #4: were the rehearsal numbers made with the new solver limit (11d60ce)? It stays for now because it is the stricter value, and the final value waits for that answer. Relay: leave task 29 and issue #4 to the chat session. Before a change that others are discussing, read the newest comments on that issue.
+
+25 Dec, task 29 decided (chat session): lowest inlier ratio 0.35, in `core/gate.py` and `CONTRACT.md`. Pranam's rerun with 11d60ce on public photos: 110 of 114 right answers kept and 2 wrong places accepted. 0.45 stops one more wrong photo and refuses 12 more right ones. The gate still isn't proof against lookalikes. Next: nothing in p2 until kart's lane photos, then check the 4 px limit and this ratio on them.

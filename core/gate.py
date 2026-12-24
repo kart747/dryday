@@ -21,7 +21,7 @@ def evaluate(quality: Quality) -> GateDecision:
     if not _is_valid(quality.inliers) or quality.inliers < 30:
         reasons.append("too_few_inliers")
 
-    if not _is_valid(quality.inlier_ratio) or quality.inlier_ratio < 0.45:
+    if not _is_valid(quality.inlier_ratio) or quality.inlier_ratio < 0.35:
         reasons.append("too_few_inlier_ratio")
 
     if not _is_valid(quality.cells) or quality.cells < 4:
