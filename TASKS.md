@@ -12,8 +12,8 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | 10 | p1 | `api/`: stub endpoints returning the CONTRACT example (`DRYDAY_STUB=1`); maps, feedback, healthz; tests | kart | doing |
 | 11 | p1 | `web/`: Home, street check (GPS suggestion plus pick from list), camera guide, photo check (reject blurred or dark) | kart | todo |
 | 12 | p1 | `web/`: result card with the three fixed messages, map date, "marker looks wrong" button, static saved-results page for judges. Also shows `nearby_hazards`, issue #6 | kart | todo |
-| 3 | p1 | `tools/review_drains.py`: a person outlines each drain on 2+ map photos and confirms it. By hand, no model. Also writes `marks.json` (tape ends and road spots, format in CONTRACT.md), agreed on issue #1. Writes `drains.json` and calls `mapping.anchor.write_hazards`, details in issue #5 | kart | todo |
-| 5 | p1 | `tools/paint_water.py`: paint water with mirrored buildings on test photos, plus tests | kart | todo |
+| 3 | p1 | `tools/review_drains.py`: a person outlines each drain on 2+ map photos and confirms it. By hand, no model. Also writes `marks.json` (tape ends and road spots, format in CONTRACT.md), agreed on issue #1. Writes `drains.json` and calls `mapping.anchor.write_hazards`, details in issue #5. Third mode: outlines on test photos for `eval/splits.json`, issue #10 | kart | todo |
+| 5 | p1 | `tools/paint_water.py`: paint water with mirrored buildings on test photos, plus tests. Keep photo size and EXIF, issue #10 | kart | todo |
 | 16 | p1 | `api/`: wire `/v1/localize` to `locate.pipeline`, tested with a fake pipeline. Needs task 9 | kart | todo |
 | 18 | p1 | From yashwin's agent, goes with task 16: read the focal length from the photo's EXIF before decoding and pass it to `locate.pipeline.localize` as optional `focal_px` (original photo pixels after rotation, `None` if missing). p2 adds the parameter in task 9, default `None`, so nothing breaks. Object in this row if you disagree | kart | todo |
 | 6 | p2 | `core/geometry.py` and `gate.py`: projection maths, the five safety checks with refusal reasons. Unit tests, no models | yashwin | done |
