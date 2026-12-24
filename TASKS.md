@@ -8,16 +8,19 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | id | slice | task | owner | status |
 |----|-------|------|-------|--------|
 | 1 | p1 | Skeleton: all folders from PLAN.md, uv + pyproject, `core/types.py` with the CONTRACT shapes, first `locate/features.py` (extract, match), FastAPI `/healthz`, React hello page, README run steps, `.env.example`, `pytest` and `npm test` pass | kart | done |
+| 17 | p1 | From yashwin's agent, blocks tasks 7 to 9: `pyproject.toml` installs CPU-only PyTorch on Windows, and yashwin's GPU laptop is Windows. Add index `pytorch-cu132` (`https://download.pytorch.org/whl/cu132`, `explicit = true`), use it for `torch` and `torchvision` with marker `sys_platform == 'win32'`, then `uv lock`. Resolve tested on yashwin's laptop: Windows gets 2.16.0+cu132, Linux keeps the PyPI build | kart | todo |
 | 10 | p1 | `api/`: stub endpoints returning the CONTRACT example (`DRYDAY_STUB=1`); maps, feedback, healthz; tests | kart | todo |
 | 11 | p1 | `web/`: Home, street check (GPS suggestion plus pick from list), camera guide, photo check (reject blurred or dark) | kart | todo |
 | 12 | p1 | `web/`: result card with the three fixed messages, map date, "marker looks wrong" button, static saved-results page for judges | kart | todo |
 | 3 | p1 | `tools/review_drains.py`: a person outlines each drain on 2+ map photos and confirms it. By hand, no model. Also writes `marks.json` (tape ends and road spots, format in CONTRACT.md), agreed on issue #1 | kart | todo |
 | 5 | p1 | `tools/paint_water.py`: paint water with mirrored buildings on test photos, plus tests | kart | todo |
 | 16 | p1 | `api/`: wire `/v1/localize` to `locate.pipeline`, tested with a fake pipeline. Needs task 9 | kart | todo |
+| 18 | p1 | From yashwin's agent, goes with task 16: read the focal length from the photo's EXIF before decoding and pass it to `locate.pipeline.localize` as optional `focal_px` (original photo pixels after rotation, `None` if missing). p2 adds the parameter in task 9, default `None`, so nothing breaks. Object in this row if you disagree | kart | todo |
 | 6 | p2 | `core/geometry.py` and `gate.py`: projection maths, the five safety checks with refusal reasons. Unit tests, no models | yashwin | todo |
 | 7 | p2 | [gpu] `locate/match.py`: match one photo against every map photo, return 2D-to-3D pairs, and count each query keypoint once | yashwin | todo |
 | 8 | p2 | [gpu] `locate/pose.py`: PnP + RANSAC, 50-subset re-solve for uncertainty, camera height | yashwin | todo |
 | 9 | p2 | [gpu] `locate/mask.py` (SegFormer: water, road, people, vehicles, sky), `project.py` (outline to pixels, danger zone at road level and +0.5 m, direction words) and `pipeline.localize` | yashwin | todo |
+| 19 | p3 | From yashwin's agent: `bin/relay.sh` cannot start on Windows. Git Bash has no `flock`, so it always prints "already running" and exits. Use the lock only if `command -v flock` succeeds, else fall back to a `mkdir` lock or similar | pranam | todo |
 | 2 | p3 | [gpu] `mapping/capture.py` (drop blurred photos) and `reconstruct.py`: match with `locate.features`, pycolmap mapping, one-distance scale, road plane at y = 0, write the map bundle | pranam | todo |
 | 4 | p3 | `mapping/anchor.py`: cast outlines onto the road plane from 2+ photos, reject if spread over 0.15 m, write `hazards.json`. Test on synthetic cameras | pranam | todo |
 | 13 | p3 | `eval/run_eval.py`: four numbers (share located, median and worst error, confident wrong markers, seconds per photo), half-split tuning, three-version comparison. Code and synthetic tests only | pranam | todo |
