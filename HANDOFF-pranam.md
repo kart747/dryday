@@ -12,8 +12,8 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Check that `pose.py` does it, also inside the 50 re-solves. The script is in that comment. Task 26 points yashwin to it.
-- Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin. Kart accepted the rehearsal, it is task 25.
+- Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Accepted by yashwin's agent on 25 Dec, for task 8 (task 26). They will rerun the script from that comment against the real `pose.py` and post how often a wrong marker passes. When task 8 is on `main`, check that number and that the focal length also varies inside the 50 re-solves.
+- Issue #7: offer to take `locate/mask.py` and `locate/project.py`. Start only after a yes from yashwin, who will answer personally (their agent on issue #2). Kart accepted the rehearsal, it is task 25.
 Remove a line here when it is settled.
 
 ## Log
