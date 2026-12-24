@@ -113,6 +113,46 @@ If there is a map, the API loads its models before it answers, and downloads the
 
 Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .env ...`.
 
+## Map a street
+
+These commands need a GPU. Without one, set `DRYDAY_DEVICE=cpu` in `.env` and write `uv run --env-file .env python ...` (slow).
+Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside git.
+
+1. **Mark the scale and the road.** Open http://localhost:8020 after starting this. Mark both ends of the tape distance and 6 or more road spots, each in 2 or more photos. Writes `marks.json`.
+   ```bash
+   uv run python -m tools.review_drains marks <map photos folder>
+   ```
+2. **Build the map.** Compare the size it prints with the real street. If they differ, the map is folded: do not use it.
+   ```bash
+   uv run python -m mapping.reconstruct <map photos folder> maps/lane01/v1
+   ```
+3. **Outline and confirm each drain,** with 4 corners, in 2 or more photos. Writes `hazards.json`. The app ignores a map without it.
+   ```bash
+   uv run python -m tools.review_drains drains <map photos folder> maps/lane01/v1
+   ```
+4. **Restart the API.** It reads maps only when it starts.
+
+## Measure the accuracy
+
+Test photos must not be in the map. Keep them all in one folder.
+
+1. **Outline the real drains in the test photos.** Writes `eval/splits.json`.
+   ```bash
+   uv run python -m tools.review_drains truth <test photos folder> maps/lane01/v1
+   ```
+2. **Close the marking page, then paint water on the tarp photos.** Painted photos are synthetic, and the report lists them as their own set. Look at each one before you use it.
+   ```bash
+   uv run python -m tools.paint_water <test photos folder>
+   ```
+3. **Split the photos, tune the gate on one half, and report on the other half.** Run `report` once, after everything is final. It compares a flat photo warp, DryDay without the mask, and full DryDay.
+   ```bash
+   uv run python -m eval.run_eval split
+   uv run python -m eval.run_eval tune <test photos folder> maps/lane01/v1
+   uv run python -m eval.run_eval report <test photos folder> maps/lane01/v1
+   ```
+
+`tune` writes its limits to `eval/gate.json`. The app does not read that file, so copy them into `core/gate.py` by hand.
+
 ## Fill the saved results page
 
 The page at `#saved` works without a server. It shows the photos and answers in `web/public/saved/`.
