@@ -162,6 +162,33 @@ Test photos must not be in the map. Keep them all in one folder.
 
 `tune` writes its limits to `eval/gate.json`. The app does not read that file, so copy them into `core/gate.py` by hand.
 
+## Demo on a phone
+
+Install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) once (on Windows: `winget install Cloudflare.cloudflared`). No account is needed. Then one command builds the app, starts the API and opens an HTTPS tunnel:
+
+```bash
+uv run --env-file .env python -m tools.demo
+```
+
+It prints the link to open on the phone, and says if the answers are real, made-up (stub) or all refused.
+The link is new each time. Anyone who has it can use the app until you press Ctrl+C. Photos pass through Cloudflare on their way to the laptop.
+The first start downloads the models, so start it once before the demo.
+
+- **Demo laptop:** planned on an RTX 5060 8 GB laptop with Windows 11. Not run there yet.
+- **Seconds per photo:** not measured yet, because it needs a real map.
+- **Tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
+
+## Page for judges
+
+This page needs no DryDay server, only a static host. Fill it first (next section), then build it:
+
+```bash
+uv run python -m tools.demo --build
+```
+
+Put the contents of `web/dist` on any static host, in any folder, and share the link with `#saved` at the end.
+Opening `index.html` as a file does not work. The live check on that page always refuses, because no API is behind it.
+
 ## Fill the saved results page
 
 The page at `#saved` works without a server. It shows the photos and answers in `web/public/saved/`.
@@ -191,7 +218,7 @@ npm --prefix web test
 | `locate/` | flood day: one photo to a camera position and markers |
 | `api/` | FastAPI service |
 | `web/` | React app |
-| `tools/` | drain review, painted-water test photos, saved results page |
+| `tools/` | drain review, painted-water test photos, saved results page, phone demo |
 | `eval/` | accuracy numbers |
 | `maps/` | map bundles, not in git |
 
