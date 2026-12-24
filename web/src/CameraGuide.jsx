@@ -1,3 +1,5 @@
+import { startHere } from './focus.js'
+
 // Never ask the person to go closer or to move to a better spot.
 const RETAKE = "Stay where you are and take it again. Don't walk through the water."
 const PROBLEMS = {
@@ -15,8 +17,8 @@ export default function CameraGuide({ street, problem, onPhoto, onChangeStreet }
 
   return (
     <>
-      {problem && <p role="alert" className="warning">{PROBLEMS[problem]}</p>}
-      <h2>Take one photo of {street.id}</h2>
+      {problem && <p ref={startHere} tabIndex={-1} role="alert" className="warning">{PROBLEMS[problem]}</p>}
+      <h2 ref={problem ? undefined : startHere} tabIndex={-1}>Take one photo of {street.id}</h2>
       <ul>
         <li>Stay on dry ground.</li>
         <li>Point along the lane, not straight at a wall.</li>

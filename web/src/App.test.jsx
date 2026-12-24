@@ -288,3 +288,60 @@ test.each([
   await screen.findByRole('alert')
   expect(screen.queryByRole('button', { name: 'Marker looks wrong' })).toBeNull()
 })
+
+// Without this the focus is lost with the old screen, and a screen reader starts nowhere.
+const focused = () => document.activeElement.textContent
+
+test.each([
+  ['a drain', located, DRAIN],
+  ['a refusal', { status: 'refused', message: REFUSED }, REFUSED],
+])('the focus moves to the message of %s, at the top of the page', async (_, result, message) => {
+  server.localize = () => json(result)
+  render(<StrictMode><App /></StrictMode>)
+  await click('Check my street')
+  await click(/lane01/)
+  await takePhoto()
+  await screen.findByText(message)
+  window.scrollTo(0, 500)
+  await click('Check another view')
+  expect(window.scrollY).toBe(0)
+  window.scrollTo(0, 500)
+  await takePhoto()
+  await screen.findByText(message)
+  expect(focused()).toBe(message)
+  expect(window.scrollY).toBe(0)
+})
+
+test('the focus moves to the top of every other screen', async () => {
+  server.maps = () => json([])
+  await openStreets()
+  await screen.findByRole('alert')
+  expect(focused()).toBe(REFUSED)
+  server.maps = () => json([lane])
+  await click('Try again')
+  expect(focused()).toBe('Loading the mapped streets')
+  await button(/lane01/)
+  expect(focused()).toBe('Which street are you on?')
+  await click('My street is not listed')
+  expect(focused()).toBe(REFUSED)
+  await click('Back to the streets')
+  await click(/lane01/)
+  expect(focused()).toBe('Take one photo of lane01')
+  server.localize = () => new Promise(() => {})
+  await takePhoto()
+  await screen.findByText(/finding your position/i)
+  expect(focused()).toBe('Finding your position')
+})
+
+test('the focus moves to what was wrong with the photo', async () => {
+  checkPhoto.mockResolvedValueOnce('dark')
+  await openGuide()
+  await takePhoto()
+  await screen.findByRole('alert')
+  expect(focused()).toMatch(/^This photo is too dark/)
+})
+
+test('opening the app leaves the focus alone', () => {
+  render(<App />)
+  expect(document.activeElement).toBe(document.body)
+})

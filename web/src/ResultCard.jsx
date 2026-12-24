@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { startHere } from './focus.js'
 
 const corners = (px) => px.map((corner) => corner.join()).join(' ')
 
@@ -39,7 +40,7 @@ function MarkedPhoto({ src, size, hazards }) {
   )
 }
 
-/** One answer: message, directions, marked photo, map date. `urgent` reads the message out at once. */
+/** One answer: message, directions, marked photo, map date. `urgent` reads the message out at once and moves there. */
 export default function ResultCard({ src, size, result, urgent = false }) {
   const located = result.status === 'located' // a refusal never shows a position, whatever it holds
   const hazards = located ? result.hazards : []
@@ -49,7 +50,7 @@ export default function ResultCard({ src, size, result, urgent = false }) {
   )
   return (
     <>
-      <p role={urgent ? 'alert' : undefined} className="warning">{result.message}</p>
+      <p {...(urgent && { role: 'alert', ref: startHere, tabIndex: -1 })} className="warning">{result.message}</p>
       {hazards.map((h) => <p key={h.id} className="where">{h.direction}</p>)}
       {hazards.length > 0 && nearby.length > 0 && <h2>Another open drain near you, outside this photo</h2>}
       {nearby.map((near) => <p key={near.id} className="where">{away(near)}</p>)}

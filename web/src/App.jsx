@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { REFUSED_MESSAGE, localize } from './api.js'
+import { startHere } from './focus.js'
 import { checkPhoto } from './photoCheck.js'
 import CameraGuide from './CameraGuide.jsx'
 import LiveResult from './LiveResult.jsx'
@@ -58,7 +59,7 @@ export default function App() {
       {step === 'street' && <StreetCheck onChoose={chooseStreet} onUnlisted={() => setStep('unlisted')} />}
       {step === 'unlisted' && (
         <>
-          <p role="alert" className="warning">{REFUSED_MESSAGE}</p>
+          <p ref={startHere} tabIndex={-1} role="alert" className="warning">{REFUSED_MESSAGE}</p>
           <p>DryDay only works on streets it has mapped.</p>
           <button onClick={() => setStep('street')}>Back to the streets</button>
         </>
@@ -68,7 +69,7 @@ export default function App() {
       )}
       {step === 'working' && (
         <>
-          <p role="status" className="lead">{checked ? 'Finding your position' : 'Checking the photo'}</p>
+          <p ref={startHere} tabIndex={-1} role="status" className="lead">{checked ? 'Finding your position' : 'Checking the photo'}</p>
           <p>Stay where you are.</p>
           <button onClick={() => openGuide()}>Cancel</button>
         </>

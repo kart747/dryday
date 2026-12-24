@@ -109,3 +109,11 @@ test('a refusal without a map has no date', () => {
   show({ status: 'refused', message: REFUSED_MESSAGE })
   expect(screen.queryByText(/mapped on/i)).toBeNull()
 })
+
+test('only an urgent answer takes the focus, a saved one does not', () => {
+  show(located)
+  expect(document.activeElement).toBe(document.body)
+  cleanup()
+  show(located, { urgent: true })
+  expect(document.activeElement.textContent).toBe(MESSAGES.drain)
+})

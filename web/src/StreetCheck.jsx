@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { REFUSED_MESSAGE, getMaps, getNearest } from './api.js'
+import { startHere } from './focus.js'
 
 const MAX_GPS_ERROR_M = 100 // phones can share a location that is kilometres off
 const GPS_OPTIONS = { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
@@ -39,11 +40,11 @@ export default function StreetCheck({ onChoose, onUnlisted }) {
     }
   }, [attempt])
 
-  if (!maps) return <p role="status" className="lead">Loading the mapped streets</p>
+  if (!maps) return <p ref={startHere} tabIndex={-1} role="status" className="lead">Loading the mapped streets</p>
   if (!maps.length) {
     return (
       <>
-        <p role="alert" className="warning">{REFUSED_MESSAGE}</p>
+        <p ref={startHere} tabIndex={-1} role="alert" className="warning">{REFUSED_MESSAGE}</p>
         <p>The list of mapped streets is empty or did not load.</p>
         <button
           onClick={() => {
@@ -58,7 +59,7 @@ export default function StreetCheck({ onChoose, onUnlisted }) {
   }
   return (
     <>
-      <h2>Which street are you on?</h2>
+      <h2 ref={startHere} tabIndex={-1}>Which street are you on?</h2>
       {maps.map((map) => <Street key={map.id} map={map} near={map.id === nearId} onChoose={onChoose} />)}
       <button onClick={onUnlisted}>My street is not listed</button>
     </>
