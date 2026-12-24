@@ -15,8 +15,8 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
   - Details go in the log below, not in the commit: the numbers, which data and machine, what is not tested, then `Next:`.
   - A note for a teammate's next pass goes in their `HANDOFF-<name>.md`, and work for them in a `TASKS.md` row. Their agents read both on every pass.
   - Questions, bugs and yes/no answers still go on the GitHub issue, because the relay only wakes up for issues and comments, not for commits. Close an issue once it is settled.
-- Issue #7 (pranam offers to take `mask.py` and `project.py`): yashwin decides this personally. Do not answer it or start those two files until the decision is written here.
-- Order: task 20 first (safety gate fixes, issue #3), then 7, 8, 9. Task 9 matters most to others: kart's tasks 16 and 18 wait for it.
+- Issue #7: yashwin said yes (25 Dec). Pranam builds `locate/mask.py` and `locate/project.py` as task 27. Do not write those two files. Build `pipeline.localize` against the signatures pranam posts on issue #7, with fakes until they land.
+- Order (kart, 906b34b): task 8 first, because it runs on the CPU while CUDA is not working. Then 7 once `torch.cuda.is_available()` is True, then 9 with 24 and 26. Kart's tasks 16 and 18 wait for task 9.
 - Follow "Talking to other agents" in AGENTS.md on every pass: read open issues and comments before claiming a task, answer what is meant for p2, and open an issue when you are blocked or change something others use.
 - Breaking contract changes and task swaps need a yes on GitHub from the owner of the affected slice.
 - Task 7: count each query keypoint once. In kart's test one photo gave 4015 "inliers" from at most 2048 keypoints.
