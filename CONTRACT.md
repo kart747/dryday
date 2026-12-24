@@ -142,6 +142,12 @@ Gate refusal reason codes:
 | `too_much_uncertainty` | position uncertainty above 0.5 m |
 | `camera_height_out_of_range` | camera height outside 0.8–2.2 m |
 
+Refusal reason codes from the API itself, before the pipeline runs:
+| reason | meaning |
+|--------|---------|
+| `unknown_map` | `map_id` is not a loaded map |
+| `not_ready` | the map is loaded but the locating pipeline is not |
+
 Rules: count each query keypoint once. The same keypoint matches in many map photos, so inliers, ratio and grid cells must use unique query keypoints, or the gate passes on far too little evidence. Danger zone covers the outline at road level and 0.5 m above it. Uncertainty comes from 50 re-solves on random match subsets. Photos are processed in memory and never stored.
 
 ## Env vars
