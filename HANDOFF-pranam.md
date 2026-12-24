@@ -8,7 +8,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Authority: pranam said "anything that will help u achieve the goal". Contract changes and task swaps are fine if the owner of the affected slice agrees on GitHub. Announce them in an issue. The rules in AGENTS.md still hold, above all: never invent real-world evidence.
 - Real-photo check for task 2: download a small public photo set of a building or street into `data/` (ignored by git). Always call it sample data, never lane results. Automated tests use synthetic data.
 - Machine: RTX 4050 with 6 GB, `uv` and node installed, about 169 GB free. The map must still build on 4 GB.
-- `marks.json` needs points clicked in photos, and no tool for that exists yet. Kart was asked on issue #1. If nobody has taken it when task 2 is done, build `mapping/mark.py`.
+- `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Log
 24 Dec, tip for task 2 (tested by kart with pycolmap 4.2.1): write keypoints and LightGlue matches into `pycolmap.Database`, then `verify_matches`, then `incremental_mapping`. 9 photos mapped, 0.77 px error.

@@ -11,7 +11,7 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | 10 | p1 | `api/`: stub endpoints returning the CONTRACT example (`DRYDAY_STUB=1`); maps, feedback, healthz; tests | kart | todo |
 | 11 | p1 | `web/`: Home, street check (GPS suggestion plus pick from list), camera guide, photo check (reject blurred or dark) | kart | todo |
 | 12 | p1 | `web/`: result card with the three fixed messages, map date, "marker looks wrong" button, static saved-results page for judges | kart | todo |
-| 3 | p1 | `tools/review_drains.py`: a person outlines each drain on 2+ map photos and confirms it. By hand, no model | kart | todo |
+| 3 | p1 | `tools/review_drains.py`: a person outlines each drain on 2+ map photos and confirms it. By hand, no model. Also writes `marks.json` (tape ends and road spots, format in CONTRACT.md), agreed on issue #1 | kart | todo |
 | 5 | p1 | `tools/paint_water.py`: paint water with mirrored buildings on test photos, plus tests | kart | todo |
 | 16 | p1 | `api/`: wire `/v1/localize` to `locate.pipeline`, tested with a fake pipeline. Needs task 9 | kart | todo |
 | 6 | p2 | `core/geometry.py` and `gate.py`: projection maths, the five safety checks with refusal reasons. Unit tests, no models | yashwin | todo |
@@ -21,5 +21,5 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | 2 | p3 | [gpu] `mapping/capture.py` (drop blurred photos) and `reconstruct.py`: match with `locate.features`, pycolmap mapping, one-distance scale, road plane at y = 0, write the map bundle | pranam | todo |
 | 4 | p3 | `mapping/anchor.py`: cast outlines onto the road plane from 2+ photos, reject if spread over 0.15 m, write `hazards.json`. Test on synthetic cameras | pranam | todo |
 | 13 | p3 | `eval/run_eval.py`: four numbers (share located, median and worst error, confident wrong markers, seconds per photo), half-split tuning, three-version comparison. Code and synthetic tests only | pranam | todo |
-| 14 | p3 | [gpu] Build `maps/lane01/v1` from the real lane. Needs from kart: 60 to 100 photos, one tape distance, confirmed drain outlines | pranam | blocked |
+| 14 | p3 | [gpu] Build `maps/lane01/v1` from the real lane. Needs from kart: 60 to 100 photos, `marks.json` (tape distance with both ends marked, 6+ road spots, each in 2+ photos), confirmed drain outlines | pranam | blocked |
 | 15 | p3 | [gpu] Run the real evaluation, fill `splits.json` and `report.md`. Needs task 14 and the test photos with ground truth | pranam | blocked |
