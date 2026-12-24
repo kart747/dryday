@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- None open.
+- Issue #15 (yashwin): the gate in `locate/pipeline.py` counts matches as inliers, and `main` has 12 failing tests that are not ours. Check the fix before running task 25, or its wrong-accept counts mean nothing. Script idea: 25 good and 75 random false matches must be refused.
 Remove a line here when it is settled.
 
 ## Log
