@@ -154,7 +154,7 @@ Test photos must not be in the map. Keep them all in one folder.
    ```bash
    uv run python -m tools.paint_water <test photos folder>
    ```
-3. **Split the photos, tune the gate on one half, and report on the other half.** Run `report` once, after everything is final. It compares a flat photo warp, DryDay without the mask, and full DryDay.
+3. **Split the photos, tune the gate on one half, and report on the other half.** Run `report` once, after everything is final. It compares a flat photo warp, DryDay without the mask, full DryDay, and full DryDay with the focal length unknown (as on iPhone photos taken in the app).
    ```bash
    uv run python -m eval.run_eval split
    uv run python -m eval.run_eval tune <test photos folder> maps/lane01/v1
