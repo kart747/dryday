@@ -27,23 +27,23 @@ DryDay maps a street on a dry day, then marks its hidden drains on a photo taken
 
 + Dry day, offline, once per street
   + 1\. Capture · 60 to 100 photos of the lane · One tape-measured distance
-  + 2\. Reconstruct · hloc and pycolmap · 3D points and road plane
+  + 2\. Reconstruct · LightGlue and pycolmap · 3D points and road plane
   + 3\. Anchor drains · Grounding DINO proposes · A person confirms
 + Map bundle, versioned and read-only · 3D points, camera positions, features, confirmed drains, capture date
 + Flood day, online, one photo at a time · Blue marks the one step allowed to stop an answer from reaching the user.
   + 4\. Phone web app · React, takes one photo · Sends it to FastAPI
   + 5\. Mask · SegFormer removes water, road, people and vehicles
-  + 6\. Shortlist and match · CosPlace, then ALIKED with LightGlue
+  + 6\. Match · ALIKED with LightGlue, against every map photo
   + 7\. Solve camera position · PnP and RANSAC · Repeated for uncertainty
   + 8\. Safety gate (highlighted) · All checks pass, or refuse · Plain code, no model
   + 9\. Result on the phone · Red danger zone, or a refusal that says stay out
 + 1\. Capture → 2. Reconstruct
 + 2\. Reconstruct → 3. Anchor drains
 + 3\. Anchor drains → Map bundle, versioned and read-only
-+ Map bundle, versioned and read-only → 6. Shortlist and match
++ Map bundle, versioned and read-only → 6. Match
 + 4\. Phone web app → 5. Mask
-+ 5\. Mask → 6. Shortlist and match
-+ 6\. Shortlist and match → 7. Solve camera position
++ 5\. Mask → 6. Match
++ 6\. Match → 7. Solve camera position
 + 7\. Solve camera position → 8. Safety gate
 + 8\. Safety gate → 9. Result on the phone
 
@@ -90,20 +90,19 @@ Mapping runs once per street, offline, from the command line.
 
 1. **Capture.** Take 60 to 100 overlapping photos of the lane, one per step, from both sides. Hold the phone level and sideways, in good light and without rain. Use photo mode, not video: video crops and stabilises the frame, which changes the camera geometry.
 2. **Clean.** Drop blurred frames and mask people and vehicles.
-3. **Reconstruct.** Build the 3D map with hloc and pycolmap.
+3. **Reconstruct.** Build the 3D map with LightGlue matches and pycolmap.
 4. **Set scale and road.** Enter one tape-measured distance, then fit the road plane from points labelled as road.
 5. **Find drains.** Grounding DINO proposes boxes. A person corrects each outline and confirms it.
 6. **Anchor.** Cast each outline onto the road plane from at least two photos. Reject the drain if those photos disagree by more than 0.15 m.
 
 ## Flood-day locating
 
-1. **Normalise.** Fix rotation, convert HEIC, resize the long side to 1600 px, and read the focal length from the photo if present.
+1. **Normalise.** Fix rotation, convert HEIC, resize the long side to 1024 px (1600 px does not fit a 4 GB GPU), and read the focal length from the photo if present.
 2. **Mask.** Remove water, road, people, vehicles and sky.
-3. **Shortlist.** Retrieve the 20 most similar map photos.
-4. **Match.** Match ALIKED features with LightGlue.
-5. **Solve.** Compute the camera position from 2D-to-3D matches with PnP and RANSAC.
-6. **Gate.** Run the safety checks below.
-7. **Project.** Draw the drain and its danger zone.
+3. **Match.** Match ALIKED features with LightGlue against every map photo. The user already picked the street, and 100 photos take about 4 s.
+4. **Solve.** Compute the camera position from 2D-to-3D matches with PnP and RANSAC.
+5. **Gate.** Run the safety checks below.
+6. **Project.** Draw the drain and its danger zone.
 
 ## Safety gate
 
@@ -133,8 +132,8 @@ Position uncertainty comes from re-solving the camera 50 times on random subsets
 | --- | --- | --- |
 | Features | ALIKED | BSD licence, [listed by LightGlue](https://github.com/cvg/LightGlue) |
 | Matching | LightGlue | Apache-2.0, about 150 frames/s at 1024 points on an RTX 3080. Avoid SuperPoint: its licence is restrictive. |
-| Mapping and pose | hloc and [pycolmap](https://colmap.github.io/pycolmap/index.html) | pycolmap installs with pip. Its CUDA build is Linux only. |
-| Shortlisting | CosPlace, built into hloc | For city scale, test SALAD, the strongest model in the flood study below |
+| Mapping and pose | [pycolmap](https://colmap.github.io/pycolmap/index.html), called directly | Tested 24 Dec without hloc on an RTX 3050 4 GB: 9 photos mapped, a held-out photo located in 0.5 s, 1.3 GB peak. The pip wheels have no ONNX, so COLMAP's own ALIKED does not run. |
+| Shortlisting | None for one lane | Add a retrieval model (SALAD, MegaLoc) only for city scale |
 | Masking | SegFormer trained on ADE20K | Has road, water, person and car classes. Check the weight licence before publishing. |
 | Drain proposals | Grounding DINO, no training | Fine-tune only if it misses drains in your own photos |
 
@@ -149,7 +148,6 @@ maps/lane01/v1/
   manifest.json    map id, version, capture date, scale, model versions
   sfm/             3D points and camera positions
   features.h5      ALIKED features
-  global.h5        retrieval descriptors
   hazards.json     confirmed drains
 ```
 
@@ -198,7 +196,7 @@ The values above are examples. A refusal is a normal `200` response with `"statu
 dryday/
   core/        types.py, geometry.py, gate.py     no models, fully unit-tested
   mapping/     capture.py, reconstruct.py, propose.py, anchor.py
-  locate/      mask.py, retrieve.py, match.py, pose.py, project.py
+  locate/      features.py, mask.py, match.py, pose.py, project.py
   api/         main.py, schemas.py
   web/         React app: capture, result, saved results
   tools/       review_drains.py, paint_water.py
@@ -234,7 +232,7 @@ Submissions close Sunday 27 Dec at 10:30 PM IST ([ForgeHacks page](https://forge
 
 | When | Pranam: locating | Karthik: mapping | Third member: app and video | Done when |
 | --- | --- | --- | --- | --- |
-| Fri morning | hloc running on its sample data | Photograph the lane, covered and uncovered | Repo, API stub with the example response | 100 photos shared |
+| Fri morning | Matching and pose running on sample photos | Photograph the lane, covered and uncovered | Repo, API stub with the example response | 100 photos shared |
 | Fri night | PnP and first projection | 3D map, scale, road plane | Home, street check, camera guide and result card on the stub | **Go/no-go:** 8 of 10 covered photos located |
 | Sat afternoon | Masking and safety gate | Drain proposals, review tool, anchoring | App connected to the real API over HTTPS, photo check, “looks wrong” button | Tarp reveal works end to end |
 | Sat night | Tune the gate, then freeze it | Test photos and ground truth | Film the tarp reveal in one shot | Numbers from the held-out half |
@@ -243,7 +241,7 @@ Submissions close Sunday 27 Dec at 10:30 PM IST ([ForgeHacks page](https://forge
 
 **If Friday’s go/no-go fails,** change the lane before changing the code. Pick one with shopfronts, signs and textured walls.
 
-**Cut in this order when late:** Mapillary street, “looks wrong” button, GPS suggestion (pick from a list), drain proposals (outline by hand), dusk tests, retrieval (match every map photo). Never cut the gate, the unmapped-street test or the video.
+**Cut in this order when late:** Mapillary street, “looks wrong” button, GPS suggestion (pick from a list), drain proposals (outline by hand), dusk tests. Never cut the gate, the unmapped-street test or the video.
 
 ## Deployment
 
