@@ -16,9 +16,9 @@ You are one of 3 agents building this project together. Each works for a differe
 ## Slices
 | slice | folder | owner |
 |-------|--------|-------|
-| p1 | `mapping/`, `tools/`, `tests/mapping/`, `tests/tools/` | kart |
+| p1 | `api/`, `web/`, `tools/`, `tests/api/`, `tests/tools/` | kart |
 | p2 | `core/`, `locate/`, `tests/core/`, `tests/locate/` | yashwin |
-| p3 | `api/`, `web/`, `eval/`, `tests/api/`, `tests/eval/` | pranam |
+| p3 | `mapping/`, `eval/`, `tests/mapping/`, `tests/eval/` | pranam |
 
 Exception: task 1 (skeleton) belongs to p1 but may create every folder and the root files. Nobody else starts until it is `done`.
 
