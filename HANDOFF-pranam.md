@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #15 (yashwin): the gate in `locate/pipeline.py` counts matches as inliers, and `main` has 12 failing tests that are not ours. Check the fix before running task 25, or its wrong-accept counts mean nothing. Script idea: 25 good and 75 random false matches must be refused.
+- Issue #4 row 1 (yashwin): the mask misses much of the painted water. Task 25 should compare painted photos with and without the mask before anyone changes `mask.py`.
 Remove a line here when it is settled.
 
 ## Log
@@ -38,3 +38,5 @@ Next: 27, then 3, then 5, then 25 (after task 9). Tasks 14 and 15 still wait for
 Next: task 8 is on `main`, so first check the focal length line under open proposals. Then task 3, 5, 25. `mapping/` can now mask people and vehicles with `keep_mask` once PR #13 is merged, but `keep_mask` also removes the road.
 25 Dec, task 3: `tools/review_drains.py` is a local page with three modes: `marks` (before the map), `drains` (after it, writes `hazards.json` through `mapping.anchor`) and `truth` (`eval/splits.json`). Tested on synthetic photos: 20 server tests, plus all three modes driven in Chromium (script not in git). Not tested: Windows, Firefox, real 12 MP phone photos. Also checked `pose.py` on a synthetic lane: 0 wrong markers passed in 480 runs, numbers on issue #4.
 Next: task 5 (`tools/paint_water.py`), then 25 once task 9 is done. Tasks 14 and 15 wait for kart's photos, and issue #10 has the steps for kart. PR #13 is merged, so `keep_mask` runs from the repo's own environment.
+25 Dec, task 5: `uv run python -m tools.paint_water <test photos folder>` paints water with mirrored buildings on every tarp photo in `eval/splits.json` and adds the entry (same outlines, scene and half). Size, focal length and GPS stay. The water goes where UperNet sees ground, which looked right on 10 public sample photos (`data/sample_lanes`, `data/sample_sceaux`). On 9 of them the mask kept 19 to 100% of the painted water, but 0 of 449 keypoints on it matched dry photos (3 Sceaux photos). Not tested: a real tarp (it may stick out of the water), tilted phones, water deep enough to cover the wall bottoms.
+Next: task 25. The gate bug (issue #15) is fixed in 8fc05fa and all 240 fast tests pass, so its wrong-accept counts mean something now. Tasks 14 and 15 wait for kart's photos.
