@@ -160,7 +160,7 @@ Safety gate (all must pass, or refuse). Starting values, frozen before the final
 | check | start value |
 |-------|-------------|
 | inliers | >= 30 |
-| inlier ratio | >= 25% |
+| inlier ratio | >= 45% |
 | grid cells covered (of 16) | >= 4 |
 | position uncertainty | <= 0.5 m |
 | camera height above road | 0.8 to 2.2 m |
@@ -169,7 +169,7 @@ Gate refusal reason codes:
 | reason | meaning |
 |--------|---------|
 | `too_few_inliers` | fewer than 30 inlier matches |
-| `too_few_inlier_ratio` | inlier ratio below 25% |
+| `too_few_inlier_ratio` | inlier ratio below 45% |
 | `too_few_cells` | fewer than 4 of 16 grid cells covered |
 | `too_much_uncertainty` | position uncertainty above 0.5 m |
 | `camera_height_out_of_range` | camera height outside 0.8–2.2 m |

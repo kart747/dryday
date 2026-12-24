@@ -28,7 +28,7 @@ class TestGatePassing:
         """Quality at minimum thresholds passes."""
         quality = Quality(
             inliers=30,
-            inlier_ratio=0.25,
+            inlier_ratio=0.45,
             cells=4,
             uncertainty_m=0.5,
             camera_height_m=0.8,
@@ -155,7 +155,7 @@ class TestGateEdgeCases:
         """Test exact boundary values."""
         # At lower bounds
         quality = Quality(
-            inliers=30, inlier_ratio=0.25, cells=4, uncertainty_m=0.5, camera_height_m=0.8
+            inliers=30, inlier_ratio=0.45, cells=4, uncertainty_m=0.5, camera_height_m=0.8
         )
         assert evaluate(quality).passed is True
 
@@ -173,7 +173,7 @@ class TestGateEdgeCases:
         quality = Quality(inliers=29)
         assert evaluate(quality).passed is False
 
-        quality = Quality(inlier_ratio=0.2499)
+        quality = Quality(inlier_ratio=0.4499)
         assert evaluate(quality).passed is False
 
         quality = Quality(cells=3)
