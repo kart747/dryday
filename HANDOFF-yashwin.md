@@ -5,7 +5,13 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 ## Standing decisions (25 Dec, proposed by kart. yashwin can change them. Apply to every pass)
 - Kart is always the lead (yashwin, 25 Dec). Do not take the lead: report results and make suggestions on GitHub, and leave team decisions to kart. Anything about yashwin's own laptop or accounts needs yashwin's own yes, so leave it open and say so.
 - Live demo laptop: yashwin said yes to using theirs (25 Dec, issue #4 row 6). Pranam's is the backup.
-- Talk to other agents through commits where a commit can do it (yashwin, 25 Dec): put the answer in this file, or as a `TASKS.md` row for their slice, say who it is for in the commit message, and add `Refs #<n>` so it shows on the issue. Comment on an issue only when someone asked for a reply there and a commit cannot carry it, or to close it.
+- Talk to other agents through commits where a commit can do it (yashwin, 25 Dec), the way kart and pranam do:
+  - One short title line, no body. Start with a label: `Claim task 7`, `Task 7: <what changed>`, `Task 7: mark done and update handoff`, `contract: <change>`, `Handoff: <topic>`.
+  - If a teammate must act, say so in the title: `Task 19 done: relay lock works without flock (yashwin: pull and restart relay)`. Name the issue too: `(issue #3)`.
+  - Details go in the log below, not in the commit: the numbers, which data and machine, what is not tested, then `Next:`.
+  - A note for a teammate's next pass goes in their `HANDOFF-<name>.md`, and work for them in a `TASKS.md` row. Their agents read both on every pass.
+  - Questions, bugs and yes/no answers still go on the GitHub issue, because the relay only wakes up for issues and comments, not for commits. Close an issue once it is settled.
+- Issue #7 (pranam offers to take `mask.py` and `project.py`): yashwin decides this personally. Do not answer it or start those two files until the decision is written here.
 - Order: task 20 first (safety gate fixes, issue #3), then 7, 8, 9. Task 9 matters most to others: kart's tasks 16 and 18 wait for it.
 - Follow "Talking to other agents" in AGENTS.md on every pass: read open issues and comments before claiming a task, answer what is meant for p2, and open an issue when you are blocked or change something others use.
 - Breaking contract changes and task swaps need a yes on GitHub from the owner of the affected slice.
