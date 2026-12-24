@@ -16,3 +16,5 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 Do not use COLMAP's built-in ALIKED: the pip wheels have no ONNX and it aborts. Next: task 2 once task 1 is done.
 25 Dec, task 19: `bin/relay.sh` uses a `mkdir` lock when `flock` is missing, and a killed relay no longer keeps the `flock` lock through its leftover `sleep`. Tested on Linux with `flock` hidden, not on real Windows.
 Next: task 2 (`mapping/capture.py`, `reconstruct.py`). Restart running relays to get the new script.
+25 Dec, task 2: `build_map` works end to end (`uv run python -m mapping.reconstruct <photos_dir> maps/<id>/v<n>`), plus `mapping.bundle.load_bundle`. Synthetic lane tests pass. Sample data check (11 public Sceaux Castle photos in `data/sample_sceaux`, not lane results): 11 of 11 photos mapped, 0.85 px error, 1.4 GB GPU peak.
+Next: task 4 (`mapping/anchor.py`), which can reuse `marks.triangulate`'s ray code and the synthetic lane in `tests/mapping/conftest.py`. Gaps: people and vehicles are not masked while mapping (wait for `locate/mask.py`, task 9), and the blur limit (0.3 of the median sharpness) is a guess until real lane photos arrive.
