@@ -44,8 +44,8 @@ class TestLocalizeBasic:
             focal_true * points_cam[:, 1] / z + principal[1],
         ]).astype(np.float32)
 
-        # Add small noise
-        kp_query += rng.normal(0, 1.5, kp_query.shape).astype(np.float32)
+        # Add small noise: 1.5 px at 1024 px, the size features are found at
+        kp_query += rng.normal(0, 1.5 * 640 / 1024, kp_query.shape).astype(np.float32)
 
         # Localize with slightly wrong focal length
         R_est, t_est, f_est, num_inliers, uncertainty, _ = pose.localize(
@@ -197,3 +197,17 @@ def test_failed_resolves_make_the_gate_refuse(monkeypatch, working_resolves):
         inliers=40, inlier_ratio=1, cells=9, uncertainty_m=uncertainty, camera_height_m=1.5
     )
     assert not evaluate(quality).passed
+
+
+@pytest.mark.parametrize("width", [1024, 4096])
+def test_photo_size_does_not_change_the_decision(width):
+    """SYNTHETIC. The same noisy view as a small and as a 12 MP photo. A fixed pixel limit
+    refused the big one."""
+    rng = np.random.default_rng(0)
+    points = np.c_[rng.choice([-2.5, 2.5], 200), rng.uniform(1, 4, 200), rng.uniform(6, 20, 200)]
+    in_camera = points * [-1, -1, 1] + [0, 1.5, 0]
+    pixels = 770 * in_camera[:, :2] / in_camera[:, 2:] + [512, 384] + rng.normal(0, 2, (200, 2))
+    scale = width // 1024
+    size = (width, 768 * scale)
+    inliers = pose.localize(pixels * scale, points, size, 770.0 * scale)[3]
+    assert inliers > 0.7 * len(points)

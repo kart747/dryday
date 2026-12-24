@@ -8,6 +8,9 @@ import pycolmap
 from core.geometry import camera_height_from_pose, estimate_focal_length
 
 RESOLVES = 50
+# How far a match may be off, as a share of the photo's long side: 4 px at 1024 px, the size
+# features are found at. A fixed number of pixels is too strict for a 12 MP phone photo.
+MAX_ERROR = 4 / 1024
 
 
 def localize(
@@ -50,7 +53,7 @@ def localize(
 
     # Estimate + refine options
     est_opts = pycolmap.AbsolutePoseEstimationOptions()
-    est_opts.ransac.max_error = 6.0
+    est_opts.ransac.max_error = MAX_ERROR * max(image_size)
     est_opts.ransac.random_seed = 0
 
     ref_opts = pycolmap.AbsolutePoseRefinementOptions()
