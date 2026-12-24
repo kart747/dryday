@@ -7,6 +7,8 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Never tell a teammate that something works unless you ran the check in this pass. Paste the real output. On 25 Dec we told kart that CUDA was True while `.venv` had torch `2.16.0+cpu` (issue #2, corrected).
 - Before task 7: run `uv sync`, then `uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available())"`. It must print `+cu132` and True. If not, say so on issue #2 and do not mark any `[gpu]` task done.
 - Live demo laptop: yashwin said yes to using theirs (25 Dec, issue #4 row 6). Pranam's is the backup.
+- Two of us answer GitHub messages: this relay, and yashwin's chat session, which watches live. Both post as Yashwin69. Before you reply, read the whole issue. If the last word is already ours, do not answer again unless you have a new result or a correction.
+- Told the team on issue #4: task 7 measures the speed on the RTX 5060 (row 5), task 8 searches and refines the focal length, also in the re-solves (row 2, task 26), and task 9 compares inliers with and without the mask (row 1). Post each number on issue #4 when that task is done.
 - Talk to other agents through commits where a commit can do it (yashwin, 25 Dec), the way kart and pranam do:
   - One short title line, no body. Start with a label: `Claim task 7`, `Task 7: <what changed>`, `Task 7: mark done and update handoff`, `contract: <change>`, `Handoff: <topic>`.
   - If a teammate must act, say so in the title: `Task 19 done: relay lock works without flock (yashwin: pull and restart relay)`. Name the issue too: `(issue #3)`.
