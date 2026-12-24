@@ -106,17 +106,18 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
     {
       "photo": "TEST_0031.jpg", "set": "tarp", "scene": "spot-07",
       "drains": {"drain-03": [[1510.0, 2310.0], [1822.0, 2304.0], [1905.0, 2620.0], [1466.0, 2631.0]]},
-      "marked_by": "karthik", "half": "tune"
+      "nearby_drains": [], "marked_by": "karthik", "half": "tune"
     },
     {
       "photo": "STREET_0004.jpg", "set": "other_street", "scene": "other-street-4",
-      "drains": {}, "marked_by": "karthik", "half": "test"
+      "drains": {}, "nearby_drains": [], "marked_by": "karthik", "half": "test"
     }
   ]
 }
 ```
 - `set` is `tarp`, `painted_water`, `dusk` or `other_street` (a street that is not in the map, so `drains` is `{}`).
 - `drains` has the true outline of every mapped drain in view, in original photo pixels after EXIF rotation. `{}` means a person checked and none is in view. Leave out photos where the frame cuts a drain.
+- `nearby_drains` has the ids of mapped drains within 5 m of the phone that are not in the photo, also behind it. `[]` means a person checked and there are none.
 - Photos from one phone position, and painted copies of a photo, share one `scene`. A scene is never split over both halves.
 - A drain needs 4 corners with no 3 in a line, or its error in metres cannot be measured.
 
