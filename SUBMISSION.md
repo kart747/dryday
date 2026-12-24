@@ -67,8 +67,8 @@ The phone app is React, the server is FastAPI. Photos are processed in memory an
 
 - 2 places with a correct map: 22 of 23 new photos located, none wrong, worst marker 0.10 m off. With painted water: 19 of 19 located, none wrong.
 - Clearly different places: 0 of 279 photos accepted.
-- **A similar building fooled it:** 12 of 152 photos were accepted, all wrong. We raised one limit of the gate, which leaves 2 of 152. We counted that from the saved answers of the same photos, so it does not prove how it does elsewhere.
-- **Repeated windows folded the map:** 2 of 5 maps came out wrong, with no error message. A person must compare the map's size with the real street.
+- **A similar building fooled it:** 12 of 152 photos were accepted, all wrong. We raised one limit of the gate, which leaves 2 of 152. The old limit also placed 2 photos of another wing of the same building 26 m and 29 m off. Today's limit refuses both. We counted this from the saved answers of the same photos, so it does not prove how it does elsewhere.
+- **Repeated windows folded the map:** 2 of 5 maps came out wrong. The build now warns when photos look turned the wrong way. On 30 photo sets from the same 5 places it warned on 14 of 15 folded maps and on none of the 15 good ones. The sets share photos, and most were used to choose the warning's limits, so this is not an accuracy number. It can't see a map that slipped along a straight street, so a person must still compare the map's size with the real street.
 
 ### Limits
 
