@@ -174,9 +174,9 @@ It prints the link to open on the phone, and says if the answers are real, made-
 The link is new each time. Anyone who has it can use the app until you press Ctrl+C. Photos pass through Cloudflare on their way to the laptop.
 The first start downloads the models, so start it once before the demo.
 
-- **Demo laptop:** planned on an RTX 5060 8 GB laptop with Windows 11. Not run there yet.
+- **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The tunnel and a real phone are not tested there yet.
 - **Seconds per photo:** not measured yet, because it needs a real map.
-- **Tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
+- **Tunnel tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
 
 ## Page for judges
 
