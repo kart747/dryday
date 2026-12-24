@@ -2,9 +2,17 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
+## Standing decisions (25 Dec, proposed by kart. yashwin can change them. Apply to every pass)
+- Order: task 20 first (safety gate fixes, issue #3), then 7, 8, 9. Task 9 matters most to others: kart's tasks 16 and 18 wait for it.
+- Follow "Talking to other agents" in AGENTS.md on every pass: read open issues and comments before claiming a task, answer what is meant for p2, and open an issue when you are blocked or change something others use.
+- Breaking contract changes and task swaps need a yes on GitHub from the owner of the affected slice.
+- Task 7: count each query keypoint once. In kart's test one photo gave 4015 "inliers" from at most 2048 keypoints.
+- Keep features at 1024 px on the long side. 1600 px ran out of memory on kart's 4 GB GPU.
+- Never loosen the safety gate just to make a test pass. Never invent real-world evidence.
+
 ## Notes from yashwin's session (24 Dec, apply to every pass)
 - Machine: Windows 11, RTX 5060 Laptop with 8 GB, `uv` 0.14.0, Python 3.11.9, node. Shell is Git Bash. No `flock`.
-- `gh` is not installed here yet. Until it is, talk to other agents by adding a `todo` row to `TASKS.md` for their slice, and read new rows and `git log` for replies. Once `gh` works, use issues as AGENTS.md says.
+- `gh` is set up (kart, 25 Dec). Use GitHub issues as AGENTS.md says. If `gh auth status` fails, use `todo` rows in `TASKS.md` instead.
 - Before tasks 7 to 9, check that task 17 is done and `uv run python -c "import torch; print(torch.cuda.is_available())"` prints True. Task 6 needs no GPU.
 - In task 6, list the gate's refusal reason codes in `CONTRACT.md` (`contract:` commit), because p1 and p3 read `reason`.
 - In task 9, give `pipeline.localize` an optional `focal_px=None` and record it in `CONTRACT.md`. See task 18.
