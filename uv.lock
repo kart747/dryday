@@ -176,6 +176,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "h5py" },
+    { name = "httpx" },
     { name = "lightglue" },
     { name = "numpy" },
     { name = "pillow" },
@@ -192,7 +193,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
 ]
 
@@ -200,6 +200,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "h5py", specifier = ">=3.11" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "lightglue", git = "https://github.com/cvg/LightGlue?rev=5a650c444718caffc2669dc0094cde908f42dd73" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pillow", specifier = ">=10" },
@@ -215,10 +216,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "pytest", specifier = ">=8" },
-]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "fastapi"
