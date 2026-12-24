@@ -115,13 +115,21 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
   "timing_ms": {"mask": 0, "match": 0, "pose": 0}
 }
 ```
+`nearby_hazards` is another `LocalizeResult` key, default `[]`. It warns about mapped drains the photo does not show (agreed on issue #6; values are examples):
+```json
+[{"id": "drain-03", "distance_m": 1.8, "direction": "behind you, on your left"}]
+```
+- It lists every mapped drain that is not fully visible in the photo, including behind the person, if its nearest edge is within 5 m plus `uncertainty_m` of the camera, measured along the road.
+- It is only filled when the gate passed. If a drain is drawn and another is nearby, show both.
+
 Refused: `{"status": "refused", "reason": "<code>", "message": "Can't locate this street. Don't walk through the water.", ...}` with the same `map` and `quality` keys where known.
 
 Fixed messages (exact wording, never green):
 | case | message |
 |------|---------|
 | located, drain in view | Open drain here. Don't step here. |
-| located, no drain in view | No mapped drain in this view. This does not mean it is safe. |
+| located, no drain in view, but `nearby_hazards` is not empty | Open drain near you, outside this photo. Don't walk through the water. |
+| located, no drain in view and none nearby | No mapped drain in this view. This does not mean it is safe. |
 | refused | Can't locate this street. Don't walk through the water. |
 
 Safety gate (all must pass, or refuse). Starting values, frozen before the final test:
