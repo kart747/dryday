@@ -15,7 +15,7 @@ def localize(
     points_3d_m: np.ndarray,
     image_size: tuple[int, int],
     focal_px_initial: float | None = None,
-) -> tuple[np.ndarray, np.ndarray, float, int, float]:
+) -> tuple[np.ndarray, np.ndarray, float, int, float, np.ndarray]:
     """Solve camera pose using 2D-3D correspondences via PnP + RANSAC.
 
     Searches 7 focal length candidates and refines each. Returns the solution with
@@ -28,12 +28,13 @@ def localize(
         focal_px_initial: Initial focal length estimate (pixels). If None, estimated from image_size.
 
     Returns:
-        (rotation, translation, focal_px, num_inliers, uncertainty_m)
+        (rotation, translation, focal_px, num_inliers, uncertainty_m, inlier_indices)
         - rotation: (3, 3) camera rotation (map -> camera frame).
         - translation: (3,) camera translation (map -> camera frame).
         - focal_px: Refined focal length in pixels.
         - num_inliers: Number of unique query keypoints used (each counted once).
         - uncertainty_m: 90th percentile of camera centre spread (metres).
+        - inlier_indices: Rows of the input that fit this camera. Only these are evidence.
 
     Raises:
         ValueError: If fewer than 4 correspondences or no solution found.
@@ -106,7 +107,7 @@ def localize(
         ref_opts,
     )
 
-    return rotation, translation, best_focal, num_inliers, uncertainty_m
+    return rotation, translation, best_focal, num_inliers, uncertainty_m, inlier_indices
 
 
 def _estimate_uncertainty(

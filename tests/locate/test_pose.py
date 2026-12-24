@@ -48,7 +48,7 @@ class TestLocalizeBasic:
         kp_query += rng.normal(0, 1.5, kp_query.shape).astype(np.float32)
 
         # Localize with slightly wrong focal length
-        R_est, t_est, f_est, num_inliers, uncertainty = pose.localize(
+        R_est, t_est, f_est, num_inliers, uncertainty, _ = pose.localize(
             kp_query, points_3d, image_size, focal_px_initial=450.0
         )
 
@@ -86,7 +86,7 @@ class TestLocalizeBasic:
         kp_query += rng.normal(0, 1.0, kp_query.shape).astype(np.float32)
 
         # With correct focal length initial guess
-        R_est, t_est, f_est, num_inliers, uncertainty = pose.localize(
+        R_est, t_est, f_est, num_inliers, uncertainty, _ = pose.localize(
             kp_query, points_3d, image_size, focal_px_initial=500.0
         )
 
@@ -125,7 +125,7 @@ class TestEstimateUncertainty:
         # Add moderate noise
         kp_query += rng.normal(0, 1.5, kp_query.shape).astype(np.float32)
 
-        _, _, _, _, uncertainty = pose.localize(
+        _, _, _, _, uncertainty, _ = pose.localize(
             kp_query, points_3d, image_size, focal_px_initial=500.0
         )
 
@@ -167,7 +167,7 @@ class TestLocalizeGPU:
         # Add noise
         kp_query += rng.normal(0, 1.0, kp_query.shape).astype(np.float32)
 
-        R_est, t_est, f_est, num_inliers, uncertainty = pose.localize(
+        R_est, t_est, f_est, num_inliers, uncertainty, _ = pose.localize(
             kp_query, points_3d, image_size, focal_px_initial=500.0
         )
 
