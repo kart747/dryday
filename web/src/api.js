@@ -38,13 +38,16 @@ export async function getNearest(lat, lon) {
 /**
  * Where the drains are in this photo. Never throws: anything but a clear answer is a refusal.
  * Sends the file as it is, because re-encoding it would lose the EXIF focal length.
+ * `cancel` is an optional AbortSignal that stops the upload.
  */
-export async function localize(file, mapId) {
+export async function localize(file, mapId, cancel) {
   const body = new FormData()
   body.append('photo', file)
   body.append('map_id', mapId)
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), LOCALIZE_TIMEOUT_MS)
+  const stop = () => abort.abort()
+  const timer = setTimeout(stop, LOCALIZE_TIMEOUT_MS)
+  cancel?.addEventListener('abort', stop)
   try {
     const response = await fetch(`${API_URL}/v1/localize`, { method: 'POST', body, signal: abort.signal })
     const result = response.status === 200 ? await response.json() : null
@@ -54,6 +57,7 @@ export async function localize(file, mapId) {
     // Offline, timed out, or not JSON. Refused below.
   } finally {
     clearTimeout(timer)
+    cancel?.removeEventListener('abort', stop)
   }
   return { status: 'refused', reason: 'no_answer', message: REFUSED_MESSAGE }
 }

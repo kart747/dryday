@@ -90,3 +90,13 @@ test('suggests nothing when no street has a location', async () => {
   fetch.mockResolvedValue(reply('null'))
   expect(await getNearest(12.97, 77.59)).toBeNull()
 })
+
+test('stops the upload when the person cancels', async () => {
+  fetch.mockImplementation((_, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason))
+  }))
+  const cancel = new AbortController()
+  const answer = localize(photo, 'lane01', cancel.signal)
+  cancel.abort()
+  expect(await answer).toMatchObject({ status: 'refused' })
+})
