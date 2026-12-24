@@ -66,7 +66,7 @@ Photos are processed in memory and never stored.
 | **The other wing of the same building** | **1 photo placed 29 m off** |
 | **Maps built from repeated windows** | **2 of 5 maps came out folded, with no error message** |
 
-These runs used an older gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, 45% refuses all 7 lookalike photos above, but also 18 of 112 right answers. It was chosen on these photos, so this does not prove that lookalike streets are always refused. The full test has not been repeated with 45%, and the value may still change.
+These runs used an older gate that accepted 25% agreeing matches. The limit is now 45%. Applied to the same photos, 45% refuses all 7 lookalike photos above, but also 18 of 112 right answers. It was chosen on these photos, so this does not prove that lookalike streets are always refused. The full test has not been repeated with 45%, and the value may still change. The position solver's error limit was also changed on the same day, and we have not confirmed that these runs include that change.
 
 **Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. Seconds per photo on a real map: not measured yet.
 
@@ -140,7 +140,7 @@ Test photos must not be in the map. Keep them all in one folder.
    ```bash
    uv run python -m tools.review_drains truth <test photos folder> maps/lane01/v1
    ```
-2. **Close the marking page, then paint water on the tarp photos.** Painted photos are synthetic, and the report lists them as their own set. Look at each one before you use it.
+2. **Close the marking page, then paint water on the tarp photos.** Painted photos are synthetic, and the report lists them as their own set. Look at each one before you use it. If you correct an outline later, correct it on the painted copy too.
    ```bash
    uv run python -m tools.paint_water <test photos folder>
    ```
