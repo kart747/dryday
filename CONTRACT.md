@@ -3,8 +3,9 @@
 The shared agreement between slices. Source: PLAN.md. Change only with a commit message starting `contract:`.
 
 ## Stack
-- Backend: Python 3.11, FastAPI, one service with separate modules. Tests: `pytest`. Run: `uvicorn api.main:app --reload`.
-- Mapping and locating: hloc, pycolmap, ALIKED + LightGlue, CosPlace (via hloc), SegFormer (ADE20K), Grounding DINO. PyTorch with CUDA.
+- Backend: Python 3.11 (managed with `uv`), FastAPI, one service with separate modules. Tests: `pytest`. Run: `uvicorn api.main:app --reload`.
+- Mapping and locating: ALIKED + LightGlue (the `cvg/LightGlue` package) and pycolmap, called directly. SegFormer (ADE20K) for masking. PyTorch with CUDA. No hloc, no retrieval model.
+- Must fit a 4 GB GPU: resize the long side to 1024 px for features (1600 px runs out of memory), 2048 keypoints, one model on the GPU at a time if needed.
 - Frontend: React + Vite in `web/`. Run: `npm run dev`. Test: `npm test`.
 - Map bundles: plain folders under `maps/`, read-only at runtime, no database.
 - Rule: `core/` never imports a model. Gate and geometry stay pure code.
@@ -13,29 +14,30 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 ## Slices and folders
 | slice | folders |
 |-------|---------|
-| p1 | `mapping/`, `tools/`, `tests/mapping/`, `tests/tools/` |
+| p1 | `api/`, `web/`, `tools/`, `tests/api/`, `tests/tools/` |
 | p2 | `core/`, `locate/`, `tests/core/`, `tests/locate/` |
-| p3 | `api/`, `web/`, `eval/`, `tests/api/`, `tests/eval/` |
+| p3 | `mapping/`, `eval/`, `tests/mapping/`, `tests/eval/` |
 
 ## API routes / interfaces
 | route or function | input | output | owner |
 |-------------------|-------|--------|-------|
-| `GET /v1/maps/near?lat=&lon=` | lat, lon | nearest `MapInfo`, or `null` | p3 |
-| `GET /v1/maps` | none | list of `MapInfo` | p3 |
-| `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p3 |
-| `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p3 |
-| `GET /healthz` | none | `{models_loaded, maps_loaded}` | p3 |
+| `GET /v1/maps/near?lat=&lon=` | lat, lon | nearest `MapInfo`, or `null` | p1 |
+| `GET /v1/maps` | none | list of `MapInfo` | p1 |
+| `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p1 |
+| `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p1 |
+| `GET /healthz` | none | `{models_loaded, maps_loaded}` | p1 |
 | `locate.pipeline.localize(image, map_bundle) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
+| `locate.features.extract(image, mask=None) -> Features` | RGB image, optional keep-mask | keypoints in original pixels, descriptors. Used by both p2 and p3 | p2 (first version in task 1) |
+| `locate.features.match(a, b) -> (N, 2) int array` | two `Features` | matched keypoint indices | p2 (first version in task 1) |
 | `core.gate.evaluate(quality: Quality) -> GateDecision` | quality numbers | pass, or refuse with reasons | p2 |
-| `mapping.build_map(photos_dir, scale_m, out_dir)` | photos, one tape distance | map bundle folder | p1 |
+| `mapping.build_map(photos_dir, scale_m, out_dir)` | photos, one tape distance | map bundle folder | p3 |
 
-## Map bundle (written by p1, read by p2 and p3)
+## Map bundle (written by p3, read by p1 and p2)
 ```text
 maps/<map_id>/v<n>/
   manifest.json    map id, version, capture date, scale, model versions
   sfm/             3D points and camera positions (COLMAP format)
-  features.h5      ALIKED features
-  global.h5        retrieval descriptors
+  features.h5      ALIKED features per map photo, same keypoint order as sfm/ points2D
   hazards.json     confirmed drains
 ```
 
@@ -90,7 +92,7 @@ Safety gate (all must pass, or refuse). Starting values, frozen before the final
 | position uncertainty | <= 0.5 m |
 | camera height above road | 0.8 to 2.2 m |
 
-Rules: danger zone covers the outline at road level and 0.5 m above it. Uncertainty comes from 50 re-solves on random match subsets. Photos are processed in memory and never stored.
+Rules: count each query keypoint once. The same keypoint matches in many map photos, so inliers, ratio and grid cells must use unique query keypoints, or the gate passes on far too little evidence. Danger zone covers the outline at road level and 0.5 m above it. Uncertainty comes from 50 re-solves on random match subsets. Photos are processed in memory and never stored.
 
 ## Env vars
 Never commit real values. List only; use `.env.example`.
