@@ -131,19 +131,41 @@ class TestEstimateFocalLength:
 
 
 class TestCameraHeightFromPose:
-    """Extract camera height from translation vector."""
+    """Extract camera height from camera pose (rotation + translation)."""
 
-    def test_height_from_translation_y_component(self):
-        """Camera height is the y-component of translation."""
-        translation = np.array([1.0, 1.5, 2.0])  # (x, y, z)
-        height = camera_height_from_pose(translation)
-        assert height == 1.5
+    def test_height_from_upright_camera(self):
+        """Camera height when camera is upright (identity rotation)."""
+        # Camera at world position (0, 1.5, 3), looking straight ahead
+        # In camera-to-world: P_camera = R @ P_world + t
+        # At camera center: 0 = R @ C_world + t => t = -R @ C_world
+        # For identity R: t = -C_world = (0, -1.5, -3)
+        rotation = np.eye(3)
+        translation = np.array([0.0, -1.5, -3.0])
+        height = camera_height_from_pose(rotation, translation)
+        assert np.isclose(height, 1.5)
+
+    def test_height_from_tilted_camera(self):
+        """Camera height with rotation (tilted camera)."""
+        # Camera at world position (0, 1.5, 3), rotated 30 degrees around x-axis
+        angle = np.radians(30)
+        rotation = np.array([
+            [1, 0, 0],
+            [0, np.cos(angle), -np.sin(angle)],
+            [0, np.sin(angle), np.cos(angle)],
+        ])
+        # t = -R @ C_world where C_world = (0, 1.5, 3)
+        c_world = np.array([0.0, 1.5, 3.0])
+        translation = -rotation @ c_world
+        height = camera_height_from_pose(rotation, translation)
+        assert np.isclose(height, 1.5)
 
     def test_negative_height(self):
         """Handles negative heights (camera below road)."""
-        translation = np.array([0, -0.5, 0])
-        height = camera_height_from_pose(translation)
-        assert height == -0.5
+        rotation = np.eye(3)
+        # Camera at (0, -0.5, 0)
+        translation = np.array([0.0, 0.5, 0.0])
+        height = camera_height_from_pose(rotation, translation)
+        assert np.isclose(height, -0.5)
 
 
 class TestProjectionRoundTrip:

@@ -1,5 +1,7 @@
 """Tests for core.gate: safety evaluation."""
 
+import math
+
 import pytest
 
 from core.gate import evaluate
@@ -46,8 +48,8 @@ class TestGatePassing:
         decision = evaluate(quality)
         assert decision.passed is True
 
-    def test_missing_metrics_pass(self):
-        """None values (missing metrics) don't cause failure."""
+    def test_missing_metrics_fail(self):
+        """None values (missing metrics) cause failure - no computed data."""
         quality = Quality(
             inliers=100,
             inlier_ratio=None,
@@ -56,7 +58,9 @@ class TestGatePassing:
             camera_height_m=1.5,
         )
         decision = evaluate(quality)
-        assert decision.passed is True
+        assert decision.passed is False
+        assert "too_few_inlier_ratio" in decision.reasons
+        assert "too_much_uncertainty" in decision.reasons
 
 
 class TestGateFailing:
@@ -141,11 +145,11 @@ class TestGateEdgeCases:
     """Edge cases and boundary conditions."""
 
     def test_all_none_values(self):
-        """All None values pass (no data to reject on)."""
+        """All None values fail - no data was computed."""
         quality = Quality()
         decision = evaluate(quality)
-        assert decision.passed is True
-        assert decision.reasons == []
+        assert decision.passed is False
+        assert len(decision.reasons) == 5  # All 5 criteria should report as missing
 
     def test_exactly_at_boundaries(self):
         """Test exact boundary values."""
@@ -200,3 +204,38 @@ class TestGateEdgeCases:
 
         quality = Quality(camera_height_m=0.0)
         assert evaluate(quality).passed is False  # Too low
+
+    def test_nan_values(self):
+        """NaN values fail (computed but invalid)."""
+        # NaN in inliers
+        quality = Quality(
+            inliers=float("nan"),
+            inlier_ratio=0.5,
+            cells=8,
+            uncertainty_m=0.1,
+            camera_height_m=1.5,
+        )
+        assert evaluate(quality).passed is False
+        assert "too_few_inliers" in evaluate(quality).reasons
+
+        # NaN in inlier_ratio
+        quality = Quality(
+            inliers=100,
+            inlier_ratio=float("nan"),
+            cells=8,
+            uncertainty_m=0.1,
+            camera_height_m=1.5,
+        )
+        assert evaluate(quality).passed is False
+        assert "too_few_inlier_ratio" in evaluate(quality).reasons
+
+        # NaN in camera_height
+        quality = Quality(
+            inliers=100,
+            inlier_ratio=0.5,
+            cells=8,
+            uncertainty_m=0.1,
+            camera_height_m=float("nan"),
+        )
+        assert evaluate(quality).passed is False
+        assert "camera_height_out_of_range" in evaluate(quality).reasons
