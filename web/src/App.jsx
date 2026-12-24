@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { REFUSED_MESSAGE, localize } from './api.js'
 import { checkPhoto } from './photoCheck.js'
 import CameraGuide from './CameraGuide.jsx'
+import LiveResult from './LiveResult.jsx'
 import StreetCheck from './StreetCheck.jsx'
 
 /** One screen at a time: home, street, unlisted, guide, working, result. */
@@ -73,7 +74,7 @@ export default function App() {
       )}
       {step === 'result' && (
         <>
-          <p role="alert" className="warning">{answer.result.message}</p>
+          <LiveResult file={answer.file} result={answer.result} />
           <button className="primary" onClick={() => openGuide()}>Check another view</button>
         </>
       )}

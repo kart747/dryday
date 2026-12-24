@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
@@ -10,11 +11,13 @@ const REFUSED = "Can't locate this street. Don't walk through the water."
 const DRAIN = "Open drain here. Don't step here."
 const lane = { id: 'lane01', version: 1, captured_on: '2026-12-25', lat: 12.97, lon: 77.59 }
 const market = { id: 'market02', version: 1, captured_on: '2026-12-26', lat: null, lon: null }
+const corners = [[610, 1180], [760, 1176], [802, 1310]]
 const located = {
   status: 'located',
+  result_id: 'r_8f2a',
   map: lane,
   message: DRAIN,
-  hazards: [{ id: 'drain-03', outline_px: [], danger_zone_px: [], direction: 'About 3 m ahead' }],
+  hazards: [{ id: 'drain-03', outline_px: corners, danger_zone_px: corners, direction: 'About 3 m ahead' }],
 }
 const NO_DRAIN = 'No mapped drain in this view. This does not mean it is safe.'
 const photo = (name = 'IMG_1.jpg') => new File([name], name, { type: 'image/jpeg' })
@@ -32,10 +35,12 @@ beforeEach(() => {
     maps: () => json([lane, market]),
     near: () => json(lane),
     localize: () => json(located),
+    feedback: () => json({ ok: true }),
   }
   vi.stubGlobal('fetch', vi.fn(async (url, request) => {
     if (url.includes('/maps/near')) return server.near()
     if (url.endsWith('/maps')) return server.maps()
+    if (url.endsWith('/feedback')) return server.feedback(request)
     return server.localize(request)
   }))
   gps((_, fail) => fail({ code: 1 }))
@@ -225,4 +230,61 @@ test('a photo cancelled during the check is not uploaded', async () => {
   await new Promise((done) => setTimeout(done, 20))
   expect(uploads()).toHaveLength(0)
   expect(screen.getByLabelText(/take the photo/i)).toBeTruthy()
+})
+
+test('the result shows the photo that was sent, and lets go of it afterwards', async () => {
+  const live = new Map()
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => {
+    const url = `blob:${file.name}-${live.size}`
+    live.set(url, file)
+    return url
+  })
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => live.delete(url))
+  render(<StrictMode><App /></StrictMode>)
+  await click('Check my street')
+  await click(/lane01/)
+  await takePhoto(photo('IMG_9.jpg'))
+  const image = await screen.findByRole('img')
+  expect(live.get(image.getAttribute('src'))?.name).toBe('IMG_9.jpg')
+  await click('Check another view')
+  expect(live.size).toBe(0)
+  vi.restoreAllMocks()
+})
+
+test('one tap reports a wrong marker, and the warning stays', async () => {
+  let sent
+  server.feedback = ({ body }) => {
+    sent = JSON.parse(body)
+    return json({ ok: true })
+  }
+  await openGuide()
+  await takePhoto()
+  await click('Marker looks wrong')
+  expect(await screen.findByText("Reported. Still don't step there.")).toBeTruthy()
+  expect(sent.result_id).toBe('r_8f2a')
+  expect(screen.getByRole('alert').textContent).toContain(DRAIN)
+  expect(screen.queryByRole('button', { name: 'Marker looks wrong' })).toBeNull()
+})
+
+test('a report that could not be sent can be tried again', async () => {
+  server.feedback = () => json({}, 500)
+  await openGuide()
+  await takePhoto()
+  await click('Marker looks wrong')
+  expect(await screen.findByText(/could not send/i)).toBeTruthy()
+  server.feedback = () => json({ ok: true })
+  await click('Marker looks wrong')
+  expect(await screen.findByText(/reported/i)).toBeTruthy()
+})
+
+test.each([
+  ['no drain is drawn', { ...located, hazards: [], message: NO_DRAIN }],
+  ['the photo was refused', { ...located, status: 'refused' }],
+  ['the answer has no id', { ...located, result_id: undefined }],
+])('there is no marker to report when %s', async (_, result) => {
+  server.localize = () => json(result)
+  await openGuide()
+  await takePhoto()
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('button', { name: 'Marker looks wrong' })).toBeNull()
 })
