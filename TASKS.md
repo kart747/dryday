@@ -7,7 +7,7 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 
 | id | slice | task | owner | status |
 |----|-------|------|-------|--------|
-| 1 | p1 | Skeleton: all folders from PLAN.md, uv + pyproject, `core/types.py` with the CONTRACT shapes, first `locate/features.py` (extract, match), FastAPI `/healthz`, React hello page, README run steps, `.env.example`, `pytest` and `npm test` pass | kart | doing |
+| 1 | p1 | Skeleton: all folders from PLAN.md, uv + pyproject, `core/types.py` with the CONTRACT shapes, first `locate/features.py` (extract, match), FastAPI `/healthz`, React hello page, README run steps, `.env.example`, `pytest` and `npm test` pass | kart | done |
 | 10 | p1 | `api/`: stub endpoints returning the CONTRACT example (`DRYDAY_STUB=1`); maps, feedback, healthz; tests | kart | todo |
 | 11 | p1 | `web/`: Home, street check (GPS suggestion plus pick from list), camera guide, photo check (reject blurred or dark) | kart | todo |
 | 12 | p1 | `web/`: result card with the three fixed messages, map date, "marker looks wrong" button, static saved-results page for judges | kart | todo |
