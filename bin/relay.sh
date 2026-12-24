@@ -25,9 +25,42 @@ LOG=".relay/$NAME.log"
 SEEN=".relay/$NAME.seen"        # time up to which GitHub messages were handled
 
 say() { echo "[$(date +%H:%M)] $*" | tee -a "$LOG"; }
+nap() { sleep "$1" 9>&-; } # without the lock, or a killed relay's sleep keeps it held
 
-exec 9>".relay/$NAME.lock"
-flock -n 9 || { echo "a relay for '$NAME' is already running here"; exit 1; }
+# Only one relay per name. Git Bash on Windows (and macOS) have no flock, so
+# fall back to a lock folder that holds the pid of the relay that owns it.
+lock_owner_alive() { # $1 = lock folder
+  local pid
+  pid=$(cat "$1/pid" 2>/dev/null)
+  # mkdir happens just before the pid is written, so give a new owner a moment
+  [ -n "$pid" ] || { sleep 1; pid=$(cat "$1/pid" 2>/dev/null); }
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  # after a reboot another program can have the same pid
+  [ ! -r "/proc/$pid/cmdline" ] || tr '\0' ' ' <"/proc/$pid/cmdline" | grep -q 'relay\.sh'
+}
+
+take_lock_folder() { # $1 = lock folder
+  if ! mkdir "$1" 2>/dev/null; then
+    lock_owner_alive "$1" && return 1
+    # left behind by a relay that was killed: only one starter can move it away
+    mv "$1" "$1.stale.$$" 2>/dev/null && rm -rf "$1.stale.$$"
+    mkdir "$1" 2>/dev/null || return 1
+  fi
+  echo $$ >"$1/pid"
+  # another starter may have moved our new lock away, thinking it was the stale
+  # one. Then the last one keeps it, so check that it is still ours.
+  sleep 1
+  [ "$(cat "$1/pid" 2>/dev/null)" = $$ ]
+}
+
+if command -v flock >/dev/null 2>&1; then
+  exec 9>".relay/$NAME.lock"
+  flock -n 9 || { echo "a relay for '$NAME' is already running here"; exit 1; }
+else
+  LOCK_DIR=".relay/$NAME.lock.d"
+  take_lock_folder "$LOCK_DIR" || { echo "a relay for '$NAME' is already running here (lock: $LOCK_DIR)"; exit 1; }
+  trap 'rm -rf "$LOCK_DIR"' EXIT
+fi
 
 # My slice (p1, p2, p3), read from the slices table in AGENTS.md.
 SLICE=$(grep -E "^\| *p[0-9]+ *\|.*\| *$NAME *\| *$" AGENTS.md | cut -d'|' -f2 | tr -d ' ')
@@ -100,7 +133,7 @@ while true; do
     if has_work; then STATE="waiting for task 1 (skeleton)"; else STATE="no tasks left, listening for messages"; fi
     [ "$STATE" = "${LAST_STATE:-}" ] || say "$STATE. checking every ${IDLE_WAIT}s"
     LAST_STATE="$STATE"
-    sleep "$IDLE_WAIT"
+    nap "$IDLE_WAIT"
     continue
   fi
   LAST_STATE=""
@@ -112,14 +145,14 @@ while true; do
   echo "$OUT" >>"$LOG"
   if [ $CODE -ne 0 ] || hit_limit "$OUT"; then
     say "error or limit (exit $CODE). waiting ${LIMIT_WAIT}s (see $LOG)"
-    sleep "$LIMIT_WAIT"
+    nap "$LIMIT_WAIT"
     continue
   fi
   echo "$NOW" >"$SEEN"
   if [ "$WHY" != "messages only" ] && [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then
     say "pass finished but committed nothing. waiting ${LIMIT_WAIT}s"
-    sleep "$LIMIT_WAIT"
+    nap "$LIMIT_WAIT"
   else
-    sleep "$PAUSE"
+    nap "$PAUSE"
   fi
 done

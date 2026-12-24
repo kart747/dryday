@@ -14,3 +14,5 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 ## Log
 24 Dec, tip for task 2 (tested by kart with pycolmap 4.2.1): write keypoints and LightGlue matches into `pycolmap.Database`, then `verify_matches`, then `incremental_mapping`. 9 photos mapped, 0.77 px error.
 Do not use COLMAP's built-in ALIKED: the pip wheels have no ONNX and it aborts. Next: task 2 once task 1 is done.
+25 Dec, task 19: `bin/relay.sh` uses a `mkdir` lock when `flock` is missing, and a killed relay no longer keeps the `flock` lock through its leftover `sleep`. Tested on Linux with `flock` hidden, not on real Windows.
+Next: task 2 (`mapping/capture.py`, `reconstruct.py`). Restart running relays to get the new script.
