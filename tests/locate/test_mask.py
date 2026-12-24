@@ -47,7 +47,9 @@ def test_a_very_wide_photo_stays_small(model):
 
 def test_a_class_the_model_does_not_have_is_an_error():
     with pytest.raises(ValueError, match="sky"):
-        mask._removed_ids({i: label for i, label in enumerate(mask.REMOVED - {"sky"})})
+        mask._class_ids(
+            {i: label for i, label in enumerate(mask.REMOVED - {"sky"})}, mask.REMOVED
+        )
 
 
 @pytest.mark.parametrize("image", [np.zeros((5, 5), np.uint8), np.zeros((5, 5, 3))])

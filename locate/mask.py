@@ -18,11 +18,11 @@ SHORT_SIDE_PX = 512  # the size it was trained at
 MAX_SIDE_PX = 1024  # keeps very wide photos inside 4 GB
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
-REMOVED = {
+# Lanes and muddy water often come out as one of the ground classes that are not road
+GROUND = {"road", "sidewalk", "path", "dirt track", "runway", "earth", "sand", "land", "floor"}
+REMOVED = GROUND | {
     # water
     "water", "sea", "river", "lake", "swimming pool", "fountain", "waterfall",
-    # road. Lanes and muddy water often come out as one of the other ground classes
-    "road", "sidewalk", "path", "dirt track", "runway", "earth", "sand", "land", "floor",
     # people and vehicles
     "person", "car", "bus", "truck", "van", "minibike", "bicycle", "boat", "ship", "airplane",
     "sky",
@@ -37,17 +37,22 @@ def _model(device: str):
     return model.eval().to(device)
 
 
-def _removed_ids(id2label: dict[int, str]) -> list[int]:
-    """Class numbers of REMOVED. Fails if a name is missing, or that class would stay in."""
+def _class_ids(id2label: dict[int, str], names: set[str]) -> list[int]:
+    """Class numbers of `names`. Fails if one is missing, or that class would be overlooked."""
     ids = {label.strip(): i for i, label in id2label.items()}
-    missing = REMOVED - ids.keys()
+    missing = names - ids.keys()
     if missing:
         raise ValueError(f"the model has no class called {sorted(missing)}")
-    return sorted(ids[label] for label in REMOVED)
+    return sorted(ids[label] for label in names)
 
 
 def keep_mask(image: np.ndarray) -> np.ndarray:
     """RGB uint8 photo (H, W, 3) -> bool array (H, W), True where features may be kept."""
+    return ~class_mask(image, REMOVED)
+
+
+def class_mask(image: np.ndarray, names: set[str]) -> np.ndarray:
+    """RGB uint8 photo (H, W, 3) -> bool array (H, W), True where the model sees one of `names`."""
     if image.ndim != 3 or image.shape[2] != 3 or image.dtype != np.uint8:
         raise ValueError(f"need an RGB uint8 image (H, W, 3), got {image.dtype} {image.shape}")
 
@@ -65,6 +70,6 @@ def keep_mask(image: np.ndarray) -> np.ndarray:
         pixels = interpolate(pixels, size, mode="bilinear", antialias=True)
         mean, std = (torch.tensor(v, device=device).view(1, 3, 1, 1) for v in (MEAN, STD))
         labels = model(pixel_values=(pixels - mean) / std).logits.argmax(1, keepdim=True)
-        removed = torch.tensor(_removed_ids(model.config.id2label), device=device)
-        keep = (~torch.isin(labels, removed)).float()
-        return (interpolate(keep, (height, width), mode="nearest")[0, 0] > 0.5).cpu().numpy()
+        wanted = torch.tensor(_class_ids(model.config.id2label, names), device=device)
+        found = torch.isin(labels, wanted).float()
+        return (interpolate(found, (height, width), mode="nearest")[0, 0] > 0.5).cpu().numpy()
