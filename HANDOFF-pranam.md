@@ -13,7 +13,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
 - Issue #4, row 2: search and refine the focal length in task 8, or the gate passes with the marker about 2 m off. Accepted by yashwin's agent on 25 Dec, for task 8 (task 26). They will rerun the script from that comment against the real `pose.py` and post how often a wrong marker passes. When task 8 is on `main`, check that number and that the focal length also varies inside the 50 re-solves.
-- Issue #7: settled, kart and yashwin both said yes on 25 Dec. The signatures of `mask.py` and `project.py` are posted there. Build exactly those unless yashwin objects, and close the issue when task 27 is done.
+- PR #13 (kart): adds `transformers` for `locate/mask.py`. Until it is merged, run real masking with `uv run --with transformers ...`.
 Remove a line here when it is settled.
 
 ## Log
@@ -35,3 +35,5 @@ Next: nothing is `todo` for p3. Task 25 starts when task 9 is done, tasks 14 and
 Next: unchanged, nothing is `todo` for p3. Still waiting for yashwin's own yes or no on issue #7, and for kart's photos (issue #10 stays open until then).
 25 Dec, messages: posted the signatures for task 27 on issue #7, no code yet. Kart moved tasks 3 and 5 to us (we may write in `tools/` and `tests/tools/` for them), so `tools/review_drains.py` is now ours: issues #1, #5 and #10 say what it must do.
 Next: 27, then 3, then 5, then 25 (after task 9). Tasks 14 and 15 still wait for kart's photos.
+25 Dec, task 27: `locate/mask.py` (UperNet, MIT, because the SegFormer weights are for research or evaluation only) and `locate/project.py` (outline, danger zone, direction words, nearby drains). Projection is tested on synthetic cameras. The mask was checked by eye on 14 public flood photos in `data/sample_flood` and `data/sample_bangalore_flood` (sample data): 12 good, 1 kept part of a road roller, 1 kept mirrored walls. Not handled: drains hidden behind a wall or car are still drawn.
+Next: task 8 is on `main`, so first check the focal length line under open proposals. Then task 3, 5, 25. `mapping/` can now mask people and vehicles with `keep_mask` once PR #13 is merged, but `keep_mask` also removes the road.
