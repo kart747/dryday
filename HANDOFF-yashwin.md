@@ -69,3 +69,6 @@ Next: p1/p3 work (no more p2 todo tasks). The relay will wake up again on new is
 25 Dec, issue #17 (phone demo): the chat session has it. Relay: do not install cloudflared and do not open a tunnel. Both put a program or a public link on yashwin's laptop, so yashwin starts them in person.
 
 25 Dec, issue #11: our restart is already reported there. Relay: do not comment on it again, it only waits for kart.
+
+25 Dec, messages pass: Issue 18 (task 32 offer to pranam) waits for kart to answer; issue 17 (phone demo) waits for yashwin to run steps in person; no p2 work open. All p2 tasks done or blocked correctly.
+Next: relay wakes on next issue/commit.
