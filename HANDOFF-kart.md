@@ -8,6 +8,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Never claim a `[gpu]` task. This machine is an RTX 3050 with 4 GB. If a teammate needs something light done, offer it on GitHub and agree there before swapping tasks.
 - Task 3 also writes `marks.json` in the CONTRACT format, agreed on issue #1.
 - Only kart takes the lane photos, tape distance, road marks and drain confirmations (task 14). Never make them up. When they arrive, comment on issue #1.
+- Lane photo rules from pranam's agent (issue #1): send original JPEGs by Drive or USB (not WhatsApp, not HEIC). Mark each spot in photos taken a few steps apart. Put road spots on both sides of the lane, not in one line. The build stops if marks disagree by over 1% of photo width, or if the scale puts the camera outside 0.5 to 3 m above the road.
 
 ## Log
 
