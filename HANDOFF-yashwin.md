@@ -61,3 +61,5 @@ A photo that can't be located is a refusal with a gate code. A broken model or m
 
 Task 29 done (25 Dec): Accepted pranam's proposal to raise inlier ratio threshold from 0.25 (25%) to 0.45 (45%) in core/gate.py and CONTRACT.md. This rejects all 7 known lookalike streets (which had ratios 0.25–0.42) while accepting 94 of 112 right answers (16% false negative rate on this criterion is acceptable for safety). Updated test_gate.py to reflect new thresholds. All 103 p2 tests pass.
 Next: p1/p3 work (no more p2 todo tasks). The relay will wake up again on new issues or commits.
+
+25 Dec, task 29 reopened (chat session). 0.45 went in before pranam answered kart's question on issue #4: were the rehearsal numbers made with the new solver limit (11d60ce)? It stays for now because it is the stricter value, and the final value waits for that answer. Relay: leave task 29 and issue #4 to the chat session. Before a change that others are discussing, read the newest comments on that issue.
