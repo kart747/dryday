@@ -19,6 +19,11 @@ inlier ratio of 0.25 or more, and the match error limit in `locate/pose.py` from
 | **The other wing of the same building** | **2 photos placed 26 and 29 m off** |
 | **Maps with repeated windows** | **2 of 5 maps were folded, and nothing reported it** |
 
+**With today's gate (0.35, decided after these runs):** counted again from the same saved answers, not
+a new run. The first four rows stay the same. Photos of a similar building drop to **2 of 152
+accepted** (both on the folded courtyard map), and the other wing to 0 photos. The limit was chosen
+on these photos, so this does not prove that lookalike streets are refused.
+
 ## What went wrong
 
 1. **Folded maps.** In courtyard, two walls that look the same were merged, so 12 of 25 photos are

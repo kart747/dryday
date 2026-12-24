@@ -79,7 +79,7 @@ def test_tuned_photos_cannot_be_tested(test_set, pipeline, tmp_path):
     splits = assign_halves(read_splits(splits_path))
     splits_path.write_text(splits.model_dump_json())
     gate = tmp_path / "gate.json"
-    limits = {"inliers": 30, "inlier_ratio": 0.25, "cells": 4, "uncertainty_m": 0.5}
+    limits = {"inliers": 30, "inlier_ratio": 0.35, "cells": 4, "uncertainty_m": 0.5}
     gate.write_text(json.dumps({"limits": limits, "tuned_on": [splits.half("test")[0].photo]}))
     with pytest.raises(SplitsError, match="tuned on photos in the test half"):
         run_eval.write_report(splits_path, folder, tmp_path, gate, tmp_path)

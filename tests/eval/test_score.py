@@ -1,11 +1,22 @@
 import math
+from dataclasses import asdict
 
 import numpy as np
 import pytest
 
 from core.gate import evaluate
 from core.types import LocalizeResult, Quality
-from eval.score import Limits, Outcome, ScoreError, check_hazards, judge, marker_errors, summarise, tune
+from eval.score import (
+    TUNING_STEPS,
+    Limits,
+    Outcome,
+    ScoreError,
+    check_hazards,
+    judge,
+    marker_errors,
+    summarise,
+    tune,
+)
 from eval.splits import TestPhoto
 from tests.eval.conftest import DRAIN, view
 from tests.mapping.conftest import look
@@ -115,7 +126,7 @@ def test_tuning_removes_wrong_answers_and_keeps_right_ones():
     assert tune(right) == Limits()  # nothing wrong, nothing changes
     assert tune([*right, answer("off", inliers=35)]) == Limits(inliers=40)
     # Removing this one by inliers would cost a right answer. The ratio does it for free.
-    assert tune([*right, answer("off", inliers=55, inlier_ratio=0.28)]) == Limits(inlier_ratio=0.3)
+    assert tune([*right, answer("off", inliers=55, inlier_ratio=0.38)]) == Limits(inlier_ratio=0.4)
 
 
 def test_tuning_puts_wrong_answers_before_right_ones():
@@ -130,10 +141,13 @@ def test_missing_and_nan_never_pass():
     assert not Limits().allow(Quality(**GOOD | {"uncertainty_m": math.nan}))
 
 
-def test_the_real_gate_is_never_looser_than_our_start_values():
-    """Tuning only sees photos the real gate let through."""
-    for name, low in [("inliers", 29), ("inlier_ratio", 0.249), ("cells", 3), ("uncertainty_m", 0.501)]:
-        assert not evaluate(Quality(**GOOD | {name: low})).passed
+def test_our_start_values_are_the_real_gates():
+    """Tuning only sees photos the real gate let through, and must never pick a looser gate."""
+    start = asdict(Limits())
+    assert evaluate(Quality(**GOOD | start)).passed
+    for name, step in [("inliers", -1), ("inlier_ratio", -0.001), ("cells", -1), ("uncertainty_m", 0.001)]:
+        assert not evaluate(Quality(**GOOD | {name: start[name] + step})).passed
+    assert {name: steps[0] for name, steps in TUNING_STEPS.items()} == start
 
 
 def test_summary_counts():

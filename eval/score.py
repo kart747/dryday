@@ -24,7 +24,7 @@ class Limits:
     """The gate's limits. The defaults are the start values in CONTRACT.md."""
 
     inliers: int = 30
-    inlier_ratio: float = 0.25
+    inlier_ratio: float = 0.35
     cells: int = 4
     uncertainty_m: float = 0.5
 
@@ -53,7 +53,7 @@ def _at_most(value, limit) -> bool:
 # The camera height range is physical, so it is not tuned.
 TUNING_STEPS = {
     "inliers": (30, 40, 50, 75, 100, 150),
-    "inlier_ratio": (0.25, 0.3, 0.35, 0.4, 0.5, 0.6),
+    "inlier_ratio": (0.35, 0.4, 0.45, 0.5, 0.6),
     "cells": (4, 5, 6, 8),
     "uncertainty_m": (0.5, 0.4, 0.3, 0.2, 0.1),
 }

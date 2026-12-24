@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #4 row 3 (yashwin decides, task 29): the gate's lowest inlier ratio is 0.45 on `main`, provisional. We proposed 0.35. Once it is final, set it as the default in `Limits` and the first step of `TUNING_STEPS` in `eval/score.py`, which still say 0.25.
+- None open.
 Remove a line here when it is settled.
 
 ## Log
@@ -42,3 +42,5 @@ Next: task 5 (`tools/paint_water.py`), then 25 once task 9 is done. Tasks 14 and
 Next: task 25. The gate bug (issue #15) is fixed in 8fc05fa and all 240 fast tests pass, so its wrong-accept counts mean something now. Tasks 14 and 15 wait for kart's photos.
 25 Dec, task 25: rehearsed the whole chain on public ETH3D photos (`eval/rehearsal.py`, results in `eval/rehearsal.md`, sample data in `data/`). On maps that are right, 22 of 23 left-out photos were located with markers within 0.10 m, and 0 of 279 photos of different places passed. Two problems: 12 of 152 photos of a similar building passed the gate at an inlier ratio of 0.25, and 2 of 5 maps folded where windows repeat, with no error. `build_map` now prints the size of the walk, which shows a fold. Run at most 2 locate jobs at once on 6 GB. The rehearsal script has no tests of its own.
 Next: when kart's photos arrive (task 14), compare the printed walk size with the real lane before anything else. The mask changed nothing here, dry or painted, so `mask.py` stays as it is.
+25 Dec, messages: yashwin set the lowest inlier ratio to 0.35 (task 29), so `Limits` and `TUNING_STEPS` in `eval/score.py` start there too, and a test now fails if they ever differ from `core/gate.py`. Recounted the rehearsal at 0.35 from the saved answers: 2 of 152 lookalike photos accepted instead of 12, other headline numbers unchanged. Sent kart the README numbers on issue #4.
+Next: nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photos. Look at 0.35 again with the photos of a similar street (issue #10).
