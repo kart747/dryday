@@ -98,7 +98,7 @@ All map coordinates are metres, road plane at y = 0. **y points up** and the axe
 - `road_points` needs at least 3 spots that are not in a line. Aim for 6 or more, spread along the lane.
 - `px` is in original photo pixels after EXIF rotation, with (0, 0) at the top-left corner, same as `Features`.
 
-`eval/splits.json`, the test photos and where the drains really are. People write it, and only `half` is filled in by code (`uv run python -m eval.run_eval split`). Values are examples:
+`eval/splits.json`, the test photos and where the drains really are. People write it. Code fills in `half` (`uv run python -m eval.run_eval split`) and adds painted copies of the tarp photos (`uv run python -m tools.paint_water <photos_dir>`), which reuse the person's outlines, scene and half. Values are examples:
 ```json
 {
   "about": "Real photos of lane01, taken by karthik on 26 Dec 2026", "map_id": "lane01",

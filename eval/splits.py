@@ -1,6 +1,7 @@
 """eval/splits.json: the test photos, where the drains really are, and which half each is in.
 
-People supply every outline and every set name. Code only fills in `half`.
+People supply every outline and every set name. Code only fills in `half`, and
+`tools/paint_water.py` adds painted copies of tarp photos with the outlines a person drew.
 """
 
 from __future__ import annotations
