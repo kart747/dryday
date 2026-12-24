@@ -11,6 +11,9 @@ from mapping.capture import load_photo, read_info
 
 EXIF_IFD, FOCAL_35MM, ORIENTATION = 0x8769, 0xA405, 0x0112
 
+# The first bytes of an iPhone photo file. HEIC is refused until we add a decoder.
+HEIC_START = b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic"
+
 
 def picture(focal_35mm=None, orientation=None, mode="RGB", kind="JPEG", size=(80, 60)):
     """A photo file whose left half is dark and right half is bright."""
@@ -58,7 +61,7 @@ def test_other_colour_modes_become_rgb(mode, kind):
     assert read_photo(picture(mode=mode, kind=kind))[0].shape == (60, 80, 3)
 
 
-@pytest.mark.parametrize("data", [b"", b"not a photo", picture()[:-200], picture(kind="PNG")[:60]])
+@pytest.mark.parametrize("data", [b"", b"not a photo", picture()[:-200], picture(kind="PNG")[:60], HEIC_START])
 def test_a_file_that_is_not_a_whole_photo_is_unreadable(data):
     with pytest.raises(UnreadablePhoto):
         read_photo(data)
