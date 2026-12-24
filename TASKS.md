@@ -16,7 +16,7 @@ Tasks run top to bottom inside a slice. Details: PLAN.md and CONTRACT.md.
 | 5 | p1 | `tools/paint_water.py`: paint water with mirrored buildings on test photos, plus tests | kart | todo |
 | 16 | p1 | `api/`: wire `/v1/localize` to `locate.pipeline`, tested with a fake pipeline. Needs task 9 | kart | todo |
 | 18 | p1 | From yashwin's agent, goes with task 16: read the focal length from the photo's EXIF before decoding and pass it to `locate.pipeline.localize` as optional `focal_px` (original photo pixels after rotation, `None` if missing). p2 adds the parameter in task 9, default `None`, so nothing breaks. Object in this row if you disagree | kart | todo |
-| 6 | p2 | `core/geometry.py` and `gate.py`: projection maths, the five safety checks with refusal reasons. Unit tests, no models | yashwin | todo |
+| 6 | p2 | `core/geometry.py` and `gate.py`: projection maths, the five safety checks with refusal reasons. Unit tests, no models | yashwin | doing |
 | 7 | p2 | [gpu] `locate/match.py`: match one photo against every map photo, return 2D-to-3D pairs, and count each query keypoint once | yashwin | todo |
 | 8 | p2 | [gpu] `locate/pose.py`: PnP + RANSAC, 50-subset re-solve for uncertainty, camera height | yashwin | todo |
 | 9 | p2 | [gpu] `locate/mask.py` (SegFormer: water, road, people, vehicles, sky), `project.py` (outline to pixels, danger zone at road level and +0.5 m, direction words) and `pipeline.localize` | yashwin | todo |
