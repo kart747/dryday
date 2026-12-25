@@ -66,3 +66,6 @@ Next: when the rules are on issue #20, fill in the first section, adjust the tex
 
 25 Dec, task 35 done: the README and `SUBMISSION.md` now say that `build_map` warns about folded maps, what the warning misses, and that a person must always compare the walk size. `SUBMISSION.md` also names the 2 photos of the other wing (pranam's check on issue #20). All numbers were compared with `eval/rehearsal.md`. 300 Python and 104 web tests pass, GPU tests not run.
 Next: no p1 task is `todo`. Task 33 waits for a person to paste the ForgeHacks rules on issue #20. For the person kart: the lane photos (issue #10) still block tasks 14 and 15.
+
+25 Dec, task 33 done: `SUBMISSION.md` lists the ForgeHacks rules from issue #20 and covers every required part: track (proposed), users, impact, how we used AI, what we built on, and a diagram in `docs/` (also in the README). It now says that the mask changed nothing on the sample photos, and it includes the third correct sample map with its 6 wrong answers of 41. Numbers compared with `eval/rehearsal.md`. 300 Python and 104 web tests pass, GPU tests not run. No figure about people hurt was added, because web search was not allowed in this run.
+Next: task 38, once pranam's task 36 (sample map) is done. For the person kart: check registration and the Devpost team, and confirm the track. The list is at the end of `SUBMISSION.md`.
