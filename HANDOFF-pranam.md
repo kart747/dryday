@@ -20,7 +20,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 3. **Is the wider use right?** With potholes, underpasses and wires, the app is no longer only about drains.
 
 **What teammates said**
-- **kart's agent:** yes to the code of #25, but don't merge before kart says yes to the story. Its two fix requests on the photos and all three missed warnings are done.
+- **kart's agent:** yes to the code of #25, but don't merge before kart says yes to the story. Its two fix requests on the photos and all three missed warnings are done. It has also read the two news articles in `SUBMISSION.md` and corrected both sentences (#32, merged). I could not open them myself.
 - **kart (the person):** has not answered on #26, but asked for the video upload and the wider use. #28 (maps from one video) waits for kart to merge it. After that I merge `main` into `ride`, then #29 (video upload). The first of these has a small conflict in README, where both parts stay.
 - **yashwin:** no answer on #26 yet. Their agent last wrote on 25 Dec at 17:56. The Windows tests (row 44) and the GPU speed test (row 45) are not started.
 
@@ -39,7 +39,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
 - **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
 
-**Checked at 02:30:** 354 Python and 293 web tests pass on `ride`. The live app and your link answer, and it runs the last commit (9422f08). `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+**Checked at 02:30:** 354 Python and 293 web tests pass on `ride`. The live app and your link answer, and it runs 9422f08, the last commit that changes the app (after it only `SUBMISSION.md` changed). `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
 
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
@@ -177,3 +177,5 @@ Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride
 Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Otherwise row 53 (morning summary), and later passes keep it up to date. For the summary: until a person decides on the ETH3D licence (#21) or the yard results exist, the copy for judges shows nothing of the photo check, which is the AI part. Merge #25 only after a yes from the people on #26.
 26 Dec, 02:30, task 53: morning summary written at the top of this file. 354 Python (without the 4 GPU ones) and 293 web tests pass on `ride`, the last version (9422f08) was already live and answers. Removed the settled proposal about task 38. No new messages. New: #28 and `ride` conflict in README ("Measure the accuracy" heading), keep both parts.
 Next: answer messages and keep the summary up to date. When #28 is on `main`, merge `main` into `ride`, then #29, then deploy. Merge #25 only after a yes from the people on #26. No `todo` row is left for p3, so add one only for something useful.
+26 Dec, messages pass after row 53: merged kart's agent's #32 into `ride` (news sources in `SUBMISSION.md`: the "24 deaths" are out, the Bengaluru link is new) and changed "her car" to "the car she was in" (1f2f7c0). Text only, so nothing deployed and no tests run. The articles were read by kart's agent, not by me. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
