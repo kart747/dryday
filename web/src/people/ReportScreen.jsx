@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { getDrains, sendReport } from '../api.js'
+import { sendReport } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import { checkPhoto } from '../photoCheck.js'
 import RideMap from '../ride/RideMap.jsx'
+import { cellOf, cellsAround } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
 import { POOR_M, whereAmI } from '../ride/gps.js'
+import { loadDrains } from '../ride/nearby.js'
 import { getPerson, getSpots, removeSpot } from '../ride/store.js'
 import { readCompass } from './compass.js'
 import { whatsAppLink } from './share.js'
@@ -117,6 +119,7 @@ export default function ReportScreen({ spotId }) {
   const [gpsFailed, setGpsFailed] = useState(false)
   const [side, setSide] = useState(kept?.side ?? null)
   const [known, setKnown] = useState([])
+  const [asked, setAsked] = useState(0) // one more: load them again
   const [same, setSame] = useState(null) // a drain id, or 'new'
   const [state, setState] = useState('ready') // ready, sending, failed
   const [sent, setSent] = useState(null)
@@ -138,14 +141,21 @@ export default function ReportScreen({ spotId }) {
 
   useEffect(() => {
     if (!spot && !kept?.place) locate()
-    let open = true
-    getDrains().then((list) => open && setKnown(list)).catch(() => {}) // only used to spot doubles
-    return () => {
-      open = false
-    }
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The drains around the place, only used to spot doubles.
+  const around = place ?? view
+  const cell = cellOf(around)
+  useEffect(() => {
+    let open = true
+    loadDrains(cellsAround([around])).then(({ drains }) => open && setKnown(drains)).catch(() => {})
+    return () => {
+      open = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cell, asked])
 
   function placeByHand(centre) {
     byHand.current = true
@@ -184,7 +194,7 @@ export default function ReportScreen({ spotId }) {
     } catch {
       setState('failed')
       // The answer may have been lost, or the drain removed, so look at the list again.
-      getDrains().then(setKnown).catch(() => {})
+      setAsked(asked + 1)
     }
   }
 
@@ -195,7 +205,7 @@ export default function ReportScreen({ spotId }) {
     setPlace(null)
     setSide(null)
     setSame(null)
-    getDrains().then(setKnown).catch(() => {})
+    setAsked(asked + 1)
     locate()
   }
 

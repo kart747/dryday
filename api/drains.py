@@ -17,14 +17,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
 PEOPLE_NEEDED = 3
 PHOTO_SIDE_PX = 1600
-MAX_LISTED = 5000
+WHOLE_LIST = 2000  # up to here a phone gets every drain at once, which also works offline
+CELLS_PER_DEGREE = 100  # about 1.1 km each. The web app uses the same squares
+MAX_CELLS = 200
+REVIEW_PAGE = 100  # the next ones come when these are decided
 
 Person = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]  # random, made by the web app
 Side = Literal["left", "right"]
@@ -39,6 +42,7 @@ CREATE TABLE IF NOT EXISTS sightings (
     open INTEGER NOT NULL, at TEXT NOT NULL, photo TEXT,
     PRIMARY KEY (drain_id, person)  -- one voice per phone, the latest counts
 );
+CREATE INDEX IF NOT EXISTS drains_place ON drains (lat, lon);
 """
 _LIST = """
 SELECT d.id, d.lat, d.lon, d.side, d.heading, d.review,
@@ -59,6 +63,11 @@ class Drain(BaseModel):
     people: int  # phones that say it is open
     covered: int  # phones that say it is covered now
     last_seen: str | None
+
+
+class Count(BaseModel):
+    drains: int
+    confirmed: int
 
 
 class ReviewItem(Drain):
@@ -107,11 +116,11 @@ class Store:
         db.executescript(_TABLES)
         return db
 
-    def _rows(self, where: str = "", values: tuple = ()) -> list[dict]:
+    def _rows(self, where: str = "", values: tuple = (), limit: int = -1) -> list[dict]:
         if not self.file.exists():
             return []  # nothing reported yet, so don't make a file just by looking
         with closing(self._open()) as db:
-            rows = db.execute(_LIST.format(where=where), (*values, MAX_LISTED)).fetchall()
+            rows = db.execute(_LIST.format(where=where), (*values, limit)).fetchall()
         return [
             {
                 **dict(row),
@@ -122,8 +131,28 @@ class Store:
             for row in rows
         ]
 
-    def all(self) -> list[Drain]:
-        return [Drain(**row) for row in self._rows()]
+    def all(self) -> list[Drain] | None:
+        """Every drain, or None if there are too many. Never only some of them: a rider would not
+        be warned about the missing ones."""
+        rows = self._rows(limit=WHOLE_LIST + 1)
+        return None if len(rows) > WHOLE_LIST else [Drain(**row) for row in rows]
+
+    def in_cells(self, cells: list[tuple[int, int]]) -> list[Drain]:
+        rows = []
+        for lat, lon in cells:
+            box = [edge / CELLS_PER_DEGREE for edge in (lat, lat + 1, lon, lon + 1)]
+            rows += self._rows("AND d.lat >= ? AND d.lat < ? AND d.lon >= ? AND d.lon < ?", tuple(box))
+        return [Drain(**row) for row in rows]
+
+    def count(self) -> Count:
+        if not self.file.exists():
+            return Count(drains=0, confirmed=0)
+        with closing(self._open()) as db:
+            row = db.execute(
+                """SELECT COUNT(*) AS drains, COALESCE(SUM(review IS NOT NULL), 0) AS confirmed
+                FROM drains WHERE review IS NOT 'removed'"""
+            ).fetchone()
+        return Count(**row)
 
     def get(self, drain_id: str) -> Drain | None:
         rows = self._rows("AND d.id = ?", (drain_id,))
@@ -173,7 +202,11 @@ class Store:
 
     def review_list(self) -> list[ReviewItem]:
         """Drains nobody reviewed, then those that people say are covered now."""
-        rows = [r for r in self._rows() if r["review"] != "confirmed" or r["covered"]]
+        rows = self._rows(
+            """AND (d.review IS NOT 'confirmed' OR EXISTS
+            (SELECT 1 FROM sightings c WHERE c.drain_id = d.id AND NOT c.open))""",
+            limit=REVIEW_PAGE,
+        )
         if not rows:
             return []
         with closing(self._open()) as db:
@@ -220,8 +253,27 @@ def make_router(store: Store) -> APIRouter:
         return drain
 
     @router.get("/v1/drains")
-    def list_drains() -> list[Drain]:
-        return store.all()
+    def list_drains(
+        cells: Annotated[str | None, Query(pattern=r"^-?\d{1,5}_-?\d{1,5}(,-?\d{1,5}_-?\d{1,5})*$")] = None,
+    ) -> list[Drain]:
+        """Every drain, or those in some squares, such as `1293_7758` for 12.93 to 12.94 N, 77.58 to 77.59 E."""
+        if cells is None:
+            found = store.all()
+            if found is None:
+                raise HTTPException(413, "Too many drains for one list. Ask for cells.")
+            return found
+        wanted = {tuple(int(part) for part in cell.split("_")) for cell in cells.split(",")}
+        if len(wanted) > MAX_CELLS:
+            raise HTTPException(422, f"At most {MAX_CELLS} cells at once")
+        return store.in_cells(sorted(wanted))
+
+    @router.get("/v1/drains/count")
+    def count() -> Count:
+        return store.count()
+
+    @router.get("/v1/drains/{drain_id}")
+    def one(drain_id: str) -> Drain:
+        return existing(drain_id)
 
     @router.post("/v1/drains")
     def report(

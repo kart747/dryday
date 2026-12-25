@@ -15,7 +15,7 @@ const NEAR_LIMIT_M = 300
 
 async function getJson(path) {
   const response = await fetch(API_URL + path, { signal: AbortSignal.timeout(LIST_TIMEOUT_MS) })
-  if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+  if (!response.ok) throw Object.assign(new Error(`${path} answered ${response.status}`), { status: response.status })
   return response.json()
 }
 
@@ -102,12 +102,21 @@ const isDrain = (drain) =>
   Number.isFinite(drain.lon) &&
   ['reported', 'confirmed'].includes(drain.trust)
 
-/** Every drain that people reported. Throws if the list can't be loaded. */
-export async function getDrains() {
-  const drains = await getJson('/v1/drains')
+/** Every drain that people reported, or those in some squares. Throws if it can't be loaded, with status 413 if there are too many for one list. */
+export async function getDrains(cells) {
+  const drains = await getJson(cells ? `/v1/drains?cells=${cells.join()}` : '/v1/drains')
   if (!Array.isArray(drains) || !drains.every(isDrain)) throw new Error('/v1/drains did not answer with drains')
   return drains
 }
+
+export async function getDrain(id) {
+  const drain = await getJson(`/v1/drains/${encodeURIComponent(id)}`)
+  if (!isDrain(drain)) throw new Error('/v1/drains did not answer with a drain')
+  return drain
+}
+
+/** { drains, confirmed }: how many there are. */
+export const countDrains = () => getJson('/v1/drains/count')
 
 async function send(path, options) {
   const response = await fetch(API_URL + path, { ...options, signal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS) })

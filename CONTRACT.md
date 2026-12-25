@@ -25,7 +25,8 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `GET /v1/maps` | none | list of `MapInfo` | p1 |
 | `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p1 |
 | `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p1 |
-| `GET /v1/drains` | none | list of `Drain` (`api/drains.py`): `{id, lat, lon, side, heading, trust, people, covered, last_seen}`. `trust` is `reported`, or `confirmed` once a reviewer says so or 3 phones reported it. Only confirmed ones are spoken to riders | p1 |
+| `GET /v1/drains` | none, or `cells=1293_7758,1293_7759` | list of `Drain` (`api/drains.py`): `{id, lat, lon, side, heading, trust, people, covered, last_seen}`. `trust` is `reported`, or `confirmed` once a reviewer says so or 3 phones reported it. Only confirmed ones are spoken to riders. Without `cells` it is every drain, or 413 when there are more than 2000: a list is never cut short silently. A cell is a square of 0.01 degrees, `floor(lat * 100)_floor(lon * 100)`, at most 200 in one request | p1 |
+| `GET /v1/drains/count`, `GET /v1/drains/{id}` | none | `{drains, confirmed}`, one `Drain` or 404 | p1 |
 | `POST /v1/drains` | multipart: `lat`, `lon`, `person` (random name of the phone), optional `photo`, `side` with `heading`, `same_as` (id of a drain that is already there) | the `Drain`. The photo is stored, smaller and without EXIF | p1 |
 | `POST /v1/drains/{id}/seen` | `{person, open}` | the `Drain`. `open: false` never removes a warning, only a reviewer does | p1 |
 | `GET /v1/review`, `POST /v1/review/{id}` with `{decision: "confirmed" or "removed"}`, `GET /v1/review/photos/{name}` | header `X-Review-Key` | reports to check, `{ok: true}`, a JPEG. 403 without the right key | p1 |

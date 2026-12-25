@@ -6,18 +6,22 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 const pair = ({ lat, lon }) => [lat, lon]
 
+const MANY = 400 // more pins than this make a phone slow, so they become dots
+
 /** The street map. It never colours a road as good, only marks known drains. */
-export default function RideMap({ route, drains, rider, heading, target, start, zoom = 15, onPick, onCentre, onDrain, selected }) {
+export default function RideMap({ route, drains, rider, heading, target, start, zoom = 15, onPick, onCentre, onView, onDrain, selected }) {
   const box = useRef(null)
   const map = useRef(null)
   const pick = useRef(onPick)
   const dot = useRef(null)
   const centred = useRef(onCentre)
   const chosen = useRef(onDrain)
+  const seen = useRef(onView)
   const byCode = useRef(false)
   pick.current = onPick
   centred.current = onCentre
   chosen.current = onDrain
+  seen.current = onView
 
   /** Moves the map from code. Only a move by a person may place a report. */
   function move(change) {
@@ -31,8 +35,13 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
     const view = L.map(box.current, { zoomControl: false, zoomAnimation: false }).setView(pair(start), zoom)
     L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19 }).addTo(view)
     view.on('click', ({ latlng }) => pick.current?.({ lat: latlng.lat, lon: latlng.lng }))
+    const tellView = () => {
+      const area = view.getBounds()
+      seen.current?.({ south: area.getSouth(), west: area.getWest(), north: area.getNorth(), east: area.getEast() })
+    }
     // After every drag, flick, pinch, wheel or key. "dragend" would miss the flick and the zoom.
     view.on('moveend', () => {
+      tellView()
       if (byCode.current) return
       const { lat, lng } = view.getCenter()
       centred.current?.({ lat, lon: lng })
@@ -40,6 +49,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
     const resized = new ResizeObserver(() => move(() => view.invalidateSize({ animate: false })))
     resized.observe(box.current)
     map.current = view
+    tellView()
     return () => {
       resized.disconnect()
       view.remove()
@@ -66,8 +76,14 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
   }, [route])
 
   useEffect(() => {
+    const dots = drains.length > MANY && L.canvas({ tolerance: 8 })
     const layers = drains.map((drain) => {
       const name = drain.trust === 'reported' ? 'Reported drain, not confirmed' : 'Known drain'
+      if (dots && drain.id !== selected) {
+        const reported = drain.trust === 'reported'
+        const dot = L.circleMarker(pair(drain), { renderer: dots, interactive: Boolean(chosen.current), radius: 7, weight: 3, color: reported ? '#b3121d' : '#fff', fillColor: reported ? '#fff' : '#b3121d', fillOpacity: 1 })
+        return dot.on('click', () => chosen.current?.(drain.id)).addTo(map.current)
+      }
       const pin = L.marker(pair(drain), {
         interactive: Boolean(chosen.current),
         keyboard: Boolean(chosen.current),
@@ -81,7 +97,10 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
       })
       return pin.on('click', () => chosen.current?.(drain.id)).addTo(map.current)
     })
-    return () => layers.forEach((layer) => layer.remove())
+    return () => {
+      layers.forEach((layer) => layer.remove())
+      if (dots) dots.remove()
+    }
   }, [drains, selected])
 
   useEffect(() => {

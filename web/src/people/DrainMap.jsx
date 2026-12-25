@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react'
-import { getDrains, sendSeen } from '../api.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getDrain, sendSeen } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import RideMap from '../ride/RideMap.jsx'
+import { cellsAround, cellsIn } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
 import { whereAmI } from '../ride/gps.js'
+import { loadDrains, merge } from '../ride/nearby.js'
 import { getPerson } from '../ride/store.js'
 import { whatsAppLink } from './share.js'
 import '../ride/ride.css'
 
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const LISTED = 10
+const MOST_CELLS = 60
 const phones = (count) => `${count} phone${count === 1 ? '' : 's'}`
 const trustText = ({ trust }) => (trust === 'confirmed' ? 'Confirmed open drain' : 'Reported, not confirmed')
 const metresText = (metres) => (metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
@@ -52,17 +55,41 @@ function DrainCard({ drain, onChange }) {
 /** Every reported drain. `drainId` comes from a shared link. */
 export default function DrainMap({ drainId }) {
   const [drains, setDrains] = useState(null) // null while loading, or 'failed'
+  const [note, setNote] = useState(null) // in a big city, when this part of the map is not loaded
+  const area = useRef(null) // what is loaded, see nearby.js
   const [here, setHere] = useState(null)
   const [chosen, setChosen] = useState(drainId ?? null)
 
   useEffect(() => {
     let open = true
-    getDrains().then((list) => open && setDrains(list)).catch(() => open && setDrains('failed'))
+    async function load() {
+      area.current = await loadDrains(cellsAround([BENGALURU]))
+      const linked = drainId && !area.current.drains.some(({ id }) => id === drainId) && (await getDrain(drainId).catch(() => null))
+      if (linked) area.current = merge(area.current, { ...area.current, drains: [...area.current.drains, linked] })
+      if (open) setDrains(area.current.drains)
+    }
+    load().catch(() => open && setDrains('failed'))
     if (!drainId) whereAmI().then(({ lat, lon }) => open && setHere({ lat, lon })).catch(() => {}) // the map still works
     return () => {
       open = false
     }
   }, [drainId])
+
+  /** Only matters in a big city, where the list holds a part of the drains. */
+  const look = useCallback(async (view) => {
+    if (!area.current?.cells) return
+    const cells = cellsIn(view, MOST_CELLS)
+    if (!cells) return setNote('Zoom in to see the drains here.')
+    setNote(null)
+    if ([...cells].every((cell) => area.current.cells.has(cell))) return
+    try {
+      const more = await loadDrains(cells)
+      area.current = merge(area.current, more)
+      setDrains(area.current.drains)
+    } catch {
+      setNote('The drains in this part did not load. Move the map to try again.')
+    }
+  }, [])
 
   if (drains === null) return <main><p role="status" className="lead">Loading the drains</p></main>
   const failed = drains === 'failed'
@@ -78,13 +105,17 @@ export default function DrainMap({ drainId }) {
       {failed && <p role="alert"><strong>The drains did not load.</strong> There may be drains here that you can&rsquo;t see.</p>}
       {!failed && !list.length && <p>Nobody has reported a drain yet.</p>}
       {drainId && !drain && !failed && <p role="alert">That drain is no longer on the map. It may have been covered.</p>}
-      <RideMap drains={list} start={drain ?? from} zoom={list.length || here ? 16 : 12} selected={chosen} onDrain={setChosen} />
+      <RideMap drains={list} start={drain ?? from} zoom={list.length || here ? 16 : 12} selected={chosen} onDrain={setChosen} onView={look} />
+      {note && <p role="status"><strong>{note}</strong></p>}
       <div className="legend">
         <p><span className="drain-pin confirmed" aria-hidden="true">!</span>Confirmed open drain</p>
         <p><span className="drain-pin reported" aria-hidden="true">?</span>Reported, not confirmed</p>
         <p>A street without marks is not known to be safe.</p>
       </div>
-      {drain && <DrainCard key={drain.id} drain={drain} onChange={(next) => setDrains(list.map((one) => (one.id === next.id ? next : one)))} />}
+      {drain && <DrainCard key={drain.id} drain={drain} onChange={(next) => {
+        area.current = { ...area.current, drains: list.map((one) => (one.id === next.id ? next : one)) }
+        setDrains(area.current.drains)
+      }} />}
       <a className="button primary" href="#report">Report an open drain</a>
       {nearest.length > 0 && (
         <section className="drain-list">

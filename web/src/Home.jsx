@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getDrains } from './api.js'
+import { countDrains } from './api.js'
 import Icon from './icons.jsx'
 import { noServer } from './NoServer.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
@@ -16,20 +16,20 @@ function Choice({ href, icon, when, title, children }) {
 
 /** Counted by the server just now. Nothing is shown for an empty map or a failed request. */
 function Counts() {
-  const [drains, setDrains] = useState([])
+  const [count, setCount] = useState(null)
   useEffect(() => {
     if (noServer()) return
     let open = true
-    getDrains().then((list) => open && setDrains(list)).catch(() => {})
+    countDrains().then((found) => open && setCount(found)).catch(() => {})
     return () => {
       open = false
     }
   }, [])
-  if (!drains.length) return null
+  if (!count?.drains) return null
   return (
     <dl className="counts">
-      <div><dt>{drains.length === 1 ? 'drain' : 'drains'} on the map</dt><dd>{drains.length}</dd></div>
-      <div><dt>confirmed</dt><dd>{drains.filter(({ trust }) => trust === 'confirmed').length}</dd></div>
+      <div><dt>{count.drains === 1 ? 'drain' : 'drains'} on the map</dt><dd>{count.drains}</dd></div>
+      <div><dt>confirmed</dt><dd>{count.confirmed}</dd></div>
     </dl>
   )
 }

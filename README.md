@@ -81,6 +81,18 @@ The limit was chosen on the same photos that showed the problem, so the table do
 
 **Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 0.8 s per photo (median 0.77 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
 
+**Many drains, for a whole city.** Measured on 26 December with made-up drains spread over Bengaluru, on an RTX 4050 laptop (the graphics card is not used for this). Sizes are after compression, which a web server or Cloudflare does.
+
+| made-up drains | before: one list | now: the squares around a rider |
+|---|---|---|
+| 1,000 | all, 33 KB, 6 ms | all in one list, the same |
+| 10,000 | **only 5,000 of them, without a warning** | 6 KB, 4 ms |
+| 100,000 | **only 5,000 of them, without a warning** | 53 KB, 20 ms |
+
+- **How it works:** up to 2,000 drains, a phone loads all of them, which also works when the connection drops. Above that, the server refuses to send one list, and the phone asks for squares of about 1 km: those around the rider and along the route. The next squares load at least 1 km ahead. If a square is missing, the app says so and does not call it empty.
+- **On the phone:** one GPS step takes about 0.6 ms with 5,000 drains, and finding the drains on a 33 km route 46 ms (it was 242 ms). Measured on the laptop, a phone is slower.
+- **Tried** in a phone-sized browser with 100,000 made-up drains and a simulated GPS. Not tried: many people at once, and a real phone.
+
 ## Limits
 
 - **Not tested:** real floods, a tarp over a real drain, phone photos, and photos from a different day than the map.

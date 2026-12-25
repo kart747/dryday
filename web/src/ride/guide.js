@@ -5,6 +5,7 @@
  * travels in the direction `heading`. Both can be missing, then no side is said.
  * trust: "confirmed" and "own" (marked by this person) are spoken, "reported" is only shown.
  */
+import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { bearing, closest, distance, measure, turnBetween } from './geo.js'
 
 const SECONDS_AHEAD = 12 // 100 m at 30 km/h
@@ -50,7 +51,9 @@ export function warningText(drains, metres) {
 /** The drains along a route, nearest to its start first. */
 export function drainsOnRoute(route, drains) {
   const line = measure(route.points)
+  const nearby = cellsAround(placesAlong(route.points)) // measuring every drain of a city takes a phone too long
   return drains
+    .filter((drain) => nearby.has(cellOf(drain)))
     .map((drain) => {
       const { along, off, heading } = closest(line, drain)
       return { ...drain, along, off, onSide: sideFor(drain, heading) }

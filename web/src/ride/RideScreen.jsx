@@ -1,55 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { getDrains } from '../api.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import { noServer } from '../NoServer.jsx'
 import { useSteps } from '../steps.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
+import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
+import { useDrains } from './nearby.js'
 import sample from './sample.json'
 import { findPlaces, getRoute } from './services.js'
-import { getHome, getSpots, keepDrains, lastDrains, removeSpot, setHome } from './store.js'
+import { getHome, getSpots, removeSpot, setHome } from './store.js'
 import { createVoice } from './voice.js'
 import './ride.css'
 
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
-const REFRESH_MS = 5 * 60_000
-const RETRY_MS = 20_000
 const THERE_M = 30
 const TOO_FAR_M = 100_000 // also keeps the phone from working through a huge route
-
-/** The shared drains, loaded again now and then. list: "loading", "ok", "old" (from an earlier visit) "failed", or "none" in the copy without a server. */
-function useDrains() {
-  const [state, setState] = useState({ list: 'loading', shared: [] })
-  useEffect(() => {
-    if (noServer()) return setState({ list: 'none', shared: [] })
-    let open = true
-    let timer
-    async function load() {
-      try {
-        const shared = await getDrains()
-        if (!open) return
-        keepDrains(shared)
-        setState({ list: 'ok', shared })
-        timer = setTimeout(load, REFRESH_MS)
-      } catch {
-        if (!open) return
-        const kept = lastDrains()
-        // A list that loaded minutes ago is still in use, so nothing is lost by a failed refresh.
-        setState((now) => (now.list === 'ok' || now.list === 'old' ? { ...now, list: 'old' } : kept ? { list: 'old', shared: kept.drains } : { list: 'failed', shared: [] }))
-        timer = setTimeout(load, RETRY_MS)
-      }
-    }
-    load()
-    return () => {
-      open = false
-      clearTimeout(timer)
-    }
-  }, [])
-  return state
-}
 
 function Summary({ route, drains }) {
   const known = drainsOnRoute(route, drains)
@@ -74,7 +42,12 @@ export default function RideScreen() {
   const [busy, setBusy] = useState(null)
   const [home, keepHome] = useState(getHome)
   const [spots, keepSpots] = useState(getSpots)
-  const { list, shared } = useDrains()
+  const [rider, setRider] = useState(null) // during a ride, a new one for each map square
+  const [detour, setDetour] = useState(null) // a new route that was found during the ride
+  const at = rider ?? here ?? home ?? BENGALURU
+  const way = detour ?? route
+  const cells = useMemo(() => cellsAround([at, ...placesAlong(way?.points ?? [])]), [at, way])
+  const { list, shared, complete } = useDrains(cells, at, noServer())
   const [ride, setRide] = useState(null)
   const [noVoice, setNoVoice] = useState(false)
   // A reload during a ride ends it too.
@@ -98,6 +71,7 @@ export default function RideScreen() {
   useEffect(() => () => ride?.voice.stop('Ride ended. Drain warnings are off.'), [ride])
 
   const drains = useMemo(() => [...shared, ...spots], [shared, spots])
+  const follow = useCallback((fix) => setRider((now) => (now && cellOf(now) === cellOf(fix) ? now : { lat: fix.lat, lon: fix.lon })), [])
 
   async function goTo(place) {
     const mine = ++latest.current
@@ -152,6 +126,7 @@ export default function RideScreen() {
     // Said straight from the tap, because iPhones keep a page silent otherwise.
     voice.say({ text: 'Drain warnings are on. Not every drain is known.', urgent: false })
     setEnded(false)
+    setDetour(null)
     setRide({ ...options, voice })
     open('riding')
   }
@@ -168,7 +143,7 @@ export default function RideScreen() {
     back('setup')
   }
 
-  if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} onSpot={() => keepSpots(getSpots())} onEnd={end} />
+  if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} onMove={follow} onDetour={setDetour} onSpot={() => keepSpots(getSpots())} onEnd={end} />
 
   const tryIt = (
     <section>
@@ -199,7 +174,10 @@ export default function RideScreen() {
       {list === 'none' && <p role="alert"><strong>This copy has no shared drain list.</strong> Only spots you marked will be spoken.</p>}
       {list === 'failed' && <p role="alert"><strong>The shared drain list did not load.</strong> Only spots you marked will be spoken. It is tried again by itself.</p>}
       {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
-      {route && ['ok', 'old'].includes(list) && <Summary route={route} drains={drains} />}
+      {route && complete && <Summary route={route} drains={drains} />}
+      {route && !complete && list !== 'none' && (
+        <p role="status">{list === 'ok' || list === 'loading' ? 'Loading the drains on this way.' : 'The drains on this way did not load. It is tried again by itself.'}</p>
+      )}
       {route && <button className="primary" onClick={() => start({ route, target })}><strong>Start ride</strong></button>}
       <button className={route ? '' : 'primary'} onClick={() => start({ route: null, target: null })}>Ride without a route</button>
       {target && !(home && home.lat === target.lat && home.lon === target.lon) && (

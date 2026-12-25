@@ -1,9 +1,12 @@
 import io
+import math
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from api import drains
 from api.main import create_app
 
 HERE = {"lat": 12.93, "lon": 77.58}
@@ -160,3 +163,46 @@ def test_reports_are_kept_after_a_restart(client):
     drain = report(client).json()
     with TestClient(create_app()) as again:
         assert again.get("/v1/drains").json() == [drain]
+
+
+def fill(tmp_path, count):
+    """Made-up drains, 0.001 degrees apart, straight into the file."""
+    store = drains.Store(tmp_path / "many")
+    with store._open() as db:
+        rows = [(f"d-{i}", 12.0 + i // 100 / 1000, 77.0 + i % 100 / 1000) for i in range(count)]
+        db.executemany("INSERT INTO drains (id, lat, lon, review) VALUES (?, ?, ?, 'confirmed')", rows)
+    app = FastAPI()
+    app.include_router(drains.make_router(store))
+    return TestClient(app)
+
+
+def test_a_list_is_never_cut_short_silently(tmp_path, monkeypatch):
+    monkeypatch.setattr(drains, "WHOLE_LIST", 250)
+    client = fill(tmp_path, 251)
+    assert client.get("/v1/drains").status_code == 413
+    # Every drain is in exactly one cell.
+    cells = [f"1200_{7700 + i}" for i in range(-1, 11)] + ["1199_7700", "1201_7700"]
+    found = [d["id"] for d in client.get("/v1/drains", params={"cells": ",".join(cells)}).json()]
+    assert len(found) == len(set(found)) == 251
+    assert client.get("/v1/drains/count").json() == {"drains": 251, "confirmed": 251}
+
+
+def test_one_cell_holds_only_its_own_drains(client):
+    here = client.post("/v1/drains", data={"lat": 12.934, "lon": 77.584, "person": phone(1)}).json()
+    cell = f"{math.floor(here['lat'] * 100)}_{math.floor(here['lon'] * 100)}"
+    assert [d["id"] for d in client.get("/v1/drains", params={"cells": cell}).json()] == [here["id"]]
+    assert client.get("/v1/drains", params={"cells": "0_0,-3390_15120"}).json() == []
+    assert client.get("/v1/drains/" + here["id"]).json() == here
+    assert client.get("/v1/drains/nope").status_code == 404
+
+
+@pytest.mark.parametrize("cells", ["", "1", "a_b", "1_2;3_4", "1_2,", ",".join(f"1_{i}" for i in range(201))])
+def test_bad_cells_are_refused(client, cells):
+    assert client.get("/v1/drains", params={"cells": cells}).status_code == 422
+
+
+def test_reviewed_drains_do_not_push_new_reports_out_of_the_review(tmp_path, monkeypatch):
+    monkeypatch.setenv("DRYDAY_REVIEW_KEY", KEY["X-Review-Key"])
+    client = fill(tmp_path, 300)
+    new = report(client, 1).json()["id"]
+    assert [item["id"] for item in client.get("/v1/review", headers=KEY).json()] == [new]

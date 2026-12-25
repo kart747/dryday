@@ -55,7 +55,7 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. */
-export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, simulated, onSpot, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, simulated, onMove, onDetour, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
@@ -92,6 +92,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       const found = guide.update(next)
       setFix(next)
       setState(found)
+      if (!simulated) onMove(next)
       found.say.forEach(voice.say)
       if (found.offRoute && target && !simulated && Date.now() - lastRoute > REROUTE_MS) {
         lastRoute = Date.now()
@@ -100,6 +101,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
             if (!open) return
             guide.setRoute(better)
             setRoute(better)
+            onDetour(better)
             voice.say({ text: 'New route.', urgent: false })
           })
           .catch(() => {}) // drain warnings go on without a route, and it is tried again
@@ -121,7 +123,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       player.current.stop()
       document.removeEventListener('visibilitychange', hidden)
     }
-  }, [guide, voice, simulated, target, firstRoute])
+  }, [guide, voice, simulated, target, firstRoute, onMove, onDetour])
 
   function markHere() {
     if (simulated) return setNote('Simulated ride: nothing was saved.')

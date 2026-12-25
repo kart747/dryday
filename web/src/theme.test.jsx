@@ -54,13 +54,13 @@ test('the toggle works when the browser blocks storage', () => {
 })
 
 test('the front page counts real drains, and shows no numbers without them', async () => {
-  const answer = (list) => vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(list))))
-  answer([])
+  const answer = (count) => vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(count))))
+  answer({ drains: 0, confirmed: 0 })
   const { container, unmount } = render(<Home />)
   await act(async () => {})
   expect(container.querySelector('.counts')).toBeNull()
   unmount()
-  answer([{ id: 'a', lat: 12.9, lon: 77.5, trust: 'confirmed' }, { id: 'b', lat: 12.9, lon: 77.5, trust: 'reported' }])
+  answer({ drains: 2, confirmed: 1 })
   render(<Home />)
   expect((await screen.findByText('drains on the map')).nextSibling.textContent).toBe('2')
   expect(screen.getByText('confirmed').nextSibling.textContent).toBe('1')
