@@ -53,6 +53,8 @@ When a street floods, brown water hides open drains. On a dry day everyone can s
 
 - **Riders,** on a scooter, motorbike or bicycle. They need a warning they can hear, in time to slow down.
 - **Residents** who pass an open drain on a dry day and can report it with one photo.
+- **People walking** home through the rain, with a later warning than for riders.
+- **The people who repair the road,** such as a ward office. They can save the reports as a repair list. No office uses it today.
 - **Someone on foot,** stopped at the edge of a flooded street that has been mapped.
 
 No account is needed, and nothing has to be installed. We chose these users ourselves. We have not interviewed or tested with any of them yet.
@@ -60,6 +62,8 @@ No account is needed, and nothing has to be installed. We chose these users ours
 ### What it does
 
 **1. Warns riders by voice.** On a dry day, people report open drains: one photo, the place on a map, and the side of the road. In the rain, a rider starts DryDay before leaving. It speaks before each confirmed drain: "Open drain in 80 metres, on your left. Slow down, and keep away from the left edge."
+
+The same report, review and voice also cover three other dangers of heavy rain: deep potholes, underpasses that flood, and live wires. In May 2023 a 22-year-old [died in a flooded underpass in Bengaluru](https://scroll.in/latest/1049516/techie-dies-in-bengaluru-as-car-gets-submerged-in-flooded-underpass), and one report counts [24 electrocution deaths in Delhi in one monsoon](https://thepatriot.in/?p=73965). DryDay does not know the water level: it says where such a place is, not whether it is flooded now.
 
 **2. Checks a flood photo.** On a street that was photographed and mapped on a dry day, someone standing on dry ground takes one photo. DryDay works out where the photo was taken and draws the hidden drain on it in red, with a danger zone around it. When it can't tell, it refuses and says "Can't locate this street. Don't walk through the water."
 

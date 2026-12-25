@@ -1,7 +1,13 @@
-/** What a report can be about. Lists from before 26 Dec have no kind, then it is a drain. */
-const KINDS = {
-  drain: { name: 'open drain', many: 'open drains', gone: 'Covered now' },
-  pothole: { name: 'deep pothole', many: 'deep potholes', gone: 'Filled now' },
+/**
+ * What a report can be about: dangers that rain hides or makes. Lists from before 26 Dec have no
+ * kind, then it is a drain. `advice` is said after "slow down". `sided` is false for a danger that
+ * takes the whole road. A new kind also needs its words in words.js and in api/drains.py.
+ */
+export const KINDS = {
+  drain: { button: 'Open drain or manhole', name: 'open drain', a: 'an open drain', many: 'open drains', gone: 'Covered now', sided: true },
+  pothole: { button: 'Deep pothole', name: 'deep pothole', a: 'a deep pothole', many: 'deep potholes', gone: 'Filled now', sided: true },
+  underpass: { button: 'Underpass that floods', name: 'underpass that floods', a: 'an underpass that floods', many: 'underpasses that flood', gone: 'Fixed now', sided: false, advice: 'Turn back if there is water.' },
+  wire: { button: 'Live wire or open electric box', name: 'electric danger', a: 'an electric danger', many: 'electric dangers', gone: 'Fixed now', sided: true, advice: 'Stay away from water and poles there.' },
 }
 export const kindOf = ({ kind }) => KINDS[kind] ?? KINDS.drain
 

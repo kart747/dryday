@@ -58,8 +58,8 @@ export default function Home() {
       <Waterline />
       <Counts />
       <div className="choices">
-        <Choice href="#report" icon="report" when="On a dry day" title="Report a drain">One photo and a place on the map.</Choice>
-        <Choice href="#map" icon="map" when="On a dry day" title="Drain map">See what is near you. Say if it is still open.</Choice>
+        <Choice href="#report" icon="report" when="On a dry day" title="Report a danger">Open drain, deep pothole, underpass that floods or live wire.</Choice>
+        <Choice href="#map" icon="map" when="On a dry day" title="Drain map">See what is near you. Save it as a repair list for your ward.</Choice>
         <Choice href="#check" icon="water" when="On foot, at the water" title="Check a flood photo">Stay on dry ground. Works on streets that are mapped.</Choice>
       </div>
       <div className="heard">
