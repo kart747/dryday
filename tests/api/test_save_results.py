@@ -207,3 +207,45 @@ def test_photos_in_the_page_folder_are_refused(client, out):
     with pytest.raises(tool.NotSaved, match="original"):
         tool.save_results(client, "lane01", [(photo, "Big")], out)
     assert files(out) == before
+
+
+CREDIT = {
+    "text": "Photo: Someone, changed by us.",
+    "links": [{"text": "CC BY 4.0", "url": "https://example.org/by"}],
+}
+
+
+def test_a_credit_is_saved_with_every_photo(client, out, tmp_path):
+    photos = [(write_photo(tmp_path / name), "Lane") for name in ("a.jpg", "b.jpg")]
+    tool.save_results(client, "lane01", photos, out, credit=CREDIT)
+    assert [entry["credit"] for entry in listed(out)] == [CREDIT, CREDIT]
+
+
+def test_our_own_photos_need_no_credit(client, out, tmp_path):
+    tool.save_results(client, "lane01", [(write_photo(tmp_path / "a.jpg"), "Lane")], out)
+    assert "credit" not in listed(out)[0]
+
+
+def test_the_credit_comes_from_the_command_line(client, out, tmp_path, monkeypatch):
+    monkeypatch.setattr(tool.httpx, "Client", lambda **kwargs: client)
+    photo = write_photo(tmp_path / "a.jpg")
+    command = ["save_results", "lane01", "--photo", str(photo), "Lane", "--out", str(out)]
+    [link] = CREDIT["links"]
+    credit = ["--credit", CREDIT["text"], "--credit-link", link["text"], link["url"]]
+    monkeypatch.setattr("sys.argv", command + credit)
+    tool.main()
+    assert listed(out)[0]["credit"] == CREDIT
+
+
+@pytest.mark.parametrize(
+    ("extra", "problem"),
+    [
+        (["--credit-link", "Site", "https://example.org"], "needs --credit"),
+        (["--credit", "Me", "--credit-link", "Site", "javascript:1"], "https://"),
+    ],
+)
+def test_a_link_needs_a_credit_and_a_web_address(extra, problem, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["save_results", "lane01", "--photo", "a.jpg", "Lane", *extra])
+    with pytest.raises(SystemExit) as stopped:
+        tool.main()
+    assert stopped.value.code == 2 and problem in capsys.readouterr().err

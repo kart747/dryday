@@ -5,6 +5,9 @@ uv run python -m tools.save_results lane01 --photo tarp.jpg "Tarp over the drain
 Each run replaces the whole page in web/public/saved. If any photo gets no real answer, nothing
 is written. A refusal by the safety checks is a real answer and is saved like the others.
 
+Photos made by someone else need `--credit "Who, and what we changed"`, and `--credit-link NAME URL`
+for the source and the licence. The page shows them next to every photo.
+
 The saved photos are public. They are small and hold no EXIF, so no GPS, but look at each one
 for faces and number plates. This script does not hide them.
 """
@@ -64,9 +67,16 @@ def _ask(client: httpx.Client, map_id: str, path: Path, data: bytes) -> dict:
 
 
 def save_results(
-    client: httpx.Client, map_id: str, photos: list[tuple[Path, str]], out: Path
+    client: httpx.Client,
+    map_id: str,
+    photos: list[tuple[Path, str]],
+    out: Path,
+    credit: dict | None = None,
 ) -> list[dict]:
-    """Replace the page in `out` with these (photo, caption) pairs. Returns its entries."""
+    """Replace the page in `out` with these (photo, caption) pairs. Returns its entries.
+
+    `credit` is `{text, links: [{text, url}]}`, for photos that are not ours.
+    """
     if not client.get("/healthz").raise_for_status().json()["models_loaded"]:
         raise NotSaved("the API has no models loaded, or runs with DRYDAY_STUB=1 (stub answers)")
 
@@ -98,6 +108,7 @@ def save_results(
                 "height": height,
                 "caption": caption,
                 "result": result,
+                **({"credit": credit} if credit else {}),
             }
         )
 
@@ -125,13 +136,23 @@ def main() -> None:
     parser.add_argument(
         "--photo", nargs=2, action="append", required=True, metavar=("FILE", "CAPTION")
     )
+    parser.add_argument("--credit", help="who made the photos, and what we changed")
+    parser.add_argument(
+        "--credit-link", nargs=2, action="append", default=[], metavar=("NAME", "URL")
+    )
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     photos = [(Path(file), caption) for file, caption in args.photo]
+    links = [{"text": name, "url": url} for name, url in args.credit_link]
+    if links and not args.credit:
+        parser.error("--credit-link needs --credit")
+    if not all(link["url"].startswith("https://") for link in links):
+        parser.error("--credit-link needs a URL that starts with https://")
+    credit = {"text": args.credit, "links": links} if args.credit else None
     try:
         with httpx.Client(base_url=args.api, timeout=TIMEOUT_S) as client:
-            entries = save_results(client, args.map_id, photos, args.out)
+            entries = save_results(client, args.map_id, photos, args.out, credit)
     except (NotSaved, httpx.HTTPError, OSError, ValueError) as error:
         raise SystemExit(f"Not saved: {error}") from error
     for entry in entries:
