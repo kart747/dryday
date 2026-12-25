@@ -166,8 +166,16 @@ Test photos must not be in the map. Keep them all in one folder.
    uv run python -m eval.run_eval tune <test photos folder> maps/lane01/v1
    uv run python -m eval.run_eval report <test photos folder> maps/lane01/v1
    ```
+   **Only a few photos, such as 5 covered pairs?** Half of them is too few to tune on, so test all of them with the start limits from `CONTRACT.md`. Decide this before you see any result, and use these commands instead. Skip `tune`, and copy nothing into `core/gate.py`:
+   ```bash
+   uv run python -m eval.run_eval split --no-tuning
+   uv run python -m eval.run_eval report <test photos folder> maps/lane01/v1
+   ```
+   Don't run plain `split` first, because `--no-tuning` then refuses. Keep `eval/gate.json`: it stores this choice.
 
-`tune` writes its limits to `eval/gate.json`. The app does not read that file, so copy them into `core/gate.py` by hand.
+When you quote the result, give the number of real covered photos, from the `tarp` row in `eval/report.md`. The total also counts painted copies and photos of other streets.
+
+If you did tune: `tune` writes its limits to `eval/gate.json`. The app does not read that file, so copy them into `core/gate.py` by hand.
 
 ## Demo on a phone
 
