@@ -1,28 +1,32 @@
 """Drains that people report, how far each one is trusted, and the review. One SQLite file.
 
-A drain is "reported" until a reviewer confirms it or PEOPLE_NEEDED phones have reported it. Only
-confirmed drains are spoken to riders. A person saying "it is covered now" never removes a warning,
+A drain is "reported" until a reviewer confirms it or PEOPLE_NEEDED phones on as many networks have
+reported it, so one person can't easily play three. Only confirmed drains are spoken to riders. A person saying "it is covered now" never removes a warning,
 because a wrong one could hurt somebody. Only a reviewer removes a drain.
 """
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import io
+import ipaddress
 import os
+import secrets
 import sqlite3
 import uuid
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
 PEOPLE_NEEDED = 3
+POSTS_PER_HOUR = 40  # from one network. A mobile operator can put many phones on one address
 PHOTO_SIDE_PX = 1600
 WHOLE_LIST = 2000  # up to here a phone gets every drain at once, which also works offline
 CELLS_PER_DEGREE = 100  # about 1.1 km each. The web app uses the same squares
@@ -40,8 +44,10 @@ CREATE TABLE IF NOT EXISTS drains (
 CREATE TABLE IF NOT EXISTS sightings (
     drain_id TEXT NOT NULL REFERENCES drains(id), person TEXT NOT NULL,
     open INTEGER NOT NULL, at TEXT NOT NULL, photo TEXT,
+    network TEXT,  -- see network_name, emptied when a reviewer decides
     PRIMARY KEY (drain_id, person)  -- one voice per phone, the latest counts
 );
+CREATE TABLE IF NOT EXISTS posts (network TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS drains_place ON drains (lat, lon);
 """
 _LIST = """
@@ -104,16 +110,56 @@ def clean_photo(data: bytes) -> bytes:
     return out.getvalue()
 
 
+def address_of(request: Request) -> str:
+    """Where a request comes from. The tunnel runs on this computer and names the phone in a header,
+    which nobody else is believed about."""
+    host = request.client.host if request.client else ""
+    return (request.headers.get("cf-connecting-ip") if host in ("127.0.0.1", "::1") else None) or host
+
+
 class Store:
     def __init__(self, folder: Path):
         self.folder = Path(folder)
         self.file = self.folder / "drains.db"
+
+    def network_name(self, address: str) -> str:
+        """A code for a network that can't be turned back into its address without this server's key."""
+        try:
+            ip = ipaddress.ip_address(address)
+            if ip.version == 6:  # one phone or home has a whole /64
+                address = str(ipaddress.ip_network((ip, 64), strict=False))
+        except ValueError:
+            pass
+        key = self.folder / "network.key"
+        if not key.exists():
+            self.folder.mkdir(parents=True, exist_ok=True)
+            fresh = self.folder / f"{secrets.token_hex(8)}.tmp"
+            fresh.write_bytes(secrets.token_bytes(32))
+            try:
+                fresh.rename(key) if os.name == "nt" else os.link(fresh, key)  # the first one wins
+            except FileExistsError:
+                pass
+            fresh.unlink(missing_ok=True)
+        return hmac.new(key.read_bytes(), address.encode(), hashlib.sha256).hexdigest()[:24]
+
+    def allow(self, network: str) -> bool:
+        """Counts one report or vote. False when this network sent too many in the last hour."""
+        now = datetime.now(timezone.utc)
+        with closing(self._open()) as db, db:
+            db.execute("DELETE FROM posts WHERE at < ?", ((now - timedelta(hours=1)).isoformat(),))
+            sent = db.execute("SELECT COUNT(*) FROM posts WHERE network = ?", (network,)).fetchone()[0]
+            if sent >= POSTS_PER_HOUR:
+                return False
+            db.execute("INSERT INTO posts VALUES (?, ?)", (network, now.isoformat()))
+        return True
 
     def _open(self) -> sqlite3.Connection:
         (self.folder / "photos").mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.file, timeout=10)
         db.row_factory = sqlite3.Row
         db.executescript(_TABLES)
+        if "network" not in [column["name"] for column in db.execute("PRAGMA table_info(sightings)")]:
+            db.execute("ALTER TABLE sightings ADD COLUMN network TEXT")  # a file from before 26 Dec
         return db
 
     def _rows(self, where: str = "", values: tuple = (), limit: int = -1) -> list[dict]:
@@ -179,7 +225,9 @@ class Store:
             )
         return drain_id
 
-    def see(self, drain_id: str, person: str, is_open: bool, photo: bytes | None = None) -> None:
+    def see(
+        self, drain_id: str, person: str, is_open: bool, network: str, photo: bytes | None = None
+    ) -> None:
         name = None
         if photo:
             name = f"{uuid.uuid4().hex}.jpg"
@@ -188,15 +236,17 @@ class Store:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with closing(self._open()) as db, db:
             db.execute(
-                """INSERT INTO sightings (drain_id, person, open, at, photo) VALUES (?, ?, ?, ?, ?)
+                """INSERT INTO sightings (drain_id, person, open, at, photo, network)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT (drain_id, person) DO UPDATE SET open = excluded.open, at = excluded.at,
-                photo = COALESCE(excluded.photo, photo)""",
-                (drain_id, person, int(is_open), now, name),
+                photo = COALESCE(excluded.photo, photo), network = excluded.network""",
+                (drain_id, person, int(is_open), now, name, network),
             )
             # Written down, so that one of them saying "covered" later does not silence the warning.
             db.execute(
                 """UPDATE drains SET review = 'people' WHERE id = ? AND review IS NULL AND ? <=
-                (SELECT COUNT(*) FROM sightings WHERE drain_id = ? AND open)""",
+                (SELECT COUNT(DISTINCT COALESCE(network, person)) FROM sightings
+                WHERE drain_id = ? AND open)""",
                 (drain_id, PEOPLE_NEEDED, drain_id),
             )
 
@@ -222,6 +272,7 @@ class Store:
     def decide(self, drain_id: str, decision: str) -> None:
         with closing(self._open()) as db, db:
             db.execute("UPDATE drains SET review = ? WHERE id = ?", (decision, drain_id))
+            db.execute("UPDATE sightings SET network = NULL WHERE drain_id = ?", (drain_id,))
             if decision == "confirmed":  # the reviewer has seen the "covered" votes and disagrees
                 db.execute("DELETE FROM sightings WHERE drain_id = ? AND open = 0", (drain_id,))
 
@@ -251,6 +302,12 @@ def make_router(store: Store) -> APIRouter:
         if drain is None:
             raise HTTPException(404, "No such drain")
         return drain
+
+    def sender(request: Request) -> str:
+        network = store.network_name(address_of(request))
+        if not store.allow(network):
+            raise HTTPException(429, "Too many reports from this network in one hour")
+        return network
 
     @router.get("/v1/drains")
     def list_drains(
@@ -284,6 +341,7 @@ def make_router(store: Store) -> APIRouter:
         heading: Annotated[float | None, Form(ge=0, le=360, allow_inf_nan=False)] = None,
         same_as: Annotated[str | None, Form()] = None,
         photo: UploadFile | None = None,
+        network: str = Depends(sender),  # not Annotated, which can't see a function made in here
     ) -> Drain:
         """A new drain, or one more person for the drain `same_as`."""
         try:
@@ -295,13 +353,13 @@ def make_router(store: Store) -> APIRouter:
         if side is None or heading is None:  # a side means nothing without a direction
             side = heading = None
         drain_id = same_as or store.same_report(lat, lon, person) or store.add(lat, lon, side, heading)
-        store.see(drain_id, person, True, picture)
+        store.see(drain_id, person, True, network, picture)
         return existing(drain_id)
 
     @router.post("/v1/drains/{drain_id}/seen")
-    def seen(drain_id: str, body: Seen) -> Drain:
+    def seen(drain_id: str, body: Seen, network: str = Depends(sender)) -> Drain:
         existing(drain_id)
-        store.see(drain_id, body.person, body.open)
+        store.see(drain_id, body.person, body.open, network)
         return existing(drain_id)
 
     @router.get("/v1/review", dependencies=[Depends(reviewer)])

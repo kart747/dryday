@@ -1,5 +1,6 @@
 import io
 import math
+import sqlite3
 
 import pytest
 from fastapi import FastAPI
@@ -23,12 +24,17 @@ def folder(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(folder):
-    with TestClient(create_app()) as client:
+    with TestClient(create_app(), client=("127.0.0.1", 50000)) as client:  # as through the tunnel
         yield client
 
 
 def phone(n):
     return f"phone-{n:04d}"
+
+
+def network(n):
+    """Every phone in these tests is on its own network, unless a test says otherwise."""
+    return {"cf-connecting-ip": f"203.0.113.{n}"}
 
 
 def jpeg(size=(3000, 2000)):
@@ -40,9 +46,11 @@ def jpeg(size=(3000, 2000)):
     return out.getvalue()
 
 
-def report(client, n=1, photo=None, **more):
+def report(client, n=1, photo=None, headers=None, **more):
     files = {"photo": ("a.jpg", photo, "image/jpeg")} if photo else None
-    return client.post("/v1/drains", data={**HERE, "person": phone(n), **more}, files=files)
+    return client.post(
+        "/v1/drains", data={**HERE, "person": phone(n), **more}, files=files, headers=headers or network(n)
+    )
 
 
 def test_looking_at_an_empty_list_writes_nothing(client, folder):
@@ -65,7 +73,7 @@ def test_three_phones_confirm_and_one_phone_can_not(client):
     for _ in range(5):
         assert report(client, 1, same_as=drain).json()["trust"] == "reported"
     assert report(client, 2, same_as=drain).json()["people"] == 2
-    last = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(3), "open": True}).json()
+    last = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(3), "open": True}, headers=network(3)).json()
     assert (last["people"], last["trust"]) == (3, "confirmed")
     assert len(client.get("/v1/drains").json()) == 1
 
@@ -74,7 +82,7 @@ def test_covered_votes_never_remove_a_warning(client):
     drain = report(client, 1).json()["id"]
     client.post(f"/v1/review/{drain}", json={"decision": "confirmed"}, headers=KEY)
     for n in range(2, 9):
-        client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": False})
+        client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": False}, headers=network(n))
     [listed] = client.get("/v1/drains").json()
     assert (listed["trust"], listed["covered"]) == ("confirmed", 7)
     # It comes back to the reviewer, who can remove it.
@@ -87,8 +95,8 @@ def test_covered_votes_never_remove_a_warning(client):
 def test_one_of_three_phones_saying_covered_does_not_silence_the_warning(client):
     drain = report(client, 1).json()["id"]
     for n in (2, 3):
-        client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True})
-    after = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(3), "open": False}).json()
+        client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True}, headers=network(n))
+    after = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(3), "open": False}, headers=network(3)).json()
     assert (after["trust"], after["people"], after["covered"]) == ("confirmed", 2, 1)
     [item] = client.get("/v1/review", headers=KEY).json()
     assert item["reviewed"] is False
@@ -206,3 +214,63 @@ def test_reviewed_drains_do_not_push_new_reports_out_of_the_review(tmp_path, mon
     client = fill(tmp_path, 300)
     new = report(client, 1).json()["id"]
     assert [item["id"] for item in client.get("/v1/review", headers=KEY).json()] == [new]
+
+
+def test_three_phones_on_one_network_do_not_confirm(client):
+    home = network(1)
+    drain = report(client, 1, headers=home).json()["id"]
+    for n in (2, 3, 4):
+        after = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True}, headers=home)
+    assert (after.json()["people"], after.json()["trust"]) == (4, "reported")
+    for n in (5, 6):  # two people from elsewhere
+        after = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True}, headers=network(n))
+    assert after.json()["trust"] == "confirmed"
+
+
+def test_too_many_reports_from_one_network_are_refused_and_others_still_get_through(client, monkeypatch):
+    monkeypatch.setattr(drains, "POSTS_PER_HOUR", 2)
+    assert [report(client, 1, lat=12 + n / 10).status_code for n in range(3)] == [200, 200, 429]
+    assert report(client, 2).status_code == 200
+
+
+def test_the_address_is_not_stored_and_its_code_goes_after_the_review(client, folder):
+    drain = report(client, 1).json()["id"]
+    assert b"203.0.113" not in (folder / "drains.db").read_bytes()
+
+    def codes():
+        with sqlite3.connect(folder / "drains.db") as db:
+            return db.execute("SELECT network FROM sightings").fetchall()
+
+    assert codes()[0][0]
+    client.post(f"/v1/review/{drain}", json={"decision": "confirmed"}, headers=KEY)
+    assert codes() == [(None,)]
+
+
+def test_networks(tmp_path):
+    store = drains.Store(tmp_path)
+    assert store.network_name("2001:db8:1:2::5") == store.network_name("2001:db8:1:2:ffff::9")
+    assert store.network_name("2001:db8:1:3::5") != store.network_name("2001:db8:1:2::5")
+    assert drains.Store(tmp_path).network_name("203.0.113.1") == store.network_name("203.0.113.1")
+
+
+def test_only_the_tunnel_can_name_another_address(folder):
+    with TestClient(create_app(), client=("198.51.100.7", 50000)) as stranger:
+        drain = report(stranger, 1).json()["id"]
+        for n in (2, 3):  # pretends to be three networks
+            last = stranger.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True}, headers=network(n))
+    assert last.json()["trust"] == "reported"
+
+
+def test_a_file_from_before_the_network_rule_still_works(client, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(folder / "drains.db") as db:
+        db.executescript("""
+        CREATE TABLE drains (id TEXT PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, side TEXT, heading REAL, review TEXT);
+        CREATE TABLE sightings (drain_id TEXT NOT NULL REFERENCES drains(id), person TEXT NOT NULL,
+            open INTEGER NOT NULL, at TEXT NOT NULL, photo TEXT, PRIMARY KEY (drain_id, person));
+        INSERT INTO drains VALUES ('d-old', 12.93, 77.58, NULL, NULL, NULL);
+        INSERT INTO sightings VALUES ('d-old', 'phone-0001', 1, '2026-12-25T10:00:00+00:00', NULL);
+        """)
+    for n in (2, 3):
+        last = client.post("/v1/drains/d-old/seen", json={"person": phone(n), "open": True}, headers=network(n))
+    assert (last.json()["people"], last.json()["trust"]) == (3, "confirmed")
