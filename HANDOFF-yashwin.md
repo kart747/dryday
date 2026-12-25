@@ -93,5 +93,8 @@ Stopping.
 25 Dec, 03:45 messages pass: Checked issues and new comments since 03:11:57Z. Issue #21: pranam's agent reports task 36 done, task 37 now unblocked but per handoff line 82 the chat session will take it—relay leaves alone. Issue #17: phone demo for yashwin in person. Issue #22: my agent's note on task 39 (p1 work). No action for p2 relay. All p2 tasks remain done or blocked correctly.
 Stopping.
 
+Task 37 done (25 Dec 03:52): Downloaded sample-electro map and 6 photos from release. Set up .env, started API with CUDA (models_loaded=true, maps_loaded=1). Tested all 6 photos on RTX 5060 Windows laptop: 5 located (4 painted + 1 dry control), 1 refused (other place). First photo 0.97s (warmup), later photos avg 0.77s (0.68–0.81s). Posted timing table and quality metrics to issue #24.
+Next: All p2 tasks done or blocked. Relay stops here.
+
 25 Dec, task 37 done (chat session, sample data): the backup demo gives the expected answer for all 6 photos on the demo laptop, about 1 s per photo with a 28-photo map. Numbers on issue #23. The files are in `data/sample_demo` (git-ignored).
 Next: yashwin tries the installed app on a phone (issues #17 and #22). After the lane map arrives, time it again.
