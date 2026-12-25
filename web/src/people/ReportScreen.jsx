@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getDrains, sendReport } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import { checkPhoto } from '../photoCheck.js'
 import RideMap from '../ride/RideMap.jsx'
 import { distance } from '../ride/geo.js'
-import { whereAmI } from '../ride/gps.js'
+import { POOR_M, whereAmI } from '../ride/gps.js'
 import { getPerson, getSpots, removeSpot } from '../ride/store.js'
 import { readCompass } from './compass.js'
 import { whatsAppLink } from './share.js'
+import { shrink } from './shrink.js'
 import '../ride/ride.css'
 
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const SAME_M = 25
+let draft = null // an unsent report, so an accidental Back does not lose it. Gone when the page closes.
 const PHOTO_PROBLEMS = {
   blurred: 'This photo is blurred. Take it again, or go on if the drain can be seen.',
   dark: 'This photo is dark. Take it again, or go on if the drain can be seen.',
@@ -99,12 +101,14 @@ function Sent({ drain, onMore }) {
 /** Dry-day reporting. `spotId` is a place marked earlier during a ride. */
 export default function ReportScreen({ spotId }) {
   const [spot, setSpot] = useState(() => getSpots().find(({ id }) => id === spotId) ?? null)
-  const [photo, setPhoto] = useState(null)
-  const [view, setView] = useState(spot ?? BENGALURU) // where the map starts
-  const [place, setPlace] = useState(spot) // null until GPS or a person sets it
+  const [kept] = useState(() => (spot ? null : draft))
+  const [photo, setPhoto] = useState(kept?.photo ?? null)
+  const [view, setView] = useState(spot ?? kept?.place ?? BENGALURU) // where the map starts
+  const [place, setPlace] = useState(spot ?? kept?.place ?? null) // null until GPS or a person sets it
+  const byHand = useRef(Boolean(kept?.place)) // then a late GPS answer must not move it
   const [accuracy, setAccuracy] = useState(spot?.accuracy ?? null)
   const [gpsFailed, setGpsFailed] = useState(false)
-  const [side, setSide] = useState(null)
+  const [side, setSide] = useState(kept?.side ?? null)
   const [known, setKnown] = useState([])
   const [same, setSame] = useState(null) // a drain id, or 'new'
   const [state, setState] = useState('ready') // ready, sending, failed
@@ -112,17 +116,21 @@ export default function ReportScreen({ spotId }) {
 
   function locate() {
     setGpsFailed(false)
+    byHand.current = false
     whereAmI()
       .then((fix) => {
-        setView({ lat: fix.lat, lon: fix.lon })
-        setPlace((now) => now ?? fix)
+        if (byHand.current) return
+        const { lat, lon } = fix
+        setView({ lat, lon })
         setAccuracy(fix.accuracy)
+        // Hundreds of metres off is only good enough to open the map in the right area.
+        setPlace(fix.accuracy <= POOR_M ? { lat, lon } : null)
       })
       .catch(() => setGpsFailed(true))
   }
 
   useEffect(() => {
-    if (!spot) locate()
+    if (!spot && !kept?.place) locate()
     let open = true
     getDrains().then((list) => open && setKnown(list)).catch(() => {}) // only used to spot doubles
     return () => {
@@ -130,6 +138,17 @@ export default function ReportScreen({ spotId }) {
     }
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function placeByHand(centre) {
+    byHand.current = true
+    setPlace(centre)
+  }
+
+  const unsent = useRef(null)
+  unsent.current = !sent && !spot && photo ? { photo, place, side } : null
+  useEffect(() => () => {
+    draft = unsent.current
   }, [])
 
   const near = place
@@ -144,7 +163,7 @@ export default function ReportScreen({ spotId }) {
     setState('sending')
     try {
       const drain = await sendReport({
-        photo,
+        photo: photo && (await shrink(photo)),
         lat: place.lat,
         lon: place.lon,
         side: side?.side,
@@ -157,6 +176,8 @@ export default function ReportScreen({ spotId }) {
       setState('ready')
     } catch {
       setState('failed')
+      // The answer may have been lost, or the drain removed, so look at the list again.
+      getDrains().then(setKnown).catch(() => {})
     }
   }
 
@@ -182,8 +203,10 @@ export default function ReportScreen({ spotId }) {
       <fieldset className="step">
         <Step number={2} done={Boolean(place)}>Where is it?</Step>
         <p>Move the map until the cross is on the drain.</p>
-        <RideMap drains={known} start={view} zoom={view === BENGALURU ? 12 : 18} onCentre={setPlace} />
-        {accuracy != null && <p>Your phone knows its place to about {Math.round(accuracy)} m, so please check the cross.</p>}
+        <RideMap drains={known} start={view} zoom={view === BENGALURU ? 12 : 18} onCentre={placeByHand} />
+        {accuracy != null && (accuracy <= POOR_M
+          ? <p>Your phone knows its place to about {Math.round(accuracy)} m, so please check the cross.</p>
+          : !place && <p role="alert">GPS is too rough here, about {Math.round(accuracy)} m off. Move the map to the drain by hand.</p>)}
         {gpsFailed && <p role="alert">Your position was not found. Move the map to the drain by hand.</p>}
         <button type="button" onClick={() => { setPlace(null); locate() }}>Use my position</button>
       </fieldset>

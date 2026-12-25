@@ -17,7 +17,7 @@ export default function App() {
   const run = useRef(null)
   const { step: wanted, open, swap, back } = useSteps('street', () => stop())
   // The browser's Forward button can ask for an answer that is already thrown away.
-  const step = (wanted === 'result' && !answer) || (wanted === 'working' && run.current?.signal.aborted) ? 'guide' : wanted
+  const step = !street && wanted !== 'unlisted' ? 'street' : (wanted === 'result' && !answer) || (wanted === 'working' && run.current?.signal.aborted) ? 'guide' : wanted
 
   useEffect(() => () => run.current?.abort(), [])
 

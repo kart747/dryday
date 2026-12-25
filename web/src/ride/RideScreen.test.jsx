@@ -64,6 +64,55 @@ test('a ride warns by voice and on screen, with no tap needed', async () => {
   expect(screen.getByText(/keep away from the left edge/)).toBeTruthy()
 })
 
+test('drains that arrive after the start are still warned about', async () => {
+  let arrive
+  const list = new Response(JSON.stringify(gps.shared))
+  fetch.mockImplementation(() => new Promise((resolve) => (arrive = () => resolve(list))))
+  render(<RideScreen />)
+  await click('Ride without a route')
+  expect(screen.getByText(/Loading the drain list/)).toBeTruthy()
+  fix(300)
+  expect(screen.queryByText(/No known drain ahead/)).toBeNull()
+  await act(async () => arrive())
+  fix(420)
+  expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
+})
+
+test('a missing drain list is said out loud, and it is tried again', async () => {
+  const shared = gps.shared
+  gps.shared = null
+  render(<RideScreen />)
+  await screen.findByText(/shared drain list did not load/)
+  await click('Ride without a route')
+  expect(said.at(-1)).toMatch(/drain list did not load/)
+  fix(100)
+  expect(screen.queryByText(/No known drain ahead/)).toBeNull()
+  gps.shared = shared
+  await act(() => vi.advanceTimersByTimeAsync(21_000))
+  expect(said).toContain('The drain list has loaded.')
+})
+
+test('without a connection, the last list that loaded is used', async () => {
+  await startRide()
+  cleanup()
+  gps.shared = null
+  render(<RideScreen />)
+  await screen.findByText(/last drain list that loaded/)
+  await click('Ride without a route')
+  fix(420)
+  expect(said.at(-2) + said.at(-1)).toMatch(/Open drain in 80 metres/)
+})
+
+test('one spot is not saved twice', async () => {
+  await startRide()
+  fix(100)
+  await click('Hazard here')
+  fix(105)
+  await click('Hazard here')
+  expect(screen.getByText('You already marked this spot.')).toBeTruthy()
+  expect(JSON.parse(localStorage.getItem('dryday.spots'))).toHaveLength(1)
+})
+
 test('Back during a ride ends it, and says so', async () => {
   await startRide()
   fix(100)

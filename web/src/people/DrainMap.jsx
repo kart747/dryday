@@ -33,12 +33,12 @@ function DrainCard({ drain, onChange }) {
     <section>
       <h2 ref={(element) => element?.focus({ preventScroll: true })} tabIndex={-1}>{trustText(drain)}</h2>
       <p>
-        {phones(drain.people)} reported it open{drain.last_seen && `, last on ${new Date(drain.last_seen).toLocaleDateString()}`}.
+        {drain.people > 0 && `${phones(drain.people)} reported it open${drain.last_seen ? `, last on ${new Date(drain.last_seen).toLocaleDateString()}` : ''}.`}
         {drain.covered > 0 && ` ${phones(drain.covered)} said it is covered now, not checked yet. Treat it as open.`}
       </p>
       {state === 'open' && <p role="status">Thank you. Noted as still open.</p>}
       {state === 'covered' && <p role="status">Thank you. The warning stays until a reviewer has checked it.</p>}
-      {state === 'failed' && <p role="alert">Not sent. Try again.</p>}
+      {state === 'failed' && <p role="alert">Not sent. Check your connection and try again. If it keeps failing, a reviewer may have removed this drain.</p>}
       <p>Seen it today, on dry ground?</p>
       <div className="row">
         <button onClick={() => say(true)}>Still open</button>

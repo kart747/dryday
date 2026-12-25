@@ -84,3 +84,11 @@ main.ride { background: var(--ink); height: 100dvh; min-height: 0; gap: 0; paddi
 .legend .drain-pin { flex: none; width: 1.9rem; height: 1.9rem; }
 @media (max-height: 40rem) { .road-side { width: 4rem; height: 4rem; } }
 @media (prefers-color-scheme: dark) { .ride .ride-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.9); } }
+/* A phone held sideways in a bike mount: words and buttons on the left, the map on the right. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  main.ride { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); max-width: none; }
+  .ride .sample-strip { grid-area: 1 / 1; }
+  .ride-turn, .ride-alert { grid-area: 2 / 1; align-content: center; }
+  .ride-panel { grid-area: 3 / 1; }
+  .ride .ride-map { grid-area: 1 / 2 / 4 / 3; height: 100%; }
+}

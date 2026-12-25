@@ -29,7 +29,7 @@ export function simulate(route, onFix) {
   return {
     stop: () => clearInterval(timer),
     skipTo: (metres) => {
-      along = Math.max(along, metres)
+      along = Math.min(line.length, Math.max(along, metres))
     },
   }
 }

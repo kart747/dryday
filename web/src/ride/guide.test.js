@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { closest, distance, measure, pointAt, turnBetween } from './geo.js'
 import { createGuide, drainsOnRoute, sideFor, warningDistance, warningText } from './guide.js'
-import { SPEED, fakeFix } from './simulate.js'
+import { SPEED, fakeFix, simulate } from './simulate.js'
 import sample from './sample.json'
 
 const HOME = { lat: 12.93, lon: 77.58 }
@@ -168,4 +168,16 @@ test('the sample ride says the right things in order', () => {
   expect(said.some(({ text }) => /turn right onto Aurobindo Marg/.test(text))).toBe(true)
   expect(said.at(-1).text).toMatch(/arrived/)
   expect(drainsOnRoute(route, drains)).toHaveLength(5)
+})
+
+test('skipping past the last drain stops at the end of the ride', () => {
+  vi.useFakeTimers()
+  const fixes = []
+  const player = simulate(sample.route, (fix) => fixes.push(fix))
+  player.skipTo(Infinity)
+  vi.advanceTimersByTime(2000)
+  player.stop()
+  vi.useRealTimers()
+  expect(Number.isFinite(fixes.at(-1).lat)).toBe(true)
+  expect(distance(fixes.at(-1), sample.route.points.at(-1))).toBeLessThan(10)
 })

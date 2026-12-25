@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
 import Home from './Home.jsx'
@@ -218,6 +218,13 @@ test("the phone's Back button goes back one screen at a time", async () => {
   expect(await screen.findByLabelText(/take the photo/i)).toBeTruthy()
   expect(screen.queryByText(DRAIN)).toBeNull()
   window.history.back()
+  expect(await button(/lane01/)).toBeTruthy()
+})
+
+test('Forward to a screen that has no street any more shows the streets', async () => {
+  render(<App />)
+  await button(/lane01/)
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { step: 'guide' } })))
   expect(await button(/lane01/)).toBeTruthy()
 })
 

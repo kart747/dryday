@@ -61,6 +61,42 @@ test('a report sends the photo, the place under the cross and a random phone nam
   expect(screen.getByRole('link', { name: /WhatsApp/ }).href).toContain(encodeURIComponent('#map/d-1'))
 })
 
+test('GPS that is far too rough does not place the report', async () => {
+  navigator.geolocation.getCurrentPosition = (found) => found({ coords: { latitude: 12.9, longitude: 77.5, accuracy: 1800 }, timestamp: 1 })
+  render(<ReportScreen />)
+  await addPhoto()
+  expect(await screen.findByText(/GPS is too rough here, about 1800 m/)).toBeTruthy()
+  await click('Send the report')
+  expect(posts()).toHaveLength(0)
+})
+
+test('a late GPS answer does not move a place that was set by hand', async () => {
+  let answer
+  navigator.geolocation.getCurrentPosition = (found) => (answer = found)
+  render(<ReportScreen />)
+  await addPhoto()
+  act(() => drag({ lat: 12.95, lon: 77.6 }))
+  await act(async () => answer({ coords: { latitude: 12.9, longitude: 77.5, accuracy: 8 }, timestamp: 1 }))
+  await click('Send the report')
+  await screen.findByText('Reported. Thank you.')
+  expect(posts()[0].body.get('lat')).toBe('12.95')
+})
+
+test('an accidental Back does not lose the report', async () => {
+  const first = render(<ReportScreen />)
+  await addPhoto()
+  act(() => drag({ lat: 12.95, lon: 77.6 }))
+  first.unmount()
+  const second = render(<ReportScreen />)
+  expect(screen.getByAltText('Your photo of the drain')).toBeTruthy()
+  await click('Send the report')
+  await screen.findByText('Reported. Thank you.')
+  expect(posts()[0].body.get('lat')).toBe('12.95')
+  second.unmount()
+  render(<ReportScreen />)
+  expect(screen.queryByAltText('Your photo of the drain')).toBeNull()
+})
+
 test('without GPS, a place must be set by hand first', async () => {
   navigator.geolocation.getCurrentPosition = (_, failed) => failed({ code: 1 })
   render(<ReportScreen />)

@@ -81,6 +81,24 @@ def test_covered_votes_never_remove_a_warning(client):
     assert report(client, 9, same_as=drain).status_code == 404
 
 
+def test_one_of_three_phones_saying_covered_does_not_silence_the_warning(client):
+    drain = report(client, 1).json()["id"]
+    for n in (2, 3):
+        client.post(f"/v1/drains/{drain}/seen", json={"person": phone(n), "open": True})
+    after = client.post(f"/v1/drains/{drain}/seen", json={"person": phone(3), "open": False}).json()
+    assert (after["trust"], after["people"], after["covered"]) == ("confirmed", 2, 1)
+    [item] = client.get("/v1/review", headers=KEY).json()
+    assert item["reviewed"] is False
+
+
+def test_a_report_sent_again_is_one_drain(client):
+    first = report(client, 1).json()["id"]
+    assert report(client, 1).json()["id"] == first
+    assert report(client, 2).json()["id"] != first  # another person is asked if it is the same
+    client.post(f"/v1/review/{first}", json={"decision": "removed"}, headers=KEY)
+    assert report(client, 1).json()["id"] != first
+
+
 def test_a_reviewer_confirms(client):
     drain = report(client).json()["id"]
     assert client.post(f"/v1/review/{drain}", json={"decision": "confirmed"}, headers=KEY).json() == {"ok": True}

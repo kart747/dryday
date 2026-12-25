@@ -1,6 +1,7 @@
 /** Kept on this phone: the home place, the spots this person marked and the phone's random name. */
 const HOME = 'dryday.home'
 const SPOTS = 'dryday.spots'
+const DRAINS = 'dryday.drains'
 const PERSON = 'dryday.person'
 
 function load(key, fallback) {
@@ -23,12 +24,22 @@ function save(key, value) {
 
 export const getHome = () => load(HOME, null)
 export const setHome = (place) => save(HOME, place)
-export const getSpots = () => load(SPOTS, [])
+export function getSpots() {
+  const spots = load(SPOTS, [])
+  return Array.isArray(spots) ? spots.filter(({ lat, lon }) => Number.isFinite(lat) && Number.isFinite(lon)) : []
+}
 export const setSpots = (spots) => save(SPOTS, spots)
 
 export function addSpot({ lat, lon, accuracy }) {
   const spot = { id: `own-${Date.now()}`, lat, lon, accuracy, trust: 'own', at: new Date().toISOString() }
   return setSpots([...getSpots(), spot]) ? spot : null
+}
+
+/** The last drain list that loaded, for rides without a connection. { at, drains } or null. */
+export const keepDrains = (drains) => save(DRAINS, { at: new Date().toISOString(), drains })
+export function lastDrains() {
+  const kept = load(DRAINS, null)
+  return Array.isArray(kept?.drains) ? kept : null
 }
 
 export const removeSpot = (id) => setSpots(getSpots().filter((spot) => spot.id !== id))

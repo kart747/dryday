@@ -32,7 +32,7 @@ Side = Literal["left", "right"]
 _TABLES = """
 CREATE TABLE IF NOT EXISTS drains (
     id TEXT PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, side TEXT, heading REAL,
-    review TEXT  -- NULL, 'confirmed' or 'removed'
+    review TEXT  -- NULL, 'people' (enough phones), 'confirmed' or 'removed' (by a reviewer)
 );
 CREATE TABLE IF NOT EXISTS sightings (
     drain_id TEXT NOT NULL REFERENCES drains(id), person TEXT NOT NULL,
@@ -116,7 +116,7 @@ class Store:
             {
                 **dict(row),
                 "trust": "confirmed"
-                if row["review"] == "confirmed" or row["people"] >= PEOPLE_NEEDED
+                if row["review"] in ("people", "confirmed")
                 else "reported",
             }
             for row in rows
@@ -128,6 +128,18 @@ class Store:
     def get(self, drain_id: str) -> Drain | None:
         rows = self._rows("AND d.id = ?", (drain_id,))
         return Drain(**rows[0]) if rows else None
+
+    def same_report(self, lat: float, lon: float, person: str) -> str | None:
+        """The drain this phone already reported at exactly this place: a resend after a lost answer."""
+        if not self.file.exists():
+            return None
+        with closing(self._open()) as db:
+            row = db.execute(
+                """SELECT d.id FROM drains d JOIN sightings s ON s.drain_id = d.id
+                WHERE d.lat = ? AND d.lon = ? AND s.person = ? AND d.review IS NOT 'removed'""",
+                (lat, lon, person),
+            ).fetchone()
+        return row and row["id"]
 
     def add(self, lat, lon, side, heading) -> str:
         drain_id = f"d-{uuid.uuid4().hex[:12]}"
@@ -152,10 +164,16 @@ class Store:
                 photo = COALESCE(excluded.photo, photo)""",
                 (drain_id, person, int(is_open), now, name),
             )
+            # Written down, so that one of them saying "covered" later does not silence the warning.
+            db.execute(
+                """UPDATE drains SET review = 'people' WHERE id = ? AND review IS NULL AND ? <=
+                (SELECT COUNT(*) FROM sightings WHERE drain_id = ? AND open)""",
+                (drain_id, PEOPLE_NEEDED, drain_id),
+            )
 
     def review_list(self) -> list[ReviewItem]:
         """Drains nobody reviewed, then those that people say are covered now."""
-        rows = [r for r in self._rows() if r["review"] is None or r["covered"]]
+        rows = [r for r in self._rows() if r["review"] != "confirmed" or r["covered"]]
         if not rows:
             return []
         with closing(self._open()) as db:
@@ -164,7 +182,7 @@ class Store:
         for row in found:
             photos.setdefault(row["drain_id"], []).append(row["photo"])
         return [
-            ReviewItem(**row, reviewed=row["review"] is not None, photos=photos.get(row["id"], []))
+            ReviewItem(**row, reviewed=row["review"] == "confirmed", photos=photos.get(row["id"], []))
             for row in rows
         ]
 
@@ -224,7 +242,7 @@ def make_router(store: Store) -> APIRouter:
             existing(same_as)
         if side is None or heading is None:  # a side means nothing without a direction
             side = heading = None
-        drain_id = same_as or store.add(lat, lon, side, heading)
+        drain_id = same_as or store.same_report(lat, lon, person) or store.add(lat, lon, side, heading)
         store.see(drain_id, person, True, picture)
         return existing(drain_id)
 

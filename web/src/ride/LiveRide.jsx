@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import RideMap from './RideMap.jsx'
 import { followGps } from './gps.js'
 import { createGuide, drainsOnRoute, warningText } from './guide.js'
 import { getRoute } from './services.js'
 import { simulate } from './simulate.js'
 import { addSpot } from './store.js'
+import { distance } from './geo.js'
 
 const REROUTE_MS = 20_000
+const NOTE_MS = 5000
+const SAME_SPOT_M = 15
+const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const LOST = 'GPS signal lost. Drain warnings are paused.'
 const metresText = (metres) => (metres < 15 ? 'Here' : metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
@@ -51,17 +55,33 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. */
-export default function LiveRide({ route: firstRoute, target, drains: firstDrains, voice, noVoice, simulated, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, simulated, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
-  const [drains, setDrains] = useState(firstDrains)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
   const [gps, setGps] = useState(simulated ? 'ok' : 'waiting')
   const [note, setNote] = useState(null)
   const [wasHidden, setWasHidden] = useState(false)
   const player = useRef(null)
-  const guide = useMemo(() => createGuide(firstRoute, firstDrains), [firstRoute, firstDrains])
+  // Made once. Drains can arrive or change during the ride, without forgetting what was said.
+  const [guide] = useState(() => createGuide(firstRoute, drains))
   useScreenOn()
+
+  useEffect(() => guide.setDrains(drains), [guide, drains])
+
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(null), NOTE_MS)
+    return () => clearTimeout(timer)
+  }, [note])
+
+  // Silence must never mean "the list is missing".
+  const said = useRef('ok')
+  useEffect(() => {
+    if (list === 'failed') voice.say({ text: 'The drain list did not load. You will only hear spots you marked yourself.', urgent: true })
+    if (list === 'ok' && said.current === 'failed') voice.say({ text: 'The drain list has loaded.', urgent: false })
+    if (list !== 'loading') said.current = list
+  }, [list, voice])
 
   useEffect(() => {
     let lastRoute = 0
@@ -93,7 +113,6 @@ export default function LiveRide({ route: firstRoute, target, drains: firstDrain
       lost = next === 'lost'
     }
 
-    voice.say({ text: 'Drain warnings are on. Not every drain is known.', urgent: false })
     player.current = simulated ? simulate(firstRoute, onFix) : followGps(onFix, onState)
     const hidden = () => document.visibilityState === 'hidden' && !simulated && setWasHidden(true)
     document.addEventListener('visibilitychange', hidden)
@@ -107,12 +126,11 @@ export default function LiveRide({ route: firstRoute, target, drains: firstDrain
   function markHere() {
     if (simulated) return setNote('Simulated ride: nothing was saved.')
     if (!fix || gps !== 'ok') return setNote('Not saved. There is no GPS position right now.')
+    if (drains.some((drain) => drain.trust === 'own' && distance(drain, fix) < SAME_SPOT_M)) return setNote('You already marked this spot.')
     const spot = addSpot(fix)
     if (!spot) return setNote('Not saved. This phone did not keep it.')
-    const all = [...drains, spot]
-    guide.setDrains(all)
     guide.markWarned(spot.id)
-    setDrains(all)
+    onSpot()
     setNote('Saved on this phone.')
     voice.say({ text: 'Hazard saved.', urgent: false })
   }
@@ -150,11 +168,14 @@ export default function LiveRide({ route: firstRoute, target, drains: firstDrain
           )}
         </div>
       )}
-      <RideMap route={route} drains={drains} rider={fix} heading={state?.heading} target={target} start={fix ?? target ?? firstRoute?.points[0] ?? { lat: 12.97, lon: 77.59 }} />
+      <RideMap route={route} drains={drains} rider={fix} heading={state?.heading} target={target} start={target ?? BENGALURU} />
       <div className="ride-panel">
         {noVoice && <p role="alert"><strong>This device has no voice.</strong> You will only see the warnings.</p>}
         {wasHidden && <p role="alert">Warnings were off while this screen was hidden. <button className="small" onClick={() => setWasHidden(false)}>OK</button></p>}
-        {!blind && !warning && (
+        {list === 'loading' && <p role="status">Loading the drain list. No shared warnings yet.</p>}
+        {list === 'failed' && <p role="alert"><strong>The drain list did not load.</strong> You only get warnings for spots you marked.</p>}
+        {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
+        {!blind && !warning && (next || ['ok', 'old'].includes(list)) && (
           <p>{next
             ? `Next ${next.trust === 'reported' ? 'reported drain, not confirmed' : 'known drain'}: ${metresText(next.metres)}`
             : 'No known drain ahead. This does not mean it is safe.'}</p>

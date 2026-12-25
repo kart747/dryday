@@ -14,21 +14,30 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
   const dot = useRef(null)
   const centred = useRef(onCentre)
   const chosen = useRef(onDrain)
+  const byCode = useRef(false)
   pick.current = onPick
   centred.current = onCentre
   chosen.current = onDrain
+
+  /** Moves the map from code. Only a move by a person may place a report. */
+  function move(change) {
+    byCode.current = true
+    change(map.current)
+    byCode.current = false
+  }
 
   useEffect(() => {
     // No zoom animation, because one can outlive the map and fail.
     const view = L.map(box.current, { zoomControl: false, zoomAnimation: false }).setView(pair(start), zoom)
     L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19 }).addTo(view)
     view.on('click', ({ latlng }) => pick.current?.({ lat: latlng.lat, lon: latlng.lng }))
-    // Only a person's own drag places a report. Setting the view from code must not.
-    view.on('dragend', () => {
+    // After every drag, flick, pinch, wheel or key. "dragend" would miss the flick and the zoom.
+    view.on('moveend', () => {
+      if (byCode.current) return
       const { lat, lng } = view.getCenter()
       centred.current?.({ lat, lon: lng })
     })
-    const resized = new ResizeObserver(() => view.invalidateSize())
+    const resized = new ResizeObserver(() => move(() => view.invalidateSize({ animate: false })))
     resized.observe(box.current)
     map.current = view
     return () => {
@@ -42,8 +51,8 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
 
   // A new start moves the map, for example when GPS answers.
   useEffect(() => {
-    if (map.current && !dot.current) map.current.setView(pair(start), zoom)
-  }, [start.lat, start.lon, zoom])
+    if (!dot.current) move((view) => view.setView(pair(start), zoom, { animate: false }))
+  }, [start, zoom])
 
   useEffect(() => {
     if (!route) return
@@ -52,7 +61,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
       L.polyline(line, { color: '#fff', weight: 11, interactive: false }).addTo(map.current),
       L.polyline(line, { color: '#1f5fd0', weight: 6, interactive: false }).addTo(map.current),
     ]
-    if (!dot.current) map.current.fitBounds(layers[1].getBounds(), { padding: [30, 30], animate: false })
+    if (!dot.current) move((view) => view.fitBounds(layers[1].getBounds(), { padding: [30, 30], animate: false }))
     return () => layers.forEach((layer) => layer.remove())
   }, [route])
 
@@ -81,7 +90,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
       interactive: false,
       icon: L.divIcon({ className: 'target-pin', iconSize: [22, 22] }),
     }).addTo(map.current)
-    if (!route) map.current.setView(pair(target))
+    if (!route) move((view) => view.setView(pair(target), view.getZoom(), { animate: false }))
     return () => flag.remove()
   }, [target, route])
 
