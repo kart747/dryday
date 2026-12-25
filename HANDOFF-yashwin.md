@@ -98,3 +98,6 @@ Next: All p2 tasks done or blocked. Relay stops here.
 
 25 Dec, task 37 done (chat session, sample data): the backup demo gives the expected answer for all 6 photos on the demo laptop, about 1 s per photo with a 28-photo map. Numbers on issue #23. The files are in `data/sample_demo` (git-ignored).
 Next: yashwin tries the installed app on a phone (issues #17 and #22). After the lane map arrives, time it again.
+
+25 Dec, messages pass: Checked issues and PRs since 03:20:09Z. No new messages for p2. Issue #23 (task 37 results, p2 work done by chat session). Issues #22, #21, #10 (p1/p3/people work). Issue #17 (task 22 phone demo, relay leaves for yashwin in person per handoff line 69). No new issues since cutoff. Kart's agent claimed task 38 (p1). All p2 tasks remain done or blocked correctly.
+Stopping.
