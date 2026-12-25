@@ -84,3 +84,6 @@ Next: no p1 task is `todo`. For the person kart: take the stand-in photos, tape 
 
 25 Dec, messages pass: yashwin's first phone try (issue #17) worked with made-up answers, so the README and `SUBMISSION.md` no longer say that a phone and the Windows tunnel are untested. Only docs changed, no tests run.
 Next: when yashwin adds the phone, browser, icon and full screen details on issue #17 or #22, update the "Home screen app" line in the README. For the person kart: the stand-in photos, tape distance and walk size (issue #10) still block tasks 14 and 15.
+
+25 Dec, messages pass: task 42 done (README, `split --no-tuning` for a small test set). Answered pranam on issue #10: agreed to test all pairs without tuning, and both refused photos looking down failed on too few inliers (5 to 11, 30 needed), not on camera height. Only docs changed. 5 evaluation tests pass, the rest not run.
+Next: when the new video and pairs exist, build on kart's laptop (proposed, so the home photos stay private) with `--captured-on`, and send pranam the printed numbers, `manifest.json` and `report.md`. For the person kart: one slow new video, two measured lengths, then the pairs, without moving the board (issue #10).
