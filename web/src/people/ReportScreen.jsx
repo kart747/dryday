@@ -171,7 +171,7 @@ export default function ReportScreen({ spotId }) {
   }
 
   const unsent = useRef(null)
-  unsent.current = !sent && !spot && photo ? { photo, place, side, kind } : null
+  unsent.current = !sent && !spot && (photo || kind === 'wire') ? { photo, place, side, kind } : null
   useEffect(() => () => {
     draft = unsent.current
   }, [])
