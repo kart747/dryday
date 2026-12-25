@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- An open drain in the road, under flood water. Everything stays inside the middle 80%,
+       because Android cuts the maskable icon to a circle. -->
+  <rect width="512" height="512" fill="#ffc81f"/>
+  <path d="M190 250H322L372 372H140Z" fill="#14171a"/>
+  <g fill="none" stroke="#14171a" stroke-width="26" stroke-linecap="round">
+    <path d="M136 146q30-34 60 0t60 0t60 0t60 0"/>
+    <path d="M136 200q30-34 60 0t60 0t60 0t60 0"/>
+  </g>
+</svg>
