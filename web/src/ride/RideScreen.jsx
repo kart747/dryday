@@ -10,6 +10,7 @@ import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
 import { useDrains } from './nearby.js'
 import sample from './sample.json'
+import { nameOf } from './kinds.js'
 import { findPlaces, getRoute } from './services.js'
 import { getHome, getSpots, removeSpot, setHome } from './store.js'
 import { createVoice } from './voice.js'
@@ -21,11 +22,12 @@ const TOO_FAR_M = 100_000 // also keeps the phone from working through a huge ro
 
 function Summary({ route, drains }) {
   const known = drainsOnRoute(route, drains)
-  const sure = known.filter(({ trust }) => trust !== 'reported').length
+  const surely = known.filter(({ trust }) => trust !== 'reported')
+  const sure = surely.length
   const unsure = known.length - sure
   return (
     <div className="ride-summary">
-      <p className="lead">{sure ? `${sure} known drain${sure > 1 ? 's' : ''} on this way` : 'No known drains on this way'}</p>
+      <p className="lead">{sure ? `${sure} known ${nameOf(surely)} on this way` : 'No known drains or potholes on this way'}</p>
       {unsure > 0 && <p>And {unsure} reported, not confirmed.</p>}
       <p>{(route.metres / 1000).toFixed(1)} km. Drains nobody has reported are not shown, so this does not mean it is safe.</p>
     </div>
@@ -158,7 +160,7 @@ export default function RideScreen() {
       <Header />
       {ended && <p role="status" className="notice"><strong>Ride ended.</strong> Drain warnings are off.</p>}
       <h2 ref={startHere} tabIndex={-1}>Ride with drain warnings</h2>
-      <p>Set it before you leave. It speaks before each known drain, so you don't need to look at the phone.</p>
+      <p>Set it before you leave. It speaks before each known drain and deep pothole, so you don't need to look at the phone.</p>
       {noServer() && tryIt}
       {noServer() && <section><h2>With your own position</h2></section>}
       <form onSubmit={search} role="search">

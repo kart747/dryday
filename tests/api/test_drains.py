@@ -1,6 +1,7 @@
 import io
 import math
 import sqlite3
+from contextlib import closing
 
 import pytest
 from fastapi import FastAPI
@@ -306,3 +307,19 @@ def test_the_same_drain_can_not_be_far_away(client):
     assert report(client, 2, same_as=drain, lat=HERE["lat"] + 0.0002).json()["people"] == 2  # 22 m
     assert report(client, 3, same_as=drain, lat=40).status_code == 422
     assert client.get(f"/v1/drains/{drain}").json()["people"] == 2
+
+
+def test_a_pothole_is_listed_as_one(client):
+    assert report(client, 1, kind="pothole").json()["kind"] == "pothole"
+    assert report(client, 1).json()["kind"] == "drain"  # same place and phone, but another thing
+    assert sorted(d["kind"] for d in client.get("/v1/drains").json()) == ["drain", "pothole"]
+    assert report(client, 1, kind="lake").status_code == 422
+
+
+def test_reports_from_before_there_were_kinds_are_drains(client, folder):
+    (folder).mkdir()
+    with closing(sqlite3.connect(folder / "drains.db")) as db, db:
+        db.execute("CREATE TABLE drains (id TEXT PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, side TEXT, heading REAL, review TEXT)")
+        db.execute("INSERT INTO drains VALUES ('d-old', 12.9, 77.5, NULL, NULL, 'confirmed')")
+    [old] = client.get("/v1/drains").json()
+    assert (old["id"], old["kind"], old["trust"]) == ("d-old", "drain", "confirmed")

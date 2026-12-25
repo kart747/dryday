@@ -6,6 +6,7 @@ import RideMap from '../ride/RideMap.jsx'
 import { cellsAround, cellsIn } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
 import { whereAmI } from '../ride/gps.js'
+import { kindOf } from '../ride/kinds.js'
 import { loadDrains, merge } from '../ride/nearby.js'
 import { getPerson } from '../ride/store.js'
 import { whatsAppLink } from './share.js'
@@ -15,7 +16,8 @@ const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const LISTED = 10
 const MOST_CELLS = 60
 const phones = (count) => `${count} phone${count === 1 ? '' : 's'}`
-const trustText = ({ trust }) => (trust === 'confirmed' ? 'Confirmed open drain' : 'Reported, not confirmed')
+const capital = (text) => text[0].toUpperCase() + text.slice(1)
+const trustText = (drain) => (drain.trust === 'confirmed' ? `Confirmed ${kindOf(drain).name}` : `${capital(kindOf(drain).name)}, reported, not confirmed`)
 const metresText = (metres) => (metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 
 function DrainCard({ drain, onChange }) {
@@ -36,17 +38,17 @@ function DrainCard({ drain, onChange }) {
     <section>
       <h2 ref={(element) => element?.focus({ preventScroll: true })} tabIndex={-1}>{trustText(drain)}</h2>
       <p>
-        {drain.people > 0 && `${phones(drain.people)} reported it open${drain.last_seen ? `, last on ${new Date(drain.last_seen).toLocaleDateString()}` : ''}.`}
-        {drain.covered > 0 && ` ${phones(drain.covered)} said it is covered now, not checked yet. Treat it as open.`}
+        {drain.people > 0 && `${phones(drain.people)} reported it${drain.last_seen ? `, last on ${new Date(drain.last_seen).toLocaleDateString()}` : ''}.`}
+        {drain.covered > 0 && ` ${phones(drain.covered)} said it is ${kindOf(drain).gone.toLowerCase()}, not checked yet. Expect it to be there.`}
       </p>
-      {state === 'open' && <p role="status">Thank you. Noted as still open.</p>}
+      {state === 'open' && <p role="status">Thank you. Noted as still there.</p>}
       {state === 'covered' && <p role="status">Thank you. The warning stays until a reviewer has checked it.</p>}
       {state === 'failed' && <p role="alert">Not sent. Check your connection and try again. If it keeps failing, a reviewer may have removed this drain.</p>}
       {state === 'full' && <p role="alert">Not sent. Too many answers came from your network in the last hour. Try again later, at most an hour from now, or use another network.</p>}
       <p>Seen it today, on dry ground?</p>
       <div className="row">
-        <button onClick={() => say(true)}>Still open</button>
-        <button onClick={() => say(false)}>Covered now</button>
+        <button onClick={() => say(true)}>Still there</button>
+        <button onClick={() => say(false)}>{kindOf(drain).gone}</button>
       </div>
       <a className="button" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
     </section>
@@ -105,11 +107,11 @@ export default function DrainMap({ drainId }) {
       <h2 ref={drain ? undefined : startHere} tabIndex={-1}>Drain map</h2>
       {failed && <p role="alert"><strong>The drains did not load.</strong> There may be drains here that you can&rsquo;t see.</p>}
       {!failed && !list.length && <p>Nobody has reported a drain yet.</p>}
-      {drainId && !drain && !failed && <p role="alert">That drain is no longer on the map. It may have been covered.</p>}
+      {drainId && !drain && !failed && <p role="alert">That drain is no longer on the map. It may have been covered or filled.</p>}
       <RideMap drains={list} start={drain ?? from} zoom={list.length || here ? 16 : 12} selected={chosen} onDrain={setChosen} onView={look} />
       {note && <p role="status"><strong>{note}</strong></p>}
       <div className="legend">
-        <p><span className="drain-pin confirmed" aria-hidden="true">!</span>Confirmed open drain</p>
+        <p><span className="drain-pin confirmed" aria-hidden="true">!</span>Confirmed</p>
         <p><span className="drain-pin reported" aria-hidden="true">?</span>Reported, not confirmed</p>
         <p>A street without marks is not known to be safe.</p>
       </div>
@@ -117,7 +119,7 @@ export default function DrainMap({ drainId }) {
         area.current = { ...area.current, drains: list.map((one) => (one.id === next.id ? next : one)) }
         setDrains(area.current.drains)
       }} />}
-      <a className="button primary" href="#report">Report an open drain</a>
+      <a className="button primary" href="#report">Report a drain or pothole</a>
       {nearest.length > 0 && (
         <section className="drain-list">
           <h2>{here ? 'Nearest to you' : 'Drains'}</h2>

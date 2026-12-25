@@ -160,7 +160,7 @@ test('too many answers from one network are not called sent on the map', async (
   server.list = () => json([drain])
   server.post = () => json({}, 429)
   render(<DrainMap drainId="d-1" />)
-  await click('Still open')
+  await click('Still there')
   expect(await screen.findByText(/Not sent. Too many answers/)).toBeTruthy()
   expect(screen.queryByText(/Noted as still open/)).toBeNull()
 })
@@ -188,7 +188,7 @@ test('"Covered now" says the warning stays until it is checked', async () => {
   render(<DrainMap drainId="d-1" />)
   await click('Covered now')
   expect(await screen.findByText(/warning stays until a reviewer/)).toBeTruthy()
-  expect(screen.getByText(/Treat it as open/)).toBeTruthy()
+  expect(screen.getByText(/Expect it to be there/)).toBeTruthy()
   expect(JSON.parse(posts()[0].body).open).toBe(false)
 })
 
@@ -220,4 +220,23 @@ test('the reviewer needs the key, then decides', async () => {
   await click('Confirm: warn riders')
   expect(await screen.findByText('Nothing to review.')).toBeTruthy()
   expect(JSON.parse(posts().at(-1).body)).toEqual({ decision: 'confirmed' })
+})
+
+test('a deep pothole is sent as one, and a drain close by is not offered as the same one', async () => {
+  server.list = () => json([drain])
+  render(<ReportScreen />)
+  expect(await screen.findByText(/An open drain was already reported/)).toBeTruthy()
+  await click('Deep pothole')
+  expect(screen.queryByText(/already reported/)).toBeNull()
+  await addPhoto()
+  await click('Send the report')
+  await screen.findByText('Reported. Thank you.')
+  expect(posts()[0].body.get('kind')).toBe('pothole')
+})
+
+test('the map says what it is, and a pothole can be filled', async () => {
+  server.list = () => json([{ ...drain, kind: 'pothole', trust: 'confirmed' }])
+  render(<DrainMap drainId="d-1" />)
+  expect((await screen.findAllByText('Confirmed deep pothole')).length).toBeGreaterThan(0)
+  expect(screen.getByRole('button', { name: 'Filled now' })).toBeTruthy()
 })

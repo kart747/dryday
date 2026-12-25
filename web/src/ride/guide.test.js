@@ -260,3 +260,12 @@ test('skipping past the last drain stops at the end of the ride', () => {
   expect(Number.isFinite(fixes.at(-1).lat)).toBe(true)
   expect(distance(fixes.at(-1), sample.route.points.at(-1))).toBeLessThan(10)
 })
+
+test('the voice says what it is, and "hazards" when the kinds differ', () => {
+  const at = (kind) => ({ kind, trust: 'confirmed', onSide: null })
+  expect(warningText([at('pothole')], 80)).toBe('Deep pothole in 80 metres. Slow down.')
+  expect(warningText([at('pothole'), at('pothole')], 80)).toMatch(/^2 deep potholes in/)
+  expect(warningText([at('drain'), at('pothole')], 80)).toMatch(/^2 hazards in/)
+  expect(warningText([at('pothole')], 80, true)).toMatch(/^Another deep pothole/)
+  expect(warningText([at(undefined)], 80)).toMatch(/^Open drain in/)
+})

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getReviewPhoto, getReviews, sendDecision } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
+import { kindOf } from '../ride/kinds.js'
 import RideMap from '../ride/RideMap.jsx'
 import '../ride/ride.css'
 
@@ -66,12 +67,12 @@ export default function ReviewScreen() {
       {items?.length === 0 && <p>Nothing to review.</p>}
       {items?.map((item) => (
         <section key={item.id}>
-          <h2>{item.reviewed ? 'Said to be covered now' : 'New report'}</h2>
+          <h2>{item.reviewed ? `Said to be ${kindOf(item).gone.toLowerCase()}` : `New report: ${kindOf(item).name}`}</h2>
           {item.photos.length ? item.photos.map((name) => <ReportPhoto key={name} reviewKey={key} name={name} />) : <p><strong>No photo.</strong> It was marked during a ride.</p>}
           <RideMap drains={[item]} start={item} zoom={18} />
-          <p>{item.people} say open, {item.covered} say covered. {item.side ? `Side: ${item.side}, heading ${Math.round(item.heading)}°.` : 'Side not known.'}</p>
+          <p>{item.people} say it is there, {item.covered} say {kindOf(item).gone.toLowerCase()}. {item.side ? `Side: ${item.side}, heading ${Math.round(item.heading)}°.` : 'Side not known.'}</p>
           <button className="primary" onClick={() => decide(item.id, 'confirmed')}>{item.reviewed ? 'Still open: keep the warning' : 'Confirm: warn riders'}</button>
-          <button onClick={() => decide(item.id, 'removed')}>{item.reviewed ? 'Covered: remove the warning' : 'Not an open drain: remove'}</button>
+          <button onClick={() => decide(item.id, 'removed')}>{item.reviewed ? `${kindOf(item).gone}: remove the warning` : `Not ${kindOf(item).name === 'open drain' ? 'an open drain' : 'a deep pothole'}: remove`}</button>
         </section>
       ))}
     </main>
