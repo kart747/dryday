@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import RideMap from './RideMap.jsx'
 import { followGps } from './gps.js'
 import { createGuide, drainsOnRoute } from './guide.js'
+import { oldListText } from './nearby.js'
 import { getRoute } from './services.js'
 import { simulate } from './simulate.js'
 import { addSpot } from './store.js'
@@ -58,7 +59,7 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. */
-export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', listAt, voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
@@ -190,7 +191,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         {list === 'loading' && <p role="status">Loading the drain list. No shared warnings yet.</p>}
         {list === 'failed' && <p role="alert"><strong>The drain list did not load.</strong> You only get warnings for spots you marked.</p>}
         {list === 'none' && <p role="alert"><strong>This copy has no shared drain list.</strong> You only get warnings for spots you marked.</p>}
-        {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
+        {list === 'old' && <p>{oldListText(listAt)}</p>}
         {!blind && !warning && (next || ['ok', 'old'].includes(list)) && (
           <p>{next
             ? `Next ${next.trust === 'own' ? 'hazard you marked' : next.trust === 'reported' ? `reported ${nameOf([next])}, not confirmed` : `known ${nameOf([next])}`}: ${metresText(next.metres)}`

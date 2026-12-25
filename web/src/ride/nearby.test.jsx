@@ -81,6 +81,39 @@ describe('a city with too many drains for one list', () => {
     expect([again.result.current.list, ids(again)]).toEqual(['old', ['near']])
   })
 
+  test('the list from the last visit warns while the new one is still loading, and says its age', async () => {
+    const before = Date.now()
+    const hook = ride(HERE)
+    await settle()
+    hook.unmount()
+    let answer
+    fetch.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    const again = ride(HERE)
+    await settle()
+    expect([again.result.current.list, ids(again)]).toEqual(['old', ['near']])
+    expect(again.result.current.listAt).toBeGreaterThanOrEqual(before)
+    answer(new Response(JSON.stringify([])))
+    await settle()
+    expect([again.result.current.list, ids(again)]).toEqual(['ok', []])
+  })
+
+  test('squares from the last visit do not look just loaded', async () => {
+    const hook = ride(north(5000))
+    await settle()
+    hook.unmount()
+    const again = ride(HERE)
+    expect(again.result.current.list).toBe('loading') // the kept list is about another place
+    await settle()
+    online = false
+    await move(again, north(5000))
+    expect(again.result.current.list).toBe('failed')
+  })
+
+  test('a list that an older version of the app kept has no age', () => {
+    expect(nearby.oldListText(undefined)).toBe('Using the drain list that loaded last. Newer reports can be missing.')
+    expect(nearby.oldListText(new Date(2026, 11, 25, 18, 40).getTime())).toMatch(/^Using the drain list from .*25.*40/)
+  })
+
   test('a drain that a reviewer removed is gone after the next load', async () => {
     const before = await nearby.loadDrains(cellsAround([HERE]))
     everything = []

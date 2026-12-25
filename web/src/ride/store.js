@@ -38,11 +38,11 @@ export function addSpot({ lat, lon, accuracy }) {
   return setSpots([...getSpots(), spot]) ? spot : null
 }
 
-/** The last drains that loaded, for rides without a connection. { drains, cells }, see nearby.js, or null. */
-export const keepDrains = ({ drains, cells }) => save(DRAINS, { drains, cells: cells && [...cells] })
+/** The last drains that loaded, for rides without a connection. { drains, cells, at }, see nearby.js, or null. */
+export const keepDrains = ({ drains, cells, at }) => save(DRAINS, { drains, cells: cells && [...cells], at })
 export function lastDrains() {
   const kept = load(DRAINS, null)
-  return Array.isArray(kept?.drains) ? { drains: kept.drains, cells: kept.cells ? new Set(kept.cells) : null } : null
+  return Array.isArray(kept?.drains) ? { drains: kept.drains, cells: kept.cells ? new Set(kept.cells) : null, at: kept.at } : null
 }
 
 export const removeSpot = (id) => setSpots(getSpots().filter((spot) => spot.id !== id))

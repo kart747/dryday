@@ -98,7 +98,7 @@ test('a server restart in the middle of a ride loses no warning', async () => {
   gps.shared = null
   await act(() => vi.advanceTimersByTimeAsync(5 * 60_000 + 100)) // the next refresh fails
   now = Date.now()
-  expect(screen.getByText(/last drain list that loaded/)).toBeTruthy()
+  expect(screen.getByText(/Using the drain list from/)).toBeTruthy()
   fix(420)
   expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
   gps.shared = [...shared, { ...shared[0], id: 'd2', lat: metresNorth(900) }]
@@ -127,7 +127,7 @@ test('without a connection, the last list that loaded is used', async () => {
   cleanup()
   gps.shared = null
   render(<RideScreen />)
-  await screen.findByText(/last drain list that loaded/)
+  await screen.findByText(/Using the drain list from/)
   await click('Ride without a route')
   fix(420)
   expect(said.at(-2) + said.at(-1)).toMatch(/Open drain in 80 metres/)

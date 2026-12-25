@@ -9,7 +9,7 @@ import VoiceChoice from './VoiceChoice.jsx'
 import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
-import { useDrains } from './nearby.js'
+import { oldListText, useDrains } from './nearby.js'
 import sample from './sample.json'
 import { nameOf } from './kinds.js'
 import { findPlaces, getRoute } from './services.js'
@@ -51,7 +51,7 @@ export default function RideScreen() {
   const at = rider ?? here ?? home ?? BENGALURU
   const way = detour ?? route
   const cells = useMemo(() => cellsAround([at, ...placesAlong(way?.points ?? [])]), [at, way])
-  const { list, shared, complete } = useDrains(cells, at, noServer())
+  const { list, listAt, shared, complete } = useDrains(cells, at, noServer())
   const [ride, setRide] = useState(null)
   const [noVoice, setNoVoice] = useState(false)
   const [language, pickLanguage] = useState(() => (LANGUAGES[getLanguage()] ? getLanguage() : 'en'))
@@ -155,7 +155,7 @@ export default function RideScreen() {
     back('setup')
   }
 
-  if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} missingVoice={english && LANGUAGES[language].name} onMove={follow} onDetour={setDetour} onSpot={() => keepSpots(getSpots())} onEnd={end} />
+  if (ride) return <LiveRide drains={drains} list={list} listAt={listAt} {...ride} noVoice={noVoice} missingVoice={english && LANGUAGES[language].name} onMove={follow} onDetour={setDetour} onSpot={() => keepSpots(getSpots())} onEnd={end} />
 
   const tryIt = (
     <section>
@@ -185,7 +185,7 @@ export default function RideScreen() {
       {problem && <p role="alert"><strong>{problem}</strong></p>}
       {list === 'none' && <p role="alert"><strong>This copy has no shared drain list.</strong> Only spots you marked will be spoken.</p>}
       {list === 'failed' && <p role="alert"><strong>The shared drain list did not load.</strong> Only spots you marked will be spoken. It is tried again by itself.</p>}
-      {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
+      {list === 'old' && <p>{oldListText(listAt)}</p>}
       {route && complete && <Summary route={route} drains={drains} />}
       {route && !complete && list !== 'none' && (
         <p role="status">{list === 'ok' || list === 'loading' ? 'Loading the drains on this way.' : 'The drains on this way did not load. It is tried again by itself.'}</p>

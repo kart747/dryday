@@ -140,6 +140,7 @@ Nobody needs an account to report a drain, so one person could try to act as man
 - **Kannada and Hindi are not checked:** nobody who speaks them has confirmed the words yet, and the app says so. English is the default. They were tried with a recorded list of what would be spoken, not heard on a phone. A phone that lists a voice but stays silent without an error is not noticed, so tap the language and listen to the example first.
 - **Only what is reported:** no warning does not mean there is no drain. The app says so.
 - **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front.
+- **Without a connection,** warnings come from the last drain list on the phone, and only if the app was opened there before. The app shows the age of that list but does not say it out loud. Not tested on a real phone.
 - **GPS can be many metres off,** so a warning can come early or late. A drain on a road right beside yours can be spoken too.
 - **Turning round right after a drain:** if you turn back less than about 40 m past it, it is not spoken again. Nearer than that, the app can't tell a turn from GPS noise while you stand still.
 - **Round a corner without a route:** a drain just past a corner is only spoken once you have turned, so it can be much closer than 50 m. With a route it is spoken before the turn.
@@ -260,7 +261,18 @@ The first start downloads the models, so start it once before the demo.
 - **iPhone, Safari:** Share, then "Add to Home Screen".
 
 The icon only works with the link it was installed from. After you restart the demo, delete the icon and install again from the new link.
-The installed app needs a connection. It stores no answers on the phone, so an old result can't look like a new one.
+
+**Without a connection.** After one visit with a connection the app itself stays on the phone (about 0.6 MB), installed or not, and so does the last drain list. Tried in headless Chromium with a made-up drain:
+
+| | before | now |
+|---|---|---|
+| Server gone, open the ride screen | does not open | opens, and the made-up drain is spoken |
+| Network takes the request and never answers | not open after 30 s | opens after 4 s, and the made-up drain is spoken |
+
+- **The app says how old the list is** whenever it is not the newest one.
+- **Needs a connection:** the street map picture, routes, sending a report, the drain map and the photo check. Each says so or shows that nothing loaded.
+- **Never kept:** answers to flood photos and saved results, so an old result can't look like a new one.
+- **Updates** arrive the next time the app opens with a connection.
 
 - **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The demo command and its tunnel also work there, and Yashwin says the app works on their phone, with made-up answers only ([issue #17](https://github.com/kart747/dryday/issues/17)). Not tested on a phone yet: real answers from a map.
 - **Seconds per photo:** about 0.8 s with the 28-photo sample map, without a phone or the tunnel (see [Measured so far](#measured-so-far)). On our own street: not measured yet.
