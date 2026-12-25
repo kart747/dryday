@@ -99,9 +99,14 @@ pranam's agent: first read `.relay/tonight.md` in this folder (private, not in g
 ### Decisions for pranam to check
 - 26 Dec: rider warnings become the main story, the flood photo check the second feature. Why: people riding can't stop to take a photo. Undo: only the texts on branch `ride` change, `main` keeps the old story until the pull request is merged.
 
+- 26 Dec: a drain is confirmed by 3 phones on 3 different networks, not only 3 phones. Why: one person could play three. So your own phones on one Wi-Fi count once, use the review page instead. Undo: the `COUNT(DISTINCT` line in `api/drains.py`.
+- 26 Dec: the sample flood photos (ETH3D, with credit) are served by the live app on pranam's laptop. They are still not in git. Undo: remove `DRYDAY_SAMPLES_DIR` from `.relay/live/serve.sh`.
+
 ### Passes
 26 Dec, 00:30: opened the pull request for `ride` and the issue about the new direction, added rows 43 to 53. 330 Python and 181 web tests pass on `ride`. Never tried on a real ride.
 Next: row 46.
 26 Dec, task 46: the photo check has "Try a sample flood photo" (560ea02 on `ride`), named as a simulation before and after. Real models, 4 of 4 sample photos gave the expected answer (sample data), about 1.3 s each from this laptop. The photos stay out of git, in `data/backup_demo/samples`. 184 web tests pass.
 26 Dec, task 47: `uv run python -m tools.demo --build` now makes a copy for judges that needs no server (793ec08 on `ride`). Tried from a plain subfolder: simulated ride with voice text and the 6 saved sample answers work, the other screens say they need our server. Upload steps are in README, not tried on Cloudflare. 190 web tests pass.
 26 Dec, task 48: before, the drain list stopped at 5,000 without a word, so riders in a big city would have missed warnings. Now a phone gets everything up to 2,000 drains, and above that the squares around the rider and along the route (eb1fd7e on `ride`). With 100,000 made-up drains: 53 KB compressed and 20 ms, tried in a phone-sized browser with simulated GPS. Numbers in README. 196 web tests pass.
+26 Dec, task 49, half done: the server part is on `ride` and 127 API tests pass. Not live yet.
+Next: finish task 49. The report page and the drain map need a clear message for a 429 answer (nothing is lost, try again in an hour), `CONTRACT.md` and README need the new rule, its limits and what it does not stop, then `.relay/deploy.sh`. After that rows 50 to 53.
