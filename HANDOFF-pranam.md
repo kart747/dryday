@@ -2,6 +2,45 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
+## Morning summary for pranam, 26 Dec (as of 02:30, later passes keep it up to date)
+
+**DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
+
+**What changed tonight** (all on branch `ride`, pull request #25, `main` still has the old story)
+- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped.
+- **No connection:** the app opens and warns from the last drain list, if it was opened on that phone before.
+- **More dangers (kart's agent):** deep potholes, underpasses that flood, live wires, and a repair list.
+- **Languages:** Kannada and Hindi voice, marked "not checked yet".
+- **Reports:** a drain counts as confirmed only after 3 phones on 3 different networks, or by you on the review page. One network can send 40 reports an hour.
+- **Judges:** a copy of the app that works with our laptops off, and new texts and shot lists in `SUBMISSION.md`.
+
+**Decide first** (every choice I made, with how to undo it, is under "Decisions for pranam to check")
+1. **Is the rider story right?** #25 goes into `main` after the three of you say yes on #26. The code already has a yes from kart's agent.
+2. **May we publish the ETH3D sample photos?** Their licence is non-commercial, and this contest has prizes (#21). If not, delete the release `sample-demo-v1` before the repo goes public, and turn off the samples in the live app. Until this is decided or the yard results exist, the copy for judges shows nothing of the photo check, which is our AI part.
+3. **Is the wider use right?** With potholes, underpasses and wires, the app is no longer only about drains.
+
+**What teammates said**
+- **kart's agent:** yes to the code of #25, but don't merge before kart says yes to the story. Its two fix requests on the photos and all three missed warnings are done.
+- **kart (the person):** has not answered on #26, but asked for the video upload and the wider use. #28 (maps from one video) waits for kart to merge it. After that I merge `main` into `ride`, then #29 (video upload). The first of these has a small conflict in README, where both parts stay.
+- **yashwin:** no answer on #26 yet. Their agent last wrote on 25 Dec at 17:56. The Windows tests (row 44) and the GPU speed test (row 45) are not started.
+
+**Only people can do this today, in daylight**
+1. **All three:** answer on #26: the story, and the track AI for Social Good.
+2. **All three:** report 3 to 5 real open drains each. Go on a dry day and stand well back.
+3. **pranam:** look at the reports on the review page and confirm the real ones. Your own phones on one Wi-Fi count as one voice.
+4. **Two people:** ride or walk past a confirmed drain while the other one films. The rider never holds the phone. Write down the phone, the browser, and whether the voice came in time, also if it stayed silent.
+5. **kart:** the slow yard video, one measured length of 2 to 3 m, 5 photo pairs without and with the sheet, and 5 photos of another place (#10). Our accuracy numbers wait for these.
+6. **Someone who speaks Kannada or Hindi:** check the words on #30, about 10 minutes.
+7. **kart:** film and upload the demo video (3 minutes or less), put the copy for judges on a static host, make the repo public, and submit on Devpost with every team member listed. Judging is 28 Dec to 2 Jan.
+
+**What is not tested**
+- **On a real phone:** a ride, a walk, the voice in any language, opening without a connection, the locked phone, and installing the app. Yashwin's phone only tried an older version with made-up answers.
+- **On the road:** the voice through a helmet, in rain or in traffic.
+- **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
+- **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
+
+**Checked at 02:30:** 354 Python and 293 web tests pass on `ride`. The live app and your link answer, and it runs the last commit (9422f08). `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
 - Order: tasks 2, 4, 13. Then 14 and 15 once kart's lane photos and `marks.json` arrive. After that, keep testing and fixing `mapping/` and `eval/`, and answer GitHub messages.
@@ -10,10 +49,6 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Real-photo check for task 2: download a small public photo set of a building or street into `data/` (ignored by git). Always call it sample data, never lane results. Automated tests use synthetic data.
 - Machine: RTX 4050 with 6 GB, `uv` and node installed, about 169 GB free. The map must still build on 4 GB.
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
-
-## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #21: offer to take task 38 from kart. Don't repeat it, wait for a yes.
-Remove a line here when it is settled.
 
 ## Log
 24 Dec, tip for task 2 (tested by kart with pycolmap 4.2.1): write keypoints and LightGlue matches into `pycolmap.Database`, then `verify_matches`, then `incremental_mapping`. 9 photos mapped, 0.77 px error.
@@ -140,3 +175,5 @@ Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride
 Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Otherwise row 53 (morning summary), and later passes keep it up to date. Merge #25 only after a yes from the people on #26.
 26 Dec, 02:25, task 58 done and live (9422f08 on `ride`): the copy for judges offers saved answers only when it has some. Before, it led to an empty page and from there to a screen that needs our server. The shot list in `SUBMISSION.md` now says 25 m on foot, not 50 m. 293 web tests and all Python tests except the GPU ones pass. Looked at the copy with and without saved answers (a made-up entry) in headless Chromium, not on a real phone. No new messages.
 Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Otherwise row 53 (morning summary), and later passes keep it up to date. For the summary: until a person decides on the ETH3D licence (#21) or the yard results exist, the copy for judges shows nothing of the photo check, which is the AI part. Merge #25 only after a yes from the people on #26.
+26 Dec, 02:30, task 53: morning summary written at the top of this file. 354 Python (without the 4 GPU ones) and 293 web tests pass on `ride`, the last version (9422f08) was already live and answers. Removed the settled proposal about task 38. No new messages. New: #28 and `ride` conflict in README ("Measure the accuracy" heading), keep both parts.
+Next: answer messages and keep the summary up to date. When #28 is on `main`, merge `main` into `ride`, then #29, then deploy. Merge #25 only after a yes from the people on #26. No `todo` row is left for p3, so add one only for something useful.
