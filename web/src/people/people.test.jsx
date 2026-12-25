@@ -263,6 +263,7 @@ test('a live wire report without a photo is not lost by an accidental Back', asy
 
 test('a kept report without a photo takes the place again, but keeps one set by hand', async () => {
   const sentFrom = async () => {
+    await waitFor(() => expect(screen.queryByText('Set the place on the map.')).toBeNull()) // GPS answers a bit later
     await click('Send the report')
     await screen.findByText('Reported. Thank you.')
     const { body } = posts().at(-1)
