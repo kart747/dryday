@@ -81,3 +81,6 @@ Next: task 40, before the test photos are marked. For the person kart: read pran
 
 25 Dec, task 40 done: in `truth` mode the marking page copies a drain's 4 corners from another photo of the same size and phone position, also from an unfinished one, and the person still has to check and finish the photo. The drain tick now also covers a stand-in. No file format changed. Checked in headless Chrome on synthetic photos: copy, drag, wrong position, wrong size, save, reload. That script is not in the repo, so pytest does not run the page's own code. 305 Python tests pass, GPU tests not run. Not tested: real photos with a real sheet.
 Next: no p1 task is `todo`. For the person kart: take the stand-in photos, tape distance and walk size (issue #10), then mark the pairs as the README says under "Measure the accuracy".
+
+25 Dec, messages pass: yashwin's first phone try (issue #17) worked with made-up answers, so the README and `SUBMISSION.md` no longer say that a phone and the Windows tunnel are untested. Only docs changed, no tests run.
+Next: when yashwin adds the phone, browser, icon and full screen details on issue #17 or #22, update the "Home screen app" line in the README. For the person kart: the stand-in photos, tape distance and walk size (issue #10) still block tasks 14 and 15.
