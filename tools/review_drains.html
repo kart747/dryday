@@ -311,7 +311,7 @@ function drainsForm() {
       field("Landmark next to it, such as “blue shutter”", it.landmark, (v) => { it.landmark = v; }),
       field("Confirmed by (your name)", it.confirmed_by, (v) => { it.confirmed_by = v.trim(); it.confirmed = false; }),
       field("Date you confirmed it", it.confirmed_at, (v) => { it.confirmed_at = v; it.confirmed = false; }, { type: "date" }),
-      tick("I know this place, and this outline is an open drain", () => it.confirmed, (v) => { it.confirmed = v; }))),
+      tick("I know this place, and this outline is an open drain, or our stand-in for one", () => it.confirmed, (v) => { it.confirmed = v; }))),
     el("button", { textContent: "Add a drain", onclick: add }),
   ];
 }
@@ -330,10 +330,10 @@ function truthForm() {
     if (e.done) e.marked_by = state.name.trim();
   };
   return [
-    field("What are these photos? Say real or sample, who took them and when", state.about, (v) => { state.about = v; }),
+    field("What are these photos? Say real, stand-in or sample, who took them and when", state.about, (v) => { state.about = v; }),
     field("Your name", state.name, (v) => { state.name = v; }),
     el("h2", { textContent: photo }),
-    choice("Kind of photo", p.set, [["", "Choose"], ["tarp", "Tarp over the drain"], ["painted_water", "Painted water"], ["dusk", "Dusk"], ["other_street", "Another street, not in the map"]],
+    choice("Kind of photo", p.set, [["", "Choose"], ["tarp", "Tarp or sheet over the drain"], ["painted_water", "Painted water"], ["dusk", "Dusk"], ["other_street", "Another street, not in the map"]],
       edit((e, v) => { e.set = v; if (v === "other_street") { e.place = {}; e.px = {}; } })),
     field("Phone position. Use the same name for photos from one spot", p.scene, edit((e, v) => { e.scene = v; })),
     ...(elsewhere ? [] : state.items.map((it, i) => box(it, i, head(it, i, false),
