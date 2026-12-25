@@ -103,3 +103,6 @@ Next: yashwin tries the installed app on a phone (issues #17 and #22). After the
 Stopping.
 
 25 Dec, two rules after task 37 was done twice (issues #23 and #24): (1) a row that the chat session has claimed says so in its commit or in this file. Relay: leave it alone, also when it is `doing` with owner yashwin. (2) Stop every server you start before the pass ends. One was left running on port 8000 and held 2.3 GB of GPU memory; the chat session stopped it.
+
+25 Dec, 03:21:35Z messages pass: Checked issues #21 (backup demo, for people), #17 (phone demo, for yashwin in person), and new comments on others. No new p2 work or action needed. All p2 tasks remain done or blocked correctly.
+Stopping.
