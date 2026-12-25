@@ -4,6 +4,7 @@
 2. uv run python -m eval.rehearsal locate <map name> own    (left-out photos of that place)
    uv run python -m eval.rehearsal locate <map name> other  (photos of other places)
 3. uv run python -m eval.rehearsal table
+4. uv run python -m eval.rehearsal demo     (after `build electro`: the backup demo, eval/backup_demo.md)
 
 Photos: ETH3D (https://www.eth3d.net, CC BY-NC-SA 4.0), whose camera positions were measured with
 a laser scanner. Unpack `<scene>_dslr_undistorted.7z` in `data/sample_eth3d_<scene>/`.
@@ -20,6 +21,7 @@ import threading
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +50,23 @@ MAPS = {
 }
 OTHERS_PER_SCENE = 12  # photos of each other place, but all of them for the lookalikes
 LOOKALIKES = {"courtyard": "facade", "facade": "courtyard", "facade_left": "courtyard"}
+
+# The backup demo, on the electro map. SYNTHETIC drains on open pavement next to the wall, chosen
+# by looking at the photos, because `make_drains` also puts drains across doorways.
+DEMO = DATA / "backup_demo"
+DEMO_WALL = np.array([[-4.9, 0, 3.22], [-9.34, 0, 5.68]])  # two spots at the foot of the wall
+DEMO_ALONG_M = {"synthetic-1": 2.2, "synthetic-2": 5.4}  # from the first spot to the drain's middle
+DEMO_FROM_WALL_M = 0.8
+DEMO_CREDITS = """SAMPLE DATA, a simulation. Not our street, not a real flood, no real drains.
+
+Photos: ETH3D, https://www.eth3d.net, places "electro" and "terrace". Schoeps et al., "A Multi-View
+Stereo Benchmark with High-Resolution Images and Multi-Camera Videos", CVPR 2017.
+Licence: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+Changed by us: photos made smaller (dry/), muddy water painted by a script (painted/, other_place/),
+and a 3D map computed from other photos of electro (maps/). The changed photos and the map have the
+same licence. No warranty, see the licence.
+The drains in the map are made up. Nobody confirmed a drain there.
+"""
 
 
 @dataclass(frozen=True)
@@ -219,6 +238,25 @@ def _photo_pair(scene: Scene, photos: list[str]) -> tuple[str, str] | None:
     return None
 
 
+def outline_drains(
+    scene: Scene, in_map: list[str], drains: dict[str, np.ndarray], rng: np.random.Generator, day: str
+) -> list[dict]:
+    """SYNTHETIC drains.json: each drain outlined with click noise in the two nearest map photos."""
+    entries = []
+    for drain, corners in drains.items():
+        near = sorted(in_map, key=lambda p: np.linalg.norm(scene.centre(p) - corners.mean(0)))
+        pair = _photo_pair(scene, [p for p in near if scene.project(p, corners) is not None])
+        size = np.array(scene.cameras[pair[0]][3])
+        outlines = []
+        for photo in pair:
+            px = scene.project(photo, corners) + rng.normal(0, CLICK_NOISE_PX, (4, 2))
+            outlines.append({"photo": photo, "px": np.clip(px, 0, size).tolist()})
+        entries.append(
+            {"id": drain, "outlines": outlines, "confirmed_by": "SYNTHETIC", "confirmed_at": day}
+        )
+    return entries
+
+
 def build(name: str) -> None:
     scene = load_scene(MAPS[name][0])
     photos, test = split_photos(name, scene)
@@ -233,18 +271,8 @@ def build(name: str) -> None:
     reconstruct.build_map(folder / "photos", out, captured_on="2017-01-01")
 
     in_map = anchor.photos_in_map(anchor.load_map(out))
-    drains, entries = make_drains(scene, in_map, test), []
-    for drain, corners in drains.items():
-        near = sorted(in_map, key=lambda p: np.linalg.norm(scene.centre(p) - corners.mean(0)))
-        pair = _photo_pair(scene, [p for p in near if scene.project(p, corners) is not None])
-        size = np.array(scene.cameras[pair[0]][3])
-        outlines = []
-        for photo in pair:
-            px = scene.project(photo, corners) + rng.normal(0, CLICK_NOISE_PX, (4, 2))
-            outlines.append({"photo": photo, "px": np.clip(px, 0, size).tolist()})
-        entries.append(
-            {"id": drain, "outlines": outlines, "confirmed_by": "SYNTHETIC", "confirmed_at": "2017-01-01"}
-        )
+    drains = make_drains(scene, in_map, test)
+    entries = outline_drains(scene, in_map, drains, rng, "2017-01-01")
     (folder / "drains.json").write_text(json.dumps(entries))
     anchor.write_hazards(folder / "drains.json", out)
     truth = {drain: corners.tolist() for drain, corners in drains.items()}
@@ -390,6 +418,60 @@ def locate(name: str, part: str) -> None:
     (folder / f"rows_{part}.json").write_text(json.dumps([job.result() for job in jobs], indent=1))
 
 
+def demo_drains() -> dict[str, np.ndarray]:
+    """The demo's SYNTHETIC drains in laser metres, with the long side along the wall."""
+    start, end = DEMO_WALL
+    along = (end - start) / np.linalg.norm(end - start)
+    away = np.cross(along, [0.0, 1.0, 0.0])  # from the wall towards the cameras
+    width, length = DRAIN_M
+    across, side = away * width / 2, along * length / 2
+    drains = {}
+    for drain, distance in DEMO_ALONG_M.items():
+        middle = start + along * distance + away * DEMO_FROM_WALL_M
+        corners = [-side - across, side - across, side + across, -side + across]
+        drains[drain] = middle + np.array(corners)
+    return drains
+
+
+def demo() -> None:
+    """Write the backup demo folder: the electro map with the demo drains, photos and credits."""
+    from tools.paint_water import paint_file
+
+    scene, drains = load_scene("electro"), demo_drains()
+    shutil.rmtree(DEMO, ignore_errors=True)
+    out = DEMO / "maps" / "sample-electro" / "v1"
+    shutil.copytree(WORK / "electro" / "maps" / "sample-electro" / "v1", out)
+    # The photos have no date, and the app shows this text to people, so don't make one up.
+    manifest = json.loads((out / "manifest.json").read_text())
+    manifest["captured_on"] = "an unknown date (public sample photos)"
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+    in_map = anchor.photos_in_map(anchor.load_map(out))
+    day = date.today().isoformat()
+    entries = outline_drains(scene, in_map, drains, np.random.default_rng(0), day)
+    (DEMO / "drains.json").write_text(json.dumps(entries, indent=2))
+    anchor.write_hazards(DEMO / "drains.json", out, replace=True)
+    (DEMO / "CREDITS.txt").write_text(DEMO_CREDITS)
+
+    for folder in ("dry", "painted", "other_place"):
+        (DEMO / folder).mkdir()
+    for photo in split_photos("electro", scene)[1]:
+        dry = small_photo(scene, photo)
+        shutil.copy(dry, DEMO / "dry" / photo)
+        shown = [px for c in drains.values() if (px := scene.project(photo, c)) is not None]
+        _paint_or_say(paint_file, dry, DEMO / "painted" / photo, shown)
+    place = load_scene("terrace")
+    for photo in split_photos("terrace", place)[1]:
+        _paint_or_say(paint_file, small_photo(place, photo), DEMO / "other_place" / photo, [])
+
+
+def _paint_or_say(paint_file, source: Path, target: Path, outlines: list) -> None:
+    try:
+        paint_file(source, target, outlines)
+    except ValueError as error:
+        print(f"Not painted: {error}")
+
+
 def table() -> str:
     lines = [
         "| map | photos | located | wrong | median camera error | worst camera error "
@@ -422,12 +504,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("command", choices=["build", "locate", "table"])
+    parser.add_argument("command", choices=["build", "locate", "table", "demo"])
     parser.add_argument("name", choices=list(MAPS), nargs="?")
     parser.add_argument("part", choices=["own", "other"], nargs="?")
     args = parser.parse_args()
     if args.command == "table":
         print(table())
+    elif args.command == "demo":
+        demo()
     elif args.name is None or (args.command == "locate" and args.part is None):
         parser.error("build needs a map name, locate a map name and a part")
     elif args.command == "build":
