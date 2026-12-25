@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { MESSAGES, REFUSED_MESSAGE } from './api.js'
 import Root from './Root.jsx'
@@ -67,4 +67,18 @@ test('home links to the saved results and back', async () => {
   })
   expect(await screen.findByText(/not a live check/i)).toBeTruthy()
   expect(screen.getByRole('link', { name: /check a street/i }).getAttribute('href')).toBe('#')
+})
+
+test('shows the credit with its links next to a photo that needs one', async () => {
+  const credit = {
+    text: 'Photo: ETH3D, changed by us.',
+    links: [{ text: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' }],
+  }
+  fetch.mockResolvedValue(reply([{ ...saved[0], credit }, saved[1]]))
+  render(<Root />)
+  const section = (await screen.findByRole('heading', { name: 'Tarp over the drain' })).closest('section')
+  expect(within(section).getByText(/ETH3D, changed by us/)).toBeTruthy()
+  const link = within(section).getByRole('link', { name: 'CC BY-NC-SA 4.0' })
+  expect(link.getAttribute('href')).toBe('https://creativecommons.org/licenses/by-nc-sa/4.0/')
+  expect(document.querySelectorAll('.credit')).toHaveLength(1)
 })
