@@ -1,12 +1,15 @@
 """Pictures from a video, added to a report. Made-up pictures only."""
 
 import io
+import sqlite3
+from contextlib import closing
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from api import videos
+from api import drains, videos
 from api.main import create_app
 from mapping.capture import list_photos, read_info
 
@@ -132,3 +135,26 @@ def test_a_confirmed_drain_stays_in_the_review_until_its_video_is_used(client, f
     assert client.get("/v1/review", headers=KEY).json() == []
     assert folders(folder) == []
     assert client.post(path, headers=KEY).status_code == 404
+
+
+def test_a_drain_removed_while_the_pictures_are_cleaned_leaves_none(client, folder, drain, monkeypatch):
+    clean = drains.clean_photo
+
+    def slow(data):
+        client.post(f"/v1/review/{drain}", json={"decision": "removed"}, headers=KEY)
+        return clean(data)
+
+    monkeypatch.setattr(drains, "clean_photo", slow)
+    assert send(client, drain).status_code == 404
+    assert folders(folder) == []
+
+
+def test_a_database_error_leaves_no_pictures(folder, tmp_path):
+    store = drains.Store(folder)
+    drain = store.add(12.9, 77.5, None, None, "drain")
+    with closing(store._open()) as db, db:
+        db.execute("DROP TABLE videos")
+        db.execute("CREATE TABLE videos (id TEXT)")  # the insert has too many values
+    with pytest.raises(sqlite3.Error):
+        store.add_video(drain, "phone-0001", {"video-0000.00s.jpg": picture()}, date(2026, 12, 26), None)
+    assert folders(folder) == []

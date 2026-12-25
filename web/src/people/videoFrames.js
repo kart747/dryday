@@ -9,6 +9,8 @@ const TRIES = 2 // places looked at in each part, the sharper one is kept
 const SIDE_PX = 1280 // matching works at 1024
 const LOOK_PX = 512
 const QUALITY = 0.8
+const MAX_BYTES = 25_000_000 // the server takes 30 MB, with everything around the pictures
+const LOWEST = 0.4
 const LOAD_MS = 15_000
 const SEEK_MS = 5000
 const PAINT_MS = 250
@@ -80,6 +82,19 @@ function draw(video, side) {
   return { canvas, context }
 }
 
+const toJpeg = (canvas, quality) => new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+
+/** A JPEG of at most `bytes`, less exact if it must be, so that all pictures together can be sent. */
+export async function fit(canvas, bytes) {
+  let quality = QUALITY
+  let blob = await toJpeg(canvas, quality)
+  while (blob && blob.size > bytes && quality > LOWEST) {
+    quality -= 0.1
+    blob = await toJpeg(canvas, quality)
+  }
+  return blob
+}
+
 /**
  * A list of JPEG files in time order. onProgress gets 0 to 1. Throws an error whose `reason` is
  * "short", "long" or "unreadable", or an AbortError when `cancel` was used.
@@ -109,7 +124,7 @@ export async function pickFrames(file, { onProgress = () => {}, cancel } = {}) {
         if (!best || score > best.score) best = { score, seconds, canvas: draw(video, SIDE_PX).canvas }
       }
       if (best.score > FLAT) clear++
-      const blob = await new Promise((resolve) => best.canvas.toBlob(resolve, 'image/jpeg', QUALITY))
+      const blob = await fit(best.canvas, MAX_BYTES / parts.length)
       if (!blob) throw problem('unreadable')
       pictures.push(new File([blob], `video-${best.seconds.toFixed(2).padStart(7, '0')}s.jpg`, { type: 'image/jpeg' }))
       onProgress((part + 1) / parts.length)

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import AddVideo from './AddVideo.jsx'
-import { moments, pickFrames, sharpness } from './videoFrames.js'
+import { fit, moments, pickFrames, sharpness } from './videoFrames.js'
 
 vi.mock('./videoFrames.js', async (original) => ({ ...(await original()), pickFrames: vi.fn() }))
 
@@ -77,4 +77,21 @@ test('a sharp picture scores higher than a soft one, and an empty one scores 0',
   }
   expect(sharpness(make((x) => (x % 2) * 255))).toBeGreaterThan(sharpness(make((x) => x * 12)))
   expect(sharpness(make(() => 0))).toBe(0)
+})
+
+test('a picture that is too big is made less exact until it fits, but not without end', async () => {
+  const asked = []
+  const canvas = { toBlob: (done, _, quality) => { asked.push(quality); done({ size: quality * 1000 }) } }
+  expect((await fit(canvas, 650)).size).toBeLessThanOrEqual(650)
+  expect(asked).toHaveLength(3)
+  await fit(canvas, 1)
+  expect(Math.min(...asked)).toBeGreaterThan(0.3)
+})
+
+test('too big says to film a shorter video, not to check the connection', async () => {
+  answer = () => new Response('{}', { status: 413 })
+  render(<AddVideo drainId="d-1" />)
+  await choose()
+  await click('Send the pictures')
+  expect(screen.getByRole('alert').textContent).toMatch(/shorter video/)
 })

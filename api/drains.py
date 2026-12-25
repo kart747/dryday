@@ -323,19 +323,30 @@ class Store:
         self._delete_photos(photos)
         videos.delete(self.videos, films)
 
-    def add_video(self, drain_id: str, person: str, pictures: dict[str, bytes], day: date, note: str | None) -> None:
-        """The newest one of each phone is kept."""
+    def add_video(self, drain_id: str, person: str, pictures: dict[str, bytes], day: date, note: str | None) -> bool:
+        """The newest one of each phone is kept. False when a reviewer removed the drain meanwhile."""
         video_id = videos.write(self.videos, pictures, day)
-        with closing(self._open()) as db, db:
-            old = db.execute(
-                "SELECT id FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person)
-            ).fetchall()
-            db.execute("DELETE FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person))
-            db.execute(
-                "INSERT INTO videos VALUES (?, ?, ?, ?, ?)",
-                (video_id, drain_id, person, day.isoformat(), note),
-            )
-        videos.delete(self.videos, old)
+        unused = [{"id": video_id}]  # private, so it goes unless the database knows it
+        try:
+            with closing(self._open()) as db, db:
+                db.execute("BEGIN IMMEDIATE")  # a reviewer can't remove the drain between these steps
+                there = db.execute(
+                    "SELECT 1 FROM drains WHERE id = ? AND review IS NOT 'removed'", (drain_id,)
+                ).fetchone()
+                if there:
+                    old = db.execute(
+                        "SELECT id FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person)
+                    ).fetchall()
+                    db.execute("DELETE FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person))
+                    db.execute(
+                        "INSERT INTO videos VALUES (?, ?, ?, ?, ?)",
+                        (video_id, drain_id, person, day.isoformat(), note),
+                    )
+            if there:
+                unused = old
+        finally:
+            videos.delete(self.videos, unused)
+        return bool(there)
 
     def delete_video(self, video_id: str) -> bool:
         with closing(self._open()) as db, db:
@@ -465,7 +476,8 @@ def make_router(store: Store) -> APIRouter:
             cleaned = {picture.filename: clean_photo(picture.file.read()) for picture in pictures}
         except UnreadableReportPhoto:
             raise HTTPException(422, "A picture can't be read") from None
-        store.add_video(drain_id, person, cleaned, filmed_on, note)
+        if not store.add_video(drain_id, person, cleaned, filmed_on, note):
+            raise HTTPException(404, "No such drain")
         return videos.Sent(pictures=len(cleaned))
 
     @router.get("/v1/review", dependencies=[Depends(reviewer)])

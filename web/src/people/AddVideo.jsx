@@ -8,6 +8,8 @@ const PROBLEMS = {
   long: `That video is too long. Film for at most ${MAX_SECONDS} seconds.`,
   unreadable: "This phone can't take pictures out of that video. Set the camera to H.264 (\"most compatible\"), then film again.",
   full: 'Not sent. Too many reports came from your network in the last hour. Try again later, at most an hour from now.',
+  big: 'Not sent. The pictures are too big together. Film a shorter video, about 30 seconds.',
+  gone: 'Not sent. A reviewer has removed this drain.',
   failed: 'Not sent. Check your connection and try again.',
 }
 const localDay = (date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
@@ -55,7 +57,7 @@ export default function AddVideo({ drainId }) {
       await sendVideo(drainId, { person: getPerson(), filmed_on: film.day, note: note.trim() || null }, film.pictures)
       setState('sent')
     } catch (error) {
-      setProblem(error.status === 429 ? PROBLEMS.full : PROBLEMS.failed)
+      setProblem(PROBLEMS[{ 429: 'full', 413: 'big', 404: 'gone' }[error.status] ?? 'failed'])
       setState('picked')
     }
   }
