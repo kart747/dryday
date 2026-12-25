@@ -189,11 +189,11 @@ The first start downloads the models, so start it once before the demo.
 The icon only works with the link it was installed from. After you restart the demo, delete the icon and install again from the new link.
 The installed app needs a connection. It stores no answers on the phone, so an old result can't look like a new one.
 
-- **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The tunnel and a real phone are not tested there yet.
+- **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The demo command and its tunnel also work there, and Yashwin says the app works on their phone, with made-up answers only ([issue #17](https://github.com/kart747/dryday/issues/17)). Not tested on a phone yet: real answers from a map.
 - **Seconds per photo:** about 0.8 s with the 28-photo sample map, without a phone or the tunnel (see [Measured so far](#measured-so-far)). On our own street: not measured yet.
 - **Small screens and accessibility:** every screen was checked in headless Chrome only, at 320 and 375 px wide with normal and doubled text: text contrast, button size, cut-off words, and where the focus lands. A real screen reader is not tested.
 - **Home screen app:** headless Chrome found no problem that would stop an install, at the root of a site and in a subfolder. Installing it on a real phone is not tested.
-- **Tunnel tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
+- **Tunnel speed, without any locating:** on Linux, a synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back. On the Windows demo laptop, a synthetic 2.5 MB photo took 2.5 s. Both were sent from a computer, not a phone.
 
 ## Page for judges
 
