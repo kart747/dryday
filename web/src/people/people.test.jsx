@@ -252,3 +252,11 @@ test('a live wire says to stay away and who to call first, and an underpass has 
   expect(screen.queryByText('Which side of the road?')).toBeNull()
   expect(screen.queryByText(/electricity company/)).toBeNull()
 })
+
+test('a live wire report without a photo is not lost by an accidental Back', async () => {
+  const { unmount } = render(<ReportScreen />)
+  await click('Live wire or open electric box')
+  unmount()
+  render(<ReportScreen />)
+  expect(screen.getByRole('button', { name: 'Live wire or open electric box' }).getAttribute('aria-pressed')).toBe('true')
+})
