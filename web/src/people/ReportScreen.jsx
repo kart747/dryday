@@ -8,6 +8,7 @@ import { cellOf, cellsAround } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
 import { POOR_M, whereAmI } from '../ride/gps.js'
 import { loadDrains } from '../ride/nearby.js'
+import { kindOf } from '../ride/kinds.js'
 import { getPerson, getSpots, removeSpot } from '../ride/store.js'
 import { readCompass } from './compass.js'
 import { whatsAppLink } from './share.js'
@@ -46,7 +47,7 @@ function Photo({ file, onFile }) {
 
   return (
     <fieldset>
-      <Step number={1} done={Boolean(file)}>Photo of the drain</Step>
+      <Step number={1} done={Boolean(file)}>Photo of it</Step>
       {src && <img className="preview" src={src} alt="Your photo of the drain" />}
       {problem && <p role="alert"><strong>{problem}</strong></p>}
       {/* Two buttons, because newer Android phones leave the camera out when a page asks for "an image". */}
@@ -96,7 +97,7 @@ function Sent({ drain, onMore }) {
       <Header />
       <p ref={startHere} tabIndex={-1} role="status" className="lead">Reported. Thank you.</p>
       {drain.trust === 'confirmed' ? (
-        <p>This drain is confirmed, so riders hear a warning before it.</p>
+        <p>It is confirmed, so riders hear a warning before it.</p>
       ) : (
         <p>It is on the map as &ldquo;reported&rdquo;. Riders hear it once a reviewer confirms it, or phones on 3 different networks have reported it. So far: {drain.people} phone{drain.people === 1 ? '' : 's'}.</p>
       )}
@@ -118,6 +119,7 @@ export default function ReportScreen({ spotId }) {
   const [accuracy, setAccuracy] = useState(spot?.accuracy ?? null)
   const [gpsFailed, setGpsFailed] = useState(false)
   const [side, setSide] = useState(kept?.side ?? null)
+  const [kind, setKind] = useState(kept?.kind ?? 'drain')
   const [known, setKnown] = useState([])
   const [asked, setAsked] = useState(0) // one more: load them again
   const [same, setSame] = useState(null) // a drain id, or 'new'
@@ -157,19 +159,24 @@ export default function ReportScreen({ spotId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cell, asked])
 
+  function choose(next) {
+    setKind(next)
+    setSame(null) // it was asked about the other kind
+  }
+
   function placeByHand(centre) {
     byHand.current = true
     setPlace(centre)
   }
 
   const unsent = useRef(null)
-  unsent.current = !sent && !spot && photo ? { photo, place, side } : null
+  unsent.current = !sent && !spot && photo ? { photo, place, side, kind } : null
   useEffect(() => () => {
     draft = unsent.current
   }, [])
 
   const near = place
-    ? known.map((drain) => ({ ...drain, metres: distance(place, drain) })).filter(({ metres }) => metres <= SAME_M).sort((a, b) => a.metres - b.metres)
+    ? known.filter((drain) => kindOf(drain) === kindOf({ kind })).map((drain) => ({ ...drain, metres: distance(place, drain) })).filter(({ metres }) => metres <= SAME_M).sort((a, b) => a.metres - b.metres)
     : []
   const [closest] = near
   const answered = !closest || same === 'new' || same === closest.id
@@ -187,6 +194,7 @@ export default function ReportScreen({ spotId }) {
         heading: side && side.heading.toFixed(0),
         same_as: closest && same === closest.id ? same : null,
         person: getPerson(),
+        kind,
       })
       if (spot) removeSpot(spot.id)
       setSent(drain)
@@ -214,12 +222,19 @@ export default function ReportScreen({ spotId }) {
   return (
     <main className="people">
       <Header />
-      <h2 ref={startHere} tabIndex={-1}>Report an open drain</h2>
+      <h2 ref={startHere} tabIndex={-1}>Report an open drain or a deep pothole</h2>
       <p><strong>Only on a dry day, and not while riding.</strong> Stand well back from the edge and out of the traffic.</p>
+      <fieldset className="step">
+        <legend>What is it?</legend>
+        <div className="row">
+          <button type="button" aria-pressed={kind === 'drain'} onClick={() => choose('drain')}>Open drain or manhole</button>
+          <button type="button" aria-pressed={kind === 'pothole'} onClick={() => choose('pothole')}>Deep pothole</button>
+        </div>
+      </fieldset>
       <Photo file={photo} onFile={setPhoto} />
       <fieldset className="step">
         <Step number={2} done={Boolean(place)}>Where is it?</Step>
-        <p>Move the map until the cross is on the drain.</p>
+        <p>Move the map until the cross is on it.</p>
         <RideMap drains={known} start={view} zoom={view === BENGALURU ? 12 : 18} onCentre={placeByHand} />
         {accuracy != null && (accuracy <= POOR_M
           ? <p>Your phone knows its place to about {Math.round(accuracy)} m, so please check the cross.</p>
@@ -229,7 +244,7 @@ export default function ReportScreen({ spotId }) {
       </fieldset>
       {closest && (
         <fieldset className="step">
-          <legend>A drain was already reported about {Math.max(1, Math.round(closest.metres))} m from here. Is it the same one?</legend>
+          <legend>{kind === 'pothole' ? 'A deep pothole' : 'An open drain'} was already reported about {Math.max(1, Math.round(closest.metres))} m from here. Is it the same one?</legend>
           <div className="row">
             <button type="button" aria-pressed={same === closest.id} onClick={() => setSame(closest.id)}>Yes, the same</button>
             <button type="button" aria-pressed={same === 'new'} onClick={() => setSame('new')}>No, another one</button>

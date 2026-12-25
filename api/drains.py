@@ -38,11 +38,13 @@ REVIEW_PAGE = 100  # the next ones come when these are decided
 
 Person = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]  # random, made by the web app
 Side = Literal["left", "right"]
+Kind = Literal["drain", "pothole"]  # a drain is any open hole you can fall into, such as a manhole
 
 _TABLES = """
 CREATE TABLE IF NOT EXISTS drains (
     id TEXT PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, side TEXT, heading REAL,
-    review TEXT  -- NULL, 'people' (enough phones), 'confirmed' or 'removed' (by a reviewer)
+    review TEXT,  -- NULL, 'people' (enough phones), 'confirmed' or 'removed' (by a reviewer)
+    kind TEXT NOT NULL DEFAULT 'drain'
 );
 CREATE TABLE IF NOT EXISTS sightings (
     drain_id TEXT NOT NULL REFERENCES drains(id), person TEXT NOT NULL,
@@ -54,7 +56,7 @@ CREATE TABLE IF NOT EXISTS posts (network TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS drains_place ON drains (lat, lon);
 """
 _LIST = """
-SELECT d.id, d.lat, d.lon, d.side, d.heading, d.review,
+SELECT d.id, d.kind, d.lat, d.lon, d.side, d.heading, d.review,
        COALESCE(SUM(s.open), 0) AS people, COALESCE(SUM(1 - s.open), 0) AS covered,
        MAX(CASE WHEN s.open THEN s.at END) AS last_seen
 FROM drains d LEFT JOIN sightings s ON s.drain_id = d.id
@@ -64,6 +66,7 @@ WHERE d.review IS NOT 'removed' {where} GROUP BY d.id ORDER BY MAX(s.at) DESC LI
 
 class Drain(BaseModel):
     id: str
+    kind: Kind
     lat: float
     lon: float
     side: Side | None  # for someone who travels in the direction `heading`
@@ -168,6 +171,8 @@ class Store:
         db.executescript(_TABLES)
         if "network" not in [column["name"] for column in db.execute("PRAGMA table_info(sightings)")]:
             db.execute("ALTER TABLE sightings ADD COLUMN network TEXT")  # a file from before 26 Dec
+        if "kind" not in [column["name"] for column in db.execute("PRAGMA table_info(drains)")]:
+            db.execute("ALTER TABLE drains ADD COLUMN kind TEXT NOT NULL DEFAULT 'drain'")
         return db
 
     def _rows(self, where: str = "", values: tuple = (), limit: int = -1) -> list[dict]:
@@ -212,24 +217,25 @@ class Store:
         rows = self._rows("AND d.id = ?", (drain_id,))
         return Drain(**rows[0]) if rows else None
 
-    def same_report(self, lat: float, lon: float, person: str) -> str | None:
+    def same_report(self, lat: float, lon: float, person: str, kind: str) -> str | None:
         """The drain this phone already reported at exactly this place: a resend after a lost answer."""
         if not self.file.exists():
             return None
         with closing(self._open()) as db:
             row = db.execute(
                 """SELECT d.id FROM drains d JOIN sightings s ON s.drain_id = d.id
-                WHERE d.lat = ? AND d.lon = ? AND s.person = ? AND d.review IS NOT 'removed'""",
-                (lat, lon, person),
+                WHERE d.lat = ? AND d.lon = ? AND s.person = ? AND d.kind = ?
+                AND d.review IS NOT 'removed'""",
+                (lat, lon, person, kind),
             ).fetchone()
         return row and row["id"]
 
-    def add(self, lat, lon, side, heading) -> str:
+    def add(self, lat, lon, side, heading, kind) -> str:
         drain_id = f"d-{uuid.uuid4().hex[:12]}"
         with closing(self._open()) as db, db:
             db.execute(
-                "INSERT INTO drains (id, lat, lon, side, heading) VALUES (?, ?, ?, ?, ?)",
-                (drain_id, lat, lon, side, heading),
+                "INSERT INTO drains (id, lat, lon, side, heading, kind) VALUES (?, ?, ?, ?, ?, ?)",
+                (drain_id, lat, lon, side, heading, kind),
             )
         return drain_id
 
@@ -364,6 +370,7 @@ def make_router(store: Store) -> APIRouter:
         side: Annotated[Side | None, Form()] = None,
         heading: Annotated[float | None, Form(ge=0, le=360, allow_inf_nan=False)] = None,
         same_as: Annotated[str | None, Form()] = None,
+        kind: Annotated[Kind, Form()] = "drain",
         photo: UploadFile | None = None,
         network: str = Depends(sender),  # not Annotated, which can't see a function made in here
     ) -> Drain:
@@ -376,7 +383,11 @@ def make_router(store: Store) -> APIRouter:
             raise HTTPException(422, "That drain is too far from this place to be the same one")
         if side is None or heading is None:  # a side means nothing without a direction
             side = heading = None
-        drain_id = same_as or store.same_report(lat, lon, person) or store.add(lat, lon, side, heading)
+        drain_id = (
+            same_as
+            or store.same_report(lat, lon, person, kind)
+            or store.add(lat, lon, side, heading, kind)
+        )
         store.see(drain_id, person, True, network, picture)
         return existing(drain_id)
 

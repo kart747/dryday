@@ -6,6 +6,7 @@ import { getRoute } from './services.js'
 import { simulate } from './simulate.js'
 import { addSpot } from './store.js'
 import { distance } from './geo.js'
+import { nameOf } from './kinds.js'
 
 const REROUTE_MS = 20_000
 const NOTE_MS = 5000
@@ -177,7 +178,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       ) : (
         <div className="ride-turn">
           {turn ? <><strong>{metresText(turn.metres)}</strong><span>{capital(turn.text)}</span></> : (
-            <span>{state?.arrived ? 'You have arrived' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known drains'}</span>
+            <span>{state?.arrived ? 'You have arrived' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known drains and potholes'}</span>
           )}
         </div>
       )}
@@ -191,8 +192,8 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
         {!blind && !warning && (next || ['ok', 'old'].includes(list)) && (
           <p>{next
-            ? `Next ${next.trust === 'reported' ? 'reported drain, not confirmed' : 'known drain'}: ${metresText(next.metres)}`
-            : 'No known drain ahead. This does not mean it is safe.'}</p>
+            ? `Next ${next.trust === 'own' ? 'hazard you marked' : next.trust === 'reported' ? `reported ${nameOf([next])}, not confirmed` : `known ${nameOf([next])}`}: ${metresText(next.metres)}`
+            : 'No known drain or pothole ahead. This does not mean it is safe.'}</p>
         )}
         {note && <p role="status">{note}</p>}
         <button className="primary" onClick={markHere}><strong>Hazard here</strong></button>

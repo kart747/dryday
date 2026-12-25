@@ -5,6 +5,7 @@
  * travels in the direction `heading`. Both can be missing, then no side is said.
  * trust: "confirmed" and "own" (marked by this person) are spoken, "reported" is only shown.
  */
+import { nameOf } from './kinds.js'
 import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { bearing, closest, distance, measure, turnBetween } from './geo.js'
 
@@ -27,6 +28,7 @@ const AHEAD_DEGREES = 40
 const ARRIVED_M = 30
 const SPOKEN = ['confirmed', 'own']
 
+const capital = (text) => text[0].toUpperCase() + text.slice(1)
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 export const warningDistance = (speed) => clamp(speed * SECONDS_AHEAD, NEAREST_WARNING_M, FURTHEST_WARNING_M)
 
@@ -46,7 +48,7 @@ export function warningText(drains, metres, another = false) {
   const many = another ? `${count} more` : count
   const what = own
     ? count > 1 ? `${many} hazards you marked` : `${another ? 'Another' : 'A'} hazard you marked`
-    : count > 1 ? `${many} open drains` : another ? 'Another open drain' : 'Open drain'
+    : count > 1 ? `${many} ${nameOf(drains)}` : another ? `Another ${nameOf(drains)}` : capital(nameOf(drains))
   const where = metres < 15 ? 'right ahead' : `in ${Math.round(metres / 10) * 10} metres`
   const sides = new Set(drains.map(({ onSide }) => onSide))
   if (sides.has(null)) return `${what} ${where}. Slow down.`

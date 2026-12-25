@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import { nameOf } from './kinds.js'
 import 'leaflet/dist/leaflet.css'
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -78,7 +79,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
   useEffect(() => {
     const dots = drains.length > MANY && L.canvas({ tolerance: 8 })
     const layers = drains.map((drain) => {
-      const name = drain.trust === 'reported' ? 'Reported drain, not confirmed' : 'Known drain'
+      const name = drain.trust === 'reported' ? `Reported ${nameOf([drain])}, not confirmed` : drain.trust === 'own' ? 'Hazard you marked' : `Known ${nameOf([drain])}`
       if (dots && drain.id !== selected) {
         const reported = drain.trust === 'reported'
         const dot = L.circleMarker(pair(drain), { renderer: dots, interactive: Boolean(chosen.current), radius: 7, weight: 3, color: reported ? '#b3121d' : '#fff', fillColor: reported ? '#fff' : '#b3121d', fillOpacity: 1 })
