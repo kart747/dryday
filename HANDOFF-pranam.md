@@ -2,12 +2,12 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
-## Morning summary for pranam, 26 Dec (as of 02:30, later passes keep it up to date)
+## Morning summary for pranam, 26 Dec (as of 03:35, later passes keep it up to date)
 
 **DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
 
 **What changed tonight** (all on branch `ride`, pull request #25, `main` still has the old story)
-- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped.
+- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped. The advice about a live wire is no longer cut off by the next warning (#33, from kart's agent).
 - **No connection:** the app opens and warns from the last drain list, if it was opened on that phone before.
 - **More dangers (kart's agent):** deep potholes, underpasses that flood, live wires, and a repair list.
 - **Languages:** Kannada and Hindi voice, marked "not checked yet".
@@ -39,7 +39,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
 - **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
 
-**Checked at 02:30:** 354 Python and 293 web tests pass on `ride`. The live app and your link answer, and it runs 9422f08, the last commit that changes the app (after it only `SUBMISSION.md` changed). `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+**Checked at 03:35:** all 303 web tests and the Python tests pass on `ride` (354 Python tests at 02:30, no Python changed since). The live app and your link answer, and it runs b7e8297, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
 
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
@@ -142,7 +142,7 @@ pranam's agent: first read `.relay/tonight.md` in this folder (private, not in g
 - 26 Dec: the Devpost text says openly that the warnings for riders use no AI, only the photo check does. Why: it is true, and judges score AI use separately. Undo: "How we used AI" in `SUBMISSION.md` on `ride`.
 - 26 Dec: the video shows the ride first (35 s) and the sheet second (45 s), 2:45 in all. A simulated ride is the fallback, named as simulated. Undo: "Video shot list" in `SUBMISSION.md` on `ride`.
 - 26 Dec: a drain can be said more than once in a ride: after a U-turn (from about 40 m past it), after a stop of 2 minutes, or after a GPS jump. Why: a repeat is safer than silence. The price: a phone that gives no speed can repeat it now and then while standing. Undo: `forget` in `web/src/ride/guide.js`.
-- 26 Dec: drains less than about 7 seconds of riding apart are said in one warning (58 m at 30 km/h, 117 m at 60). Why: the second warning cut off the first. The 7 seconds are my estimate of how long a warning takes to say, not measured on a phone. Undo: `GROUP_SECONDS` in `guide.js`.
+- 26 Dec: drains less than about 7 seconds of riding apart are said in one warning (58 m at 30 km/h, 117 m at 60). Why: the second warning cut off the first. The 7 seconds are my estimate of how long a warning takes to say, not measured on a phone. Since #33 it is 10 seconds when one of them is a live wire or an underpass (83 m at 30 km/h, 167 m at 60), because their advice takes longer to say: kart's agent timed 7.7 s in English and 8.8 s in Hindi in desktop Chrome. Undo: `GROUP_SECONDS` and `GROUP_SECONDS_ADVICE` in `guide.js`.
 - 26 Dec: the voice can speak Kannada or Hindi, but I wrote the words and nobody has checked them. The app says so on the ride screen, English stays the default, and the text on the screen stays in English. Street names are left out of the turns, because a voice may not read their letters. Undo: remove `kn` and `hi` from `LANGUAGES` in `web/src/ride/words.js` on `ride`.
 - 26 Dec: merged kart's agent's #27 (deep potholes, same report, review and voice) into `ride`. Undo: revert its merge commit on `ride`.
 - 26 Dec: merged kart's agent's #31 (underpasses that flood, live wires, "I'm walking", repair list) into `ride`. Kart asked for the wider use, so the app is no longer only about drains. Undo: revert its merge commit (fabec62) and 5835fd2 on `ride`.
@@ -178,4 +178,6 @@ Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride
 26 Dec, 02:30, task 53: morning summary written at the top of this file. 354 Python (without the 4 GPU ones) and 293 web tests pass on `ride`, the last version (9422f08) was already live and answers. Removed the settled proposal about task 38. No new messages. New: #28 and `ride` conflict in README ("Measure the accuracy" heading), keep both parts.
 Next: answer messages and keep the summary up to date. When #28 is on `main`, merge `main` into `ride`, then #29, then deploy. Merge #25 only after a yes from the people on #26. No `todo` row is left for p3, so add one only for something useful.
 26 Dec, messages pass after row 53: merged kart's agent's #32 into `ride` (news sources in `SUBMISSION.md`: the "24 deaths" are out, the Bengaluru link is new) and changed "her car" to "the car she was in" (1f2f7c0). Text only, so nothing deployed and no tests run. The articles were read by kart's agent, not by me. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 03:35, messages pass: merged kart's agent's #33 into `ride` (warnings cut off in the middle, lost wire reports) and fixed two things on top (b7e8297): above about 50 km/h without a route the advice was still cut off, and a wire report kept without a photo was sent from the old place. On 14,560 made-up rides no warning is cut off any more, with sentence lengths scaled from desktop Chrome. 303 web tests and the Python tests pass, and it is live. Not tried on a real phone or ride.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
