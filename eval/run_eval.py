@@ -6,6 +6,9 @@
 
 `tune` sees only the tuning half and freezes the gate in gate.json. `report` sees only the
 other half and writes report.md and results.json. Run `report` once, after everything is frozen.
+
+Too few photos to tune on? Decide it before seeing any result: `split --no-tuning` tests every
+photo with the start limits from CONTRACT.md. Skip `tune` then, it refuses.
 """
 
 from __future__ import annotations
@@ -117,8 +120,32 @@ def _open_map(splits: Splits, bundle_dir: Path) -> MapBundle:
     return bundle
 
 
+def split_photos(splits_path: Path, gate_path: Path, no_tuning: bool) -> Splits:
+    """Fill in the halves. Without tuning, also freeze the start limits, so `tune` refuses.
+
+    gate.json remembers the choice, so photos added later are tested too.
+    """
+    splits = read_splits(splits_path)
+    untuned = gate_path.exists() and not json.loads(gate_path.read_text())["tuned_on"]
+    if no_tuning and not untuned:
+        if gate_path.exists():
+            raise FileExistsError(f"{gate_path} exists: the gate was already tuned")
+        if any(photo.half == "tune" for photo in splits.photos):
+            raise SplitsError(
+                "the photos are already split for tuning. Only if `tune` never ran: remove every "
+                f'"half" from {splits_path} and split again'
+            )
+        frozen = {"limits": asdict(Limits()), "tuned_on": []}
+        gate_path.write_text(json.dumps(frozen, indent=2) + "\n")
+    splits = assign_halves(splits, tuning=not (no_tuning or untuned))
+    splits_path.write_text(splits.model_dump_json(indent=2) + "\n")
+    return splits
+
+
 def tune_gate(splits_path: Path, photos_dir: Path, bundle_dir: Path, gate_path: Path) -> Limits:
     if gate_path.exists():
+        if not json.loads(gate_path.read_text())["tuned_on"]:
+            raise SplitsError("these photos were split with --no-tuning. Run `report` next")
         raise FileExistsError(f"{gate_path} exists: the gate is frozen. Delete it to tune again")
     splits = read_splits(splits_path)
     photos, bundle = splits.half("tune"), _open_map(splits, bundle_dir)
@@ -191,6 +218,17 @@ def render(
     wrong = [f"- {n}: `{o.photo}` {o.wrong}" for n, run in runs.items() for o in run if o.wrong]
     lines += wrong or ["None on these photos."]
     limits = ", ".join(f"{name} {value}" for name, value in frozen["limits"].items())
+    if frozen["tuned_on"]:
+        tuning = (
+            f"Tuned on {len(frozen['tuned_on'])} other photos, where it took "
+            f"wrong answers from {frozen['wrong_before']} to {frozen['wrong_after']} and located "
+            f"photos from {frozen['located_before']} to {frozen['located_after']}."
+        )
+    else:
+        tuning = (
+            "Nothing was tuned, because there are too few photos: these are the start limits "
+            "from CONTRACT.md, and every test photo is in this report."
+        )
     lines += [
         "",
         "## How to read this",
@@ -204,9 +242,7 @@ def render(
         f"- **Focal length:** {with_focal} of {len(full)} photos say theirs in EXIF. The "
         "'focal length unknown' row ignores it, because iPhone photos taken in our app "
         "probably arrive without it.",
-        f"- **Gate:** {limits}. Tuned on {len(frozen['tuned_on'])} other photos, where it took "
-        f"wrong answers from {frozen['wrong_before']} to {frozen['wrong_after']} and located "
-        f"photos from {frozen['located_before']} to {frozen['located_after']}. The flat warp has "
+        f"- **Gate:** {limits}. {tuning} The flat warp has "
         "no position uncertainty or camera height, so it skips those two checks.",
         "",
     ]
@@ -257,12 +293,17 @@ def main() -> None:
     parser.add_argument("photos_dir", type=Path, nargs="?")
     parser.add_argument("bundle_dir", type=Path, nargs="?")
     parser.add_argument("--splits", type=Path, default=EVAL_DIR / "splits.json")
+    parser.add_argument(
+        "--no-tuning", action="store_true", help="with split: test every photo, tune nothing"
+    )
     args = parser.parse_args()
     out_dir = args.splits.parent
+    if args.no_tuning and args.command != "split":
+        parser.error("--no-tuning belongs to split")
     if args.command == "split":
-        splits = assign_halves(read_splits(args.splits))
-        args.splits.write_text(splits.model_dump_json(indent=2) + "\n")
-        print(f"{len(splits.half('tune'))} photos to tune on, {len(splits.half('test'))} to test")
+        splits = split_photos(args.splits, out_dir / "gate.json", args.no_tuning)
+        halves = [photo.half for photo in splits.photos]
+        print(f"{halves.count('tune')} photos to tune on, {halves.count('test')} to test")
         return
     if args.photos_dir is None or args.bundle_dir is None:
         parser.error(f"{args.command} needs photos_dir and bundle_dir")

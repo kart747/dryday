@@ -40,13 +40,17 @@ def pipeline(query, bundle, monkeypatch):
     return calls
 
 
-def test_split_tune_report(test_set, pipeline, fake_features, tmp_path, monkeypatch):
-    folder, splits_path = test_set
-
-    def command(*args):
-        monkeypatch.setattr(sys, "argv", ["run_eval", *map(str, args), "--splits", str(splits_path)])
+@pytest.fixture
+def command(test_set, monkeypatch):
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["run_eval", *map(str, args), "--splits", str(test_set[1])])
         run_eval.main()
 
+    return run
+
+
+def test_split_tune_report(test_set, pipeline, fake_features, tmp_path, command):
+    folder, splits_path = test_set
     with pytest.raises(FileNotFoundError, match="Tune"):
         command("report", folder, tmp_path)
     command("split")
@@ -75,6 +79,44 @@ def test_split_tune_report(test_set, pipeline, fake_features, tmp_path, monkeypa
     assert "| Full DryDay, focal length unknown | 3 of 3 (100%) | 0.20 m | 0.20 m | 0 of 4 |" in report
     assert "4 of 4 photos say theirs in EXIF" in report
     assert "| other_street (must refuse) | none | no marker shown | no marker shown | 0 of 1 |" in report
+
+
+def test_no_tuning_tests_every_photo(test_set, pipeline, fake_features, tmp_path, command):
+    folder, splits_path = test_set
+    everything = json.loads(splits_path.read_text())
+    splits_path.write_text(json.dumps(everything | {"photos": everything["photos"][:5]}))
+    command("split", "--no-tuning")
+    with pytest.raises(SplitsError, match="--no-tuning"):
+        command("tune", folder, tmp_path)
+
+    # Photos added later are tested too, also when the flag is forgotten.
+    done = json.loads(splits_path.read_text())["photos"]
+    splits_path.write_text(json.dumps(everything | {"photos": done + everything["photos"][5:]}))
+    command("split")
+    assert {p.half for p in read_splits(splits_path).photos} == {"test"}
+
+    assert not pipeline  # nothing has run, so nobody has seen a result yet
+    command("report", folder, tmp_path)
+    assert {i for i, _ in pipeline} == set(range(8))
+    results = json.loads((tmp_path / "results.json").read_text())
+    assert results["limits"] == {"inliers": 30, "inlier_ratio": 0.35, "cells": 4, "uncertainty_m": 0.5}
+    report = (tmp_path / "report.md").read_text()
+    assert "Nothing was tuned" in report and "Tuned on" not in report
+    # The two other streets pass the start limits (35 inliers), and the report must say so.
+    assert "| Full DryDay | 6 of 6 (100%) | 0.00 m | 0.00 m | 2 of 8 |" in report
+
+
+def test_no_tuning_is_refused_after_a_normal_split(test_set, pipeline, tmp_path, command):
+    folder, splits_path = test_set
+    command("split")
+    before = splits_path.read_text()
+    with pytest.raises(SplitsError, match="already split for tuning"):
+        command("split", "--no-tuning")
+    assert not (tmp_path / "gate.json").exists()
+    command("tune", folder, tmp_path)
+    with pytest.raises(FileExistsError, match="already tuned"):
+        command("split", "--no-tuning")
+    assert splits_path.read_text() == before
 
 
 def test_tuned_photos_cannot_be_tested(test_set, pipeline, tmp_path):

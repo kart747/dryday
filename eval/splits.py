@@ -80,8 +80,10 @@ def read_splits(path: Path) -> Splits:
     return splits
 
 
-def assign_halves(splits: Splits) -> Splits:
+def assign_halves(splits: Splits, tuning: bool = True) -> Splits:
     """Give every photo without a half one. Halves already given never change.
+
+    Without tuning, every photo is tested. For a test set too small to tune on.
 
     A whole scene goes to one half: a tarp photo and its painted copy are nearly the same
     photo, and tuning on one would leak into the test on the other. Scenes are taken in
@@ -97,7 +99,8 @@ def assign_halves(splits: Splits) -> Splits:
             continue
         sets = [photo.set for photo in scenes[scene]]
         tune, test = (sum(count[s, half] for s in sets) for half in ("tune", "test"))
-        halves[scene] = "tune" if tune < test else "test"  # the odd one out is tested
+        # The odd one out is tested.
+        halves[scene] = "tune" if tuning and tune < test else "test"
         count.update((s, halves[scene]) for s in sets)
     photos = [p.model_copy(update={"half": halves[p.scene]}) for p in splits.photos]
     return splits.model_copy(update={"photos": photos})
