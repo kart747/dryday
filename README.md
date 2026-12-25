@@ -79,7 +79,7 @@ These runs used a gate that accepted 25% agreeing matches. The limit is now 35%.
 
 The limit was chosen on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere. We will check it again with photos of our own street and a similar one.
 
-**Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 1 s per photo (median 0.96 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
+**Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 0.8 s per photo (median 0.77 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
 
 ## Limits
 
@@ -186,7 +186,7 @@ The icon only works with the link it was installed from. After you restart the d
 The installed app needs a connection. It stores no answers on the phone, so an old result can't look like a new one.
 
 - **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The tunnel and a real phone are not tested there yet.
-- **Seconds per photo:** about 1 s with the 28-photo sample map, without a phone or the tunnel (see [Measured so far](#measured-so-far)). On our own street: not measured yet.
+- **Seconds per photo:** about 0.8 s with the 28-photo sample map, without a phone or the tunnel (see [Measured so far](#measured-so-far)). On our own street: not measured yet.
 - **Small screens and accessibility:** every screen was checked in headless Chrome only, at 320 and 375 px wide with normal and doubled text: text contrast, button size, cut-off words, and where the focus lands. A real screen reader is not tested.
 - **Home screen app:** headless Chrome found no problem that would stop an install, at the root of a site and in a subfolder. Installing it on a real phone is not tested.
 - **Tunnel tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
