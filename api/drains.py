@@ -281,10 +281,11 @@ class Store:
             (self.folder / "photos" / row["photo"]).unlink(missing_ok=True)
 
     def review_list(self) -> list[ReviewItem]:
-        """Drains nobody reviewed, then those that people say are covered now."""
+        """Drains nobody reviewed, that people say are covered now, or with a video to build a map from."""
         rows = self._rows(
             """AND (d.review IS NOT 'confirmed' OR EXISTS
-            (SELECT 1 FROM sightings c WHERE c.drain_id = d.id AND NOT c.open))""",
+            (SELECT 1 FROM sightings c WHERE c.drain_id = d.id AND NOT c.open)
+            OR EXISTS (SELECT 1 FROM videos v WHERE v.drain_id = d.id))""",
             limit=REVIEW_PAGE,
         )
         if not rows:
@@ -335,6 +336,13 @@ class Store:
                 (video_id, drain_id, person, day.isoformat(), note),
             )
         videos.delete(self.videos, old)
+
+    def delete_video(self, video_id: str) -> bool:
+        with closing(self._open()) as db, db:
+            rows = db.execute("SELECT id FROM videos WHERE id = ?", (video_id,)).fetchall()
+            db.execute("DELETE FROM videos WHERE id = ?", (video_id,))
+        videos.delete(self.videos, rows)
+        return bool(rows)
 
     def video_picture(self, video_id: str, number: int) -> Path | None:
         """Only from folders in the database, so a made-up id can't reach another file."""
@@ -476,6 +484,12 @@ def make_router(store: Store) -> APIRouter:
         if path is None:
             raise HTTPException(404, "No such photo")
         return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @router.post("/v1/review/videos/{video_id}/delete", dependencies=[Depends(reviewer)])
+    def delete_video(video_id: str) -> dict[str, bool]:
+        if not store.delete_video(video_id):
+            raise HTTPException(404, "No such video")
+        return {"ok": True}
 
     @router.get("/v1/review/videos/{video_id}/{number}", dependencies=[Depends(reviewer)])
     def video_picture(video_id: str, number: Annotated[int, PathParam(ge=0)]) -> FileResponse:

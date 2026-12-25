@@ -120,3 +120,15 @@ def test_a_day_in_the_future_or_no_day_is_refused(client, drain):
 def test_videos_use_up_the_hourly_limit_faster(client, drain):
     answers = [send(client, drain).status_code for _ in range(6)]
     assert answers[0] == 200 and answers[-1] == 429
+
+
+def test_a_confirmed_drain_stays_in_the_review_until_its_video_is_used(client, folder, drain):
+    send(client, drain)
+    client.post(f"/v1/review/{drain}", json={"decision": "confirmed"}, headers=KEY)
+    [item] = client.get("/v1/review", headers=KEY).json()
+    path = f"/v1/review/videos/{item['videos'][0]['id']}/delete"
+    assert client.post(path).status_code == 403
+    assert client.post(path, headers=KEY).status_code == 200
+    assert client.get("/v1/review", headers=KEY).json() == []
+    assert folders(folder) == []
+    assert client.post(path, headers=KEY).status_code == 404

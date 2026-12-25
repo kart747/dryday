@@ -87,3 +87,5 @@ main .legend p { display: flex; align-items: center; gap: 0.6rem; color: var(--f
   .ride-panel { grid-area: 3 / 1; }
   .ride .ride-map { grid-area: 1 / 2 / 4 / 3; height: 100%; }
 }
+
+.film { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getReviewPhoto, getReviews, sendDecision } from '../api.js'
+import { deleteVideo, getReviewPhoto, getReviews, sendDecision } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import { kindOf } from '../ride/kinds.js'
@@ -25,6 +25,24 @@ function ReportPhoto({ reviewKey, name }) {
   }, [reviewKey, name])
   if (src === 'failed') return <p role="alert">A photo did not load.</p>
   return src && <img className="preview" src={src} alt="Reported drain" />
+}
+
+/** Already confirmed and nobody says it is gone, so only its video is waiting. */
+const onlyVideo = (item) => item.reviewed && !item.covered
+
+/** A map needs a person: see "Map a street from one video" in README. */
+function Film({ reviewKey, film, onDelete }) {
+  return (
+    <>
+      <h3>Video of {film.filmed_on}, {film.pictures} pictures</h3>
+      {film.note && <p>Size given: {film.note}</p>}
+      <div className="film">
+        {[0.1, 0.5, 0.9].map((share) => <ReportPhoto key={share} reviewKey={reviewKey} name={`videos/${film.id}/${Math.floor(share * film.pictures)}`} />)}
+      </div>
+      <p>To build the map, use the folder <code>videos/{film.id}</code> on the server.</p>
+      <button onClick={onDelete}>Delete these pictures</button>
+    </>
+  )
 }
 
 /** For the person who checks reports. The server asks for the key each time. */
@@ -53,6 +71,16 @@ export default function ReviewScreen() {
     }
   }
 
+  async function removeVideo(id) {
+    setProblem(null)
+    try {
+      await deleteVideo(key, id)
+      await load()
+    } catch {
+      setProblem('Not deleted. Try again.')
+    }
+  }
+
   return (
     <main className="people">
       <Header />
@@ -67,11 +95,12 @@ export default function ReviewScreen() {
       {items?.length === 0 && <p>Nothing to review.</p>}
       {items?.map((item) => (
         <section key={item.id}>
-          <h2>{item.reviewed ? `Said to be ${kindOf(item).gone.toLowerCase()}` : `New report: ${kindOf(item).name}`}</h2>
-          {item.photos.length ? item.photos.map((name) => <ReportPhoto key={name} reviewKey={key} name={name} />) : <p><strong>No photo.</strong> It was marked during a ride.</p>}
+          <h2>{onlyVideo(item) ? 'Video for a map' : item.reviewed ? `Said to be ${kindOf(item).gone.toLowerCase()}` : `New report: ${kindOf(item).name}`}</h2>
+          {item.photos.length ? item.photos.map((name) => <ReportPhoto key={name} reviewKey={key} name={`photos/${name}`} />) : <p><strong>No photo.</strong> It was marked during a ride.</p>}
           <RideMap drains={[item]} start={item} zoom={18} />
           <p>{item.people} say it is there, {item.covered} say {kindOf(item).gone.toLowerCase()}. {item.side ? `Side: ${item.side}, heading ${Math.round(item.heading)}°.` : 'Side not known.'}</p>
-          <button className="primary" onClick={() => decide(item.id, 'confirmed')}>{item.reviewed ? 'Still open: keep the warning' : 'Confirm: warn riders'}</button>
+          {item.videos?.map((film) => <Film key={film.id} reviewKey={key} film={film} onDelete={() => removeVideo(film.id)} />)}
+          {!onlyVideo(item) && <button className="primary" onClick={() => decide(item.id, 'confirmed')}>{item.reviewed ? 'Still open: keep the warning' : 'Confirm: warn riders'}</button>}
           <button onClick={() => decide(item.id, 'removed')}>{item.reviewed ? `${kindOf(item).gone}: remove the warning` : `Not ${kindOf(item).name === 'open drain' ? 'an open drain' : 'a deep pothole'}: remove`}</button>
         </section>
       ))}

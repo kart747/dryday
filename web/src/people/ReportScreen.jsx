@@ -10,6 +10,7 @@ import { POOR_M, whereAmI } from '../ride/gps.js'
 import { loadDrains } from '../ride/nearby.js'
 import { kindOf } from '../ride/kinds.js'
 import { getPerson, getSpots, removeSpot } from '../ride/store.js'
+import AddVideo from './AddVideo.jsx'
 import { readCompass } from './compass.js'
 import { whatsAppLink } from './share.js'
 import { shrink } from './shrink.js'
@@ -92,6 +93,7 @@ function Side({ side, onSide }) {
 }
 
 function Sent({ drain, onMore }) {
+  const isDrain = kindOf(drain) === kindOf({ kind: 'drain' }) // potholes are not looked for on flood photos
   return (
     <main className="people">
       <Header />
@@ -103,7 +105,8 @@ function Sent({ drain, onMore }) {
       )}
       <a className="button primary" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
       <a className="button" href={`#map/${drain.id}`}>See it on the map</a>
-      <button onClick={onMore}>Report another drain</button>
+      <button onClick={onMore}>Report another one</button>
+      {isDrain && <AddVideo drainId={drain.id} />}
     </main>
   )
 }
