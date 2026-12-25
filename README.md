@@ -177,9 +177,18 @@ It prints the link to open on the phone, and says if the answers are real, made-
 The link is new each time. Anyone who has it can use the app until you press Ctrl+C. Photos pass through Cloudflare on their way to the laptop.
 The first start downloads the models, so start it once before the demo.
 
+**Put it on the home screen (optional).** The link works without this. Installed, DryDay has its own icon and opens full screen:
+
+- **Android, Chrome:** menu, then "Add to Home screen" or "Install app".
+- **iPhone, Safari:** Share, then "Add to Home Screen".
+
+The icon only works with the link it was installed from. After you restart the demo, delete the icon and install again from the new link.
+The installed app needs a connection. It stores no answers on the phone, so an old result can't look like a new one.
+
 - **Demo laptop:** an RTX 5060 8 GB laptop with Windows 11. The app and API ran there in a desktop browser at phone size, with the made-up example and a synthetic photo. The tunnel and a real phone are not tested there yet.
 - **Seconds per photo:** not measured yet, because it needs a real map.
 - **Small screens and accessibility:** every screen was checked in headless Chrome only, at 320 and 375 px wide with normal and doubled text: text contrast, button size, cut-off words, and where the focus lands. A real screen reader is not tested.
+- **Home screen app:** headless Chrome found no problem that would stop an install, at the root of a site and in a subfolder. Installing it on a real phone is not tested.
 - **Tunnel tried so far:** on Linux, with the made-up example and headless Chrome instead of a phone. A synthetic 4 MB photo took 3 to 6 s to go through the tunnel and back, without any locating.
 
 ## Page for judges
