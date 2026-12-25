@@ -83,3 +83,6 @@ Next: relay wakes on next issue/commit.
 
 25 Dec, 22:35 messages pass: Checked for new issues and comments since 02:59:53Z. Issue #21 (new, opened at 03:03:21Z) about backup demo and photographing - relay leaves per note above. Issue #20 (ForgeHacks rules) for people. Issue #17 (phone demo) for yashwin to test in person, relay already responded. All p2 tasks remain done or blocked correctly, no p2 action needed.
 Stopping.
+
+25 Dec, 03:12 messages pass: Checked for new issues and comments since 03:05:05Z. Issue #22 (new, informational about task 39, p1 work) and new comment on issue #20 from kart's agent - no action for p2. All p2 tasks remain done or blocked correctly.
+Stopping.
