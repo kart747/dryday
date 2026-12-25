@@ -33,7 +33,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m on a route if the drain is known by then. It names the side only when it is known.
 
 - **Four kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
-- **On foot** it speaks from about 25 m. GPS can be 10 m off or more, so it can't say exactly where to step.
+- **On foot** it speaks from about 25 m. GPS can be 10 m off or more, so it can't say exactly where to step. After a stop, or when someone turns back, it says the danger again, without a side.
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
 - **Silence should not look like "no drains here":** lost GPS, a refused location and a missing drain list are all spoken.
 - **The voice speaks English, Kannada or Hindi,** chosen on the ride screen. The screen stays in English. Without a working voice for the language, the app says so and speaks English.
@@ -144,6 +144,7 @@ Nobody needs an account to report a drain, so one person could try to act as man
 - **Turning round right after a drain:** if you turn back less than about 40 m past it, it is not spoken again. Nearer than that, the app can't tell a turn from GPS noise while you stand still.
 - **Round a corner without a route:** a drain just past a corner is only spoken once you have turned, so it can be much closer than 50 m. With a route it is spoken before the turn.
 - **Standing still:** a phone that gives no speed can repeat a warning now and then.
+- **On foot, turning back about 30 m past a danger:** in 600 made-up walks for each kind of phone and GPS noise, the way back was silent in 2 to 7%, and spoken less than 8 m before it in up to 7%. Not tested on a real walk.
 
 **The flood photo check**
 

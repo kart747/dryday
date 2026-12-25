@@ -29,7 +29,7 @@ function Summary({ route, drains }) {
   const unsure = known.length - sure
   return (
     <div className="ride-summary">
-      <p className="lead">{sure ? `${sure} known ${nameOf(surely)} on this way` : 'No known drains or potholes on this way'}</p>
+      <p className="lead">{sure ? `${sure} known ${nameOf(surely)} on this way` : 'No known dangers on this way'}</p>
       {unsure > 0 && <p>And {unsure} reported, not confirmed.</p>}
       <p>{(route.metres / 1000).toFixed(1)} km. Drains nobody has reported are not shown, so this does not mean it is safe.</p>
     </div>

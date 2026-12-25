@@ -178,7 +178,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       ) : (
         <div className="ride-turn">
           {turn ? <><strong>{metresText(turn.metres)}</strong><span>{capital(turn.text)}</span></> : (
-            <span>{state?.arrived ? 'You have arrived' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known drains and potholes'}</span>
+            <span>{state?.arrived ? 'You have arrived' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known dangers'}</span>
           )}
         </div>
       )}
@@ -194,7 +194,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         {!blind && !warning && (next || ['ok', 'old'].includes(list)) && (
           <p>{next
             ? `Next ${next.trust === 'own' ? 'hazard you marked' : next.trust === 'reported' ? `reported ${nameOf([next])}, not confirmed` : `known ${nameOf([next])}`}: ${metresText(next.metres)}`
-            : 'No known drain or pothole ahead. This does not mean it is safe.'}</p>
+            : 'No known danger ahead. This does not mean it is safe.'}</p>
         )}
         {note && <p role="status">{note}</p>}
         <button className="primary" onClick={markHere}><strong>Hazard here</strong></button>

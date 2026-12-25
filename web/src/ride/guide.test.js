@@ -286,3 +286,47 @@ test('on foot it speaks from 25 metres, not from 50, and says to walk carefully'
   expect(said(true).text).toMatch(/Walk carefully/)
   expect(said(false).left).toBeGreaterThan(40)
 })
+
+describe('on foot', () => {
+  const hole = drain('a', -2, 100)
+  /** Walks north or south at `speed`. `given` is false for a phone that does not tell its speed. */
+  const walk = (guide, from, to, { start = 0, speed = 1.3, given = true } = {}) => {
+    const said = []
+    const way = Math.sign(to - from)
+    let time = start
+    for (let north = from; way * (to - north) > 0; north += way * speed, time += 1000) {
+      guide.update({ ...at(0, north), accuracy: 8, speed: given ? speed : null, heading: null, time }).say.forEach(({ text }) => said.push({ text, left: Math.abs(100 - north) }))
+    }
+    return { said, time }
+  }
+  describe.each([0.7, 1.3])('at %d m/s', (speed) => {
+    test.each([true, false])('it is said again after a long stop just before it (speed given: %s)', (given) => {
+      const guide = createGuide(null, [hole], { walking: true })
+      const { said, time } = walk(guide, 0, 80, { speed, given })
+      expect(said).toHaveLength(1)
+      expect(walk(guide, 80, 160, { speed, given, start: time + 180_000 }).said).toHaveLength(1)
+    })
+    test.each([30, 60])('it is said again after turning back %i m past it, without a side that may be wrong', (past) => {
+      const guide = createGuide(null, [hole], { walking: true })
+      const out = walk(guide, 0, 100 + past, { speed })
+      expect(out.said.map(({ text }) => text)).toEqual([expect.stringContaining('on your left')])
+      const { said } = walk(guide, 100 + past, 0, { speed, start: out.time })
+      expect(said).toHaveLength(1)
+      expect(said[0].left).toBeGreaterThan(8)
+      expect(said[0].text).not.toMatch(/left|right edge|your right/)
+    })
+  })
+  test('jumping GPS without a speed from the phone does not make it speak from far away, or more than twice', () => {
+    const guide = createGuide(null, [hole], { walking: true })
+    const noise = [0, 5, -4, 3, -6, 6, -2, 4, -5, 1]
+    const said = []
+    for (let second = 0; second < 120; second++) {
+      const north = second * 1.3
+      const fix = { ...at(noise[(second * 3) % 10], north + noise[second % 10]), accuracy: 8, speed: null, heading: null, time: second * 1000 }
+      guide.update(fix).say.forEach(() => said.push(100 - north))
+    }
+    expect(said.length).toBeLessThanOrEqual(2)
+    expect(said[0]).toBeLessThan(35)
+    expect(said[0]).toBeGreaterThan(8)
+  })
+})

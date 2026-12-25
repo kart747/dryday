@@ -11,15 +11,10 @@ import { line as spoken } from './words.js'
 
 const SECONDS_AHEAD = 12 // 100 m at 30 km/h
 const NEAREST_WARNING_M = 50
-const WALKING_WARNING_M = 25 // about as rough as GPS between houses, so not closer
-const WALKING_GROUP_M = 15
 const FURTHEST_WARNING_M = 250
-const GROUP_M = 40 // drains this close together get one warning
 const GROUP_SECONDS = 7 // about as long as a warning takes to say, so the next one does not cut it off
 const PASSED_M = 15
 const BEHIND_DEGREES = 120
-const LEFT_BEHIND_M = 40 // less can be GPS noise while standing just past it
-const FORGET_M = 50 // this much further away than when it was said, so it can be said again
 const FORGET_MS = 2 * 60_000 // the rider stopped on the way to it
 const ROAD_HALF_WIDTH_M = 20 // a drain further from the route is on another road
 const OFF_ROUTE_M = 45
@@ -30,8 +25,17 @@ const AHEAD_DEGREES = 40
 const ARRIVED_M = 30
 const SPOKEN = ['confirmed', 'own']
 
+// group: drains this close together get one warning.
+// leftBehind: less can be GPS noise while standing just past it.
+// forget: this much further away than when it was said, so it can be said again.
+// step, patience: the way that counts as moved, and the seconds it may take. standing: slower than this, in m/s.
+const RIDING = { group: 40, leftBehind: 40, forget: 50, step: (accuracy) => Math.max(6, accuracy / 2), patience: 5, standing: 1 }
+// On foot GPS noise is as big as the way walked in 10 seconds, so it takes a longer look.
+const WALKING = { group: 15, leftBehind: 25, forget: 30, step: (accuracy) => Math.max(10, accuracy), patience: 30, standing: 0.3 }
+const WALKING_WARNING_M = 25 // about as rough as GPS between houses, so not closer
+
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-export const warningDistance = (speed, nearest = NEAREST_WARNING_M) => clamp(speed * SECONDS_AHEAD, nearest, FURTHEST_WARNING_M)
+export const warningDistance = (speed) => clamp(speed * SECONDS_AHEAD, NEAREST_WARNING_M, FURTHEST_WARNING_M)
 
 /** Which side the drain is on for this direction of travel, or null if that is not known. */
 export function sideFor(drain, heading) {
@@ -57,6 +61,7 @@ export function drainsOnRoute(route, drains) {
 }
 
 export function createGuide(route, drains, { walking = false } = {}) {
+  const pace = walking ? WALKING : RIDING
   const nearest = walking ? WALKING_WARNING_M : NEAREST_WARNING_M
   let line, turns, onRoute, along, offCount
   let known = []
@@ -65,6 +70,7 @@ export function createGuide(route, drains, { walking = false } = {}) {
   let speed = 0
   let arrived = false
   const warned = new Map() // drain id: how far away it was, and when it was said
+  const repeated = new Set() // ids of drains that were said and can be said again
   const turned = new Set()
 
   function setRoute(next) {
@@ -87,10 +93,10 @@ export function createGuide(route, drains, { walking = false } = {}) {
     if (!moved) moved = fix
     const gap = distance(moved, fix)
     const seconds = (fix.time - moved.time) / 1000
-    const travelled = gap >= Math.max(6, (fix.accuracy ?? 0) / 2)
-    const standing = fix.speed != null && fix.speed < 1 // then a jump of the position is only noise
+    const travelled = gap >= pace.step(fix.accuracy ?? 0)
+    const standing = fix.speed != null && fix.speed < pace.standing // then a jump of the position is only noise
     if (travelled && !standing) heading = bearing(moved, fix)
-    if (travelled || seconds > 5) {
+    if (travelled || seconds > pace.patience) {
       speed = travelled && seconds > 0 ? gap / seconds : 0
       moved = fix
     }
@@ -125,13 +131,15 @@ export function createGuide(route, drains, { walking = false } = {}) {
     // A drain between both directions of such a road has one place on the route, maybe only on the way back.
     const found = new Map(onWay.map((drain) => [drain.id, drain]))
     for (const drain of inFront(fix)) {
-      if (!(found.get(drain.id)?.metres <= drain.metres + GROUP_M)) found.set(drain.id, drain)
+      if (!(found.get(drain.id)?.metres <= drain.metres + pace.group)) found.set(drain.id, drain)
     }
     return [...found.values()].sort((a, b) => a.metres - b.metres)
   }
 
   /** Forgets that a drain was said when the rider could meet it again: passed, far away, or after a stop. */
   function forget(fix, coming, reach) {
+    // Without a speed from the phone, a walk is too slow to tell from standing. Then it is said again, which is safer.
+    const goesOn = walking ? (fix.speed ?? 1) >= pace.standing : speed > 2
     const soon = new Set(coming.filter(({ metres }) => metres <= reach).map(({ id }) => id))
     for (const drain of known) {
       const said = warned.get(drain.id)
@@ -139,9 +147,12 @@ export function createGuide(route, drains, { walking = false } = {}) {
       const metres = distance(fix, drain)
       const behind = heading != null && Math.abs(turnBetween(heading, bearing(fix, drain))) > BEHIND_DEGREES
       const again = behind
-        ? metres > LEFT_BEHIND_M && !soon.has(drain.id) // on a hairpin road it can be behind and still to come
-        : fix.time - said.time > FORGET_MS && speed > 2
-      if (again || metres > said.metres + FORGET_M) warned.delete(drain.id)
+        ? metres > pace.leftBehind && !soon.has(drain.id) // on a hairpin road it can be behind and still to come
+        : fix.time - said.time > FORGET_MS && goesOn
+      if (again || metres > said.metres + pace.forget) {
+        warned.delete(drain.id)
+        repeated.add(drain.id)
+      }
     }
   }
 
@@ -163,10 +174,12 @@ export function createGuide(route, drains, { walking = false } = {}) {
       } else offCount++
     }
 
-    const reach = warningDistance(speed, nearest)
-    const together = Math.max(walking ? WALKING_GROUP_M : GROUP_M, speed * GROUP_SECONDS)
+    const reach = walking ? nearest : warningDistance(speed)
+    const together = walking ? pace.group : Math.max(pace.group, speed * GROUP_SECONDS)
     const coming = ahead(fix, place)
     forget(fix, coming, reach)
+    // Someone who turns back on foot is at the drain before GPS shows the turn. No side is better than the wrong one.
+    if (walking) coming.filter(({ id }) => repeated.has(id)).forEach((drain) => (drain.onSide = null))
     const close = coming.filter(({ trust }) => SPOKEN.includes(trust))
     const fresh = close.filter(({ id }) => !warned.has(id))
     if (fresh[0]?.metres <= reach) {
