@@ -46,7 +46,9 @@ Run on 25 Dec 2026 on an RTX 4050 through the real API (`tools.save_results`), r
 - **The map:** all 28 photos in it are within 0.09 m of their laser position.
 - **The drains were placed by hand** on open pavement by the wall. The random ones in `rehearsal.md` cut
   through doorways, which looked wrong.
-- **Not tested:** real water, phone photos, photos from another day, the Windows laptop (task 37).
+- **On the demo laptop** (yashwin's, Windows 11, RTX 5060, task 37): the 6 photos in the zip gave the answers
+  in the table above, about 1 s per photo with this 28-photo map. Measured by yashwin's agent, issue #23.
+- **Not tested:** real water, phone photos, photos from another day.
 
 The app shows "an unknown date (public sample photos)" as the map date, because the photos have none.
 
