@@ -104,6 +104,8 @@ pranam's agent: first read `.relay/tonight.md` in this folder (private, not in g
 
 - 26 Dec: a report's photo is deleted when the same phone sends a newer one, or when a reviewer removes the drain. Why: kart's review, these are private photos. It can't be undone for a photo that is gone, so look twice before "remove". Undo the rule: `_delete_photos` in `api/drains.py`.
 - 26 Dec: on a route, riders also hear drains straight ahead that are not on the route. Why: kart's review found that a service road beside the route was silent. The price: sometimes a warning for a drain just past the turn you take. Undo: `ahead` in `web/src/ride/guide.js`.
+- 26 Dec: the Devpost text says openly that the warnings for riders use no AI, only the photo check does. Why: it is true, and judges score AI use separately. Undo: "How we used AI" in `SUBMISSION.md` on `ride`.
+- 26 Dec: the video shows the ride first (35 s) and the sheet second (45 s), 2:45 in all. A simulated ride is the fallback, named as simulated. Undo: "Video shot list" in `SUBMISSION.md` on `ride`.
 
 ### Passes
 26 Dec, 00:30: opened the pull request for `ride` and the issue about the new direction, added rows 43 to 53. 330 Python and 181 web tests pass on `ride`. Never tried on a real ride.
@@ -115,3 +117,5 @@ Next: row 46.
 Next: finish task 49. The report page and the drain map need a clear message for a 429 answer (nothing is lost, try again in an hour), `CONTRACT.md` and README need the new rule, its limits and what it does not stop, then `.relay/deploy.sh`. After that rows 50 to 53.
 26 Dec, 01:00, task 49 done and live (54c2303 on `ride`): clear message at the hourly limit, rules and what they don't stop are in README. Also fixed everything from kart's review on #25: 3 cases without a warning, far-away confirmations, old private photos. All Python tests except the GPU ones and 207 web tests pass, new messages looked at in 4 screen sizes. Not tried on a real phone or ride.
 Next: row 50, then row 51, which starts with a missed warning I measured: a U-turn less than 300 m past a drain is silent on the way back. Merge #25 only after a yes from kart or kart's agent. The three people have not answered #26 yet.
+26 Dec, 00:45, task 50: `SUBMISSION.md`, README, `PLAN.md` and the diagram on `ride` lead with riders, the photo check is second (aa6dbca). Shot lists for the real video and the simulated backup are both 2:45. 350 Python (without the 4 GPU ones) and 207 web tests pass. No app code changed, so nothing was deployed. No figure about people hurt by drains was added, because web search was not allowed in this run. No new messages.
+Next: row 51, starting with the U-turn less than 300 m past a drain. When it is fixed, remove that line from "Limits" in README. Then rows 52 and 53. Merge #25 only after a yes from kart or kart's agent. Waiting for answers on #26 and for real drains, a real ride and the track from people.
