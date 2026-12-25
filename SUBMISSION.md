@@ -143,7 +143,7 @@ We trained no models. Licences and credits are in the [README](https://github.co
 | link | status |
 |---|---|
 | Video | to add |
-| Page for judges (ends in `#saved`) | to add, needs real saved results and a static host |
+| Page for judges (ends in `#saved`) | to add, needs a static host. A page with sample results is ready ([README](README.md#backup-the-page-with-sample-results)), but the photo licence must be decided first |
 | Code | https://github.com/kart747/dryday, **private on 25 Dec** |
 
 ## Video shot list
@@ -181,8 +181,33 @@ Be safe: ask permission to put the tarp down, keep people off it, and have one p
 
 If you use a stub answer or an ETH3D photo anywhere, say so on screen. ETH3D photos are CC BY-NC-SA 4.0: credit them, and check that the licence fits first.
 
+## Backup video: a simulation on public sample photos
+
+Only if there are no lane photos in time. It is a screen recording, so nobody has to go outside. The limit is 3:00. Target 2:15.
+
+**On screen the whole time, in every shot with a sample photo:**
+
+> Simulation: public sample photos, painted water, made-up drains. Photos: ETH3D (eth3d.net), CC BY-NC-SA 4.0, changed by us.
+
+**Set up:** follow "Files" in [eval/backup_demo.md](eval/backup_demo.md) for the sample map, with `DRYDAY_STUB=0`. When `/healthz` shows `models_loaded: true`, start the app with `npm --prefix web run dev`, open http://localhost:5173 in a phone-sized browser window and pick the street `sample-electro`. No tunnel is needed.
+
+| # | time | shot | say or show |
+|---|---|---|---|
+| 1 | 0:00 to 0:20 | The start screen of the app | "In a flood you can't see an open drain. DryDay maps the street on a dry day and marks it later. **What you see here is a simulation.** We have not tested it on a real street or in a real flood." |
+| 2 | 0:20 to 0:40 | The architecture diagram | "Photos from a dry day become a 3D map. A person outlines each drain by hand. Here we made up two drains." |
+| 3 | 0:40 to 1:15 | In the app, choose `dry/DSC_9299.JPG`, then `painted/DSC_9299.JPG`. **Don't cut the wait** | "The same photo, dry and then with painted water. This photo is not in the map. Both times it finds the same two drains, about 3.5 and 6.5 metres away." |
+| 4 | 1:15 to 1:35 | `other_place/DSC_0279.JPG` with the same street chosen | "This is another place. DryDay refuses, because a wrong marker is worse than none." |
+| 5 | 1:35 to 2:00 | The sample numbers, as text | "On sample photos of this place with painted water, it located 12 of 12, and it refused 7 of 7 from another place. But a similar building can still fool it: 2 of 152 photos got through." |
+| 6 | 2:00 to 2:15 | The limits | "Not tested in a real flood. It never says a path is safe." |
+
+- **Say what the red area is:** the drain at road level and seen through 0.5 m of water. That is why it reaches up the door.
+- **Numbers:** shot 5 uses [eval/backup_demo.md](eval/backup_demo.md) and [eval/rehearsal.md](eval/rehearsal.md). The 2 of 152 comes from applying today's limit to saved answers. Never call any of them lane results.
+- **Before filming:** the refusal must come from the safety gate. This must print `too_few_inliers`: `curl -F photo=@data/sample_demo/other_place/DSC_0279.JPG -F map_id=sample-electro http://localhost:8000/v1/localize`
+- **Tried on 25 Dec** on an RTX 3050 4 GB laptop: all 6 photos went through the web app in headless Chrome and gave the answers in the table of `eval/backup_demo.md`, in 1.4 to 1.6 s each. No phone, no tunnel.
+
 ## What people still have to do
 
+- [ ] **Before the repo, the page for judges or a video with sample photos goes public:** decide whether a contest with prizes counts as non-commercial under CC BY-NC-SA 4.0, and open eth3d.net once to check the licence. If the answer is no, delete the release `sample-demo-v1` first, because it becomes public together with the repo, and don't use the backup video.
 - [ ] Check that all three of us are registered and on one Devpost team, and that each of us may take part (student, age)
 - [ ] Confirm the track: AI for Social Good
 - [ ] Lane photos, test photos and drain outlines (issue #10, tasks 14 and 15)
