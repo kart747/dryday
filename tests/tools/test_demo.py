@@ -79,6 +79,19 @@ def test_the_built_app_calls_the_address_it_was_opened_from(monkeypatch, tmp_pat
     assert all(options["check"] for _, options in calls)
 
 
+def test_only_the_copy_for_judges_is_built_without_a_server(monkeypatch, tmp_path):
+    (tmp_path / "node_modules").mkdir()
+    built = []
+    monkeypatch.setattr(demo, "WEB", tmp_path)
+    monkeypatch.setattr(demo, "need", lambda program: program)
+    monkeypatch.setattr(subprocess, "run", lambda _, env, **__: built.append(env["VITE_NO_SERVER"]))
+    monkeypatch.setenv("VITE_NO_SERVER", "1")
+    demo.build_web()
+    monkeypatch.setattr("sys.argv", ["demo", "--build"])
+    demo.main()
+    assert built == ["", "1"]
+
+
 def test_a_missing_program_is_named(monkeypatch):
     monkeypatch.setattr(demo.shutil, "which", lambda program: None)
     with pytest.raises(SystemExit, match="cloudflared"):

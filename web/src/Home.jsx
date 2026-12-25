@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDrains } from './api.js'
 import Icon from './icons.jsx'
+import { noServer } from './NoServer.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import Waterline from './Waterline.jsx'
 
@@ -17,6 +18,7 @@ function Choice({ href, icon, when, title, children }) {
 function Counts() {
   const [drains, setDrains] = useState([])
   useEffect(() => {
+    if (noServer()) return
     let open = true
     getDrains().then((list) => open && setDrains(list)).catch(() => {})
     return () => {
@@ -44,6 +46,7 @@ export default function Home() {
         </nav>
         <ThemeToggle />
       </header>
+      {noServer() && <p className="notice"><strong>Copy for judges.</strong> It works without our server: try the <a href="#ride">simulated ride</a> and the <a href="#saved">saved answers</a>.</p>}
       <div className="hero">
         <p className="headline">Know where the open drains are, <span>before the water hides them.</span></p>
         <p className="intro">People mark open drains on dry days. When it floods, DryDay <strong>speaks before each one it knows,</strong> so your eyes stay on the road.</p>

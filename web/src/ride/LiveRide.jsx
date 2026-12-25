@@ -78,7 +78,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
   // Silence must never mean "the list is missing".
   const said = useRef('ok')
   useEffect(() => {
-    if (list === 'failed') voice.say({ text: 'The drain list did not load. You will only hear spots you marked yourself.', urgent: true })
+    if (list === 'failed' || list === 'none') voice.say({ text: `${list === 'none' ? 'This copy has no drain list.' : 'The drain list did not load.'} You will only hear spots you marked yourself.`, urgent: true })
     if (list === 'ok' && said.current === 'failed') voice.say({ text: 'The drain list has loaded.', urgent: false })
     if (list !== 'loading') said.current = list
   }, [list, voice])
@@ -174,6 +174,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         {wasHidden && <p role="alert">Warnings were off while this screen was hidden. <button className="small" onClick={() => setWasHidden(false)}>OK</button></p>}
         {list === 'loading' && <p role="status">Loading the drain list. No shared warnings yet.</p>}
         {list === 'failed' && <p role="alert"><strong>The drain list did not load.</strong> You only get warnings for spots you marked.</p>}
+        {list === 'none' && <p role="alert"><strong>This copy has no shared drain list.</strong> You only get warnings for spots you marked.</p>}
         {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
         {!blind && !warning && (next || ['ok', 'old'].includes(list)) && (
           <p>{next

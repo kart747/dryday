@@ -8,8 +8,7 @@ is new each time.
 
     uv run python -m tools.demo --build
 
-only builds `web/dist`, which is also the page for judges: put it on any static host and link to
-`#saved`.
+only builds `web/dist` as the copy for judges, which needs no server: put it on any static host.
 """
 
 from __future__ import annotations
@@ -49,12 +48,13 @@ def need(program: str) -> str:
     return path
 
 
-def build_web() -> None:
+def build_web(no_server: bool = False) -> None:
     npm = need("npm")
     if not (WEB / "node_modules").exists():
         subprocess.run([npm, "ci"], cwd=WEB, check=True)
     # "/" makes the app call the address it was opened from.
-    env = {**os.environ, "VITE_API_URL": "/"}
+    # Without a server, the screens that need one say so.
+    env = {**os.environ, "VITE_API_URL": "/", "VITE_NO_SERVER": "1" if no_server else ""}
     subprocess.run([npm, "run", "build"], cwd=WEB, env=env, check=True)
 
 
@@ -106,11 +106,11 @@ def run_tunnel(cloudflared: str, port: int, mode: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Start DryDay for a phone over HTTPS")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--build", action="store_true", help="only build web/dist, then stop")
+    parser.add_argument("--build", action="store_true", help="only build web/dist, the copy for judges, then stop")
     args = parser.parse_args()
 
     if args.build:
-        return build_web()
+        return build_web(no_server=True)
     cloudflared = need("cloudflared")
     build_web()
 

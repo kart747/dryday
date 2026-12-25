@@ -128,6 +128,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, .button:focus-within
 .home { max-width: 72rem; gap: 0; padding-bottom: 1.5rem; overflow-x: clip; }
 .home .bar { margin-bottom: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 .home nav { display: none; }
+.home > .notice { margin-top: 1rem; }
 .headline { font-size: clamp(2.5rem, min(11.5vw, 1rem + 6vw), 5.25rem); font-weight: 560; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
 .headline span { color: var(--mute); }
 .hero { position: relative; z-index: 1; display: grid; justify-items: start; gap: 1rem; padding-top: clamp(1.25rem, 4vh, 4.5rem); }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { getDrains } from '../api.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
+import { noServer } from '../NoServer.jsx'
 import { useSteps } from '../steps.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
@@ -19,10 +20,11 @@ const RETRY_MS = 20_000
 const THERE_M = 30
 const TOO_FAR_M = 100_000 // also keeps the phone from working through a huge route
 
-/** The shared drains, loaded again now and then. list: "loading", "ok", "old" (from an earlier visit) or "failed". */
+/** The shared drains, loaded again now and then. list: "loading", "ok", "old" (from an earlier visit) "failed", or "none" in the copy without a server. */
 function useDrains() {
   const [state, setState] = useState({ list: 'loading', shared: [] })
   useEffect(() => {
+    if (noServer()) return setState({ list: 'none', shared: [] })
     let open = true
     let timer
     async function load() {
@@ -168,12 +170,22 @@ export default function RideScreen() {
 
   if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} onSpot={() => keepSpots(getSpots())} onEnd={end} />
 
+  const tryIt = (
+    <section>
+      <h2>Try it from here</h2>
+      <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.</p>
+      <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: sample.drains, list: 'ok', simulated: true })}>Play a simulated ride</button>
+    </section>
+  )
+
   return (
     <main className="ride-setup">
       <Header />
       {ended && <p role="status" className="notice"><strong>Ride ended.</strong> Drain warnings are off.</p>}
       <h2 ref={startHere} tabIndex={-1}>Ride with drain warnings</h2>
       <p>Set it before you leave. It speaks before each known drain, so you don't need to look at the phone.</p>
+      {noServer() && tryIt}
+      {noServer() && <section><h2>With your own position</h2></section>}
       <form onSubmit={search} role="search">
         <input ref={words} type="search" aria-label="Where are you going?" placeholder="Where are you going?" enterKeyHint="search" />
         <button type="submit" className="small">Search</button>
@@ -184,6 +196,7 @@ export default function RideScreen() {
       {!target && <p className="hint">Or tap the map where you are going.</p>}
       {busy && <p role="status">{busy}</p>}
       {problem && <p role="alert"><strong>{problem}</strong></p>}
+      {list === 'none' && <p role="alert"><strong>This copy has no shared drain list.</strong> Only spots you marked will be spoken.</p>}
       {list === 'failed' && <p role="alert"><strong>The shared drain list did not load.</strong> Only spots you marked will be spoken. It is tried again by itself.</p>}
       {list === 'old' && <p>No connection. Using the last drain list that loaded.</p>}
       {route && ['ok', 'old'].includes(list) && <Summary route={route} drains={drains} />}
@@ -193,11 +206,7 @@ export default function RideScreen() {
         <button onClick={() => (setHome(target) ? keepHome(target) : setProblem('This phone did not keep it.'))}>Save this place as Home</button>
       )}
       <p><strong>Keep this screen open.</strong> Warnings stop if you lock the phone or open another app.</p>
-      <section>
-        <h2>Try it from here</h2>
-        <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.</p>
-        <button onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: sample.drains, list: 'ok', simulated: true })}>Play a simulated ride</button>
-      </section>
+      {!noServer() && tryIt}
       {spots.length > 0 && (
         <section>
           <h2>Spots you marked</h2>

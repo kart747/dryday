@@ -205,14 +205,19 @@ The installed app needs a connection. It stores no answers on the phone, so an o
 
 ## Page for judges
 
-This page needs no DryDay server, only a static host. Fill it first (next section), then build it:
+A copy of the app that needs no DryDay server, only a static host, so it works while our laptops are off.
 
-```bash
-uv run python -m tools.demo --build
-```
+| works in the copy | needs our server, and the screen says so |
+|---|---|
+| Front page, simulated ride with voice, a ride that warns about spots you marked yourself, saved results | Reporting a drain, the drain map, reviewing, checking a new flood photo |
 
-Put the contents of `web/dist` on any static host, in any folder, and share the link with `#saved` at the end.
-Opening `index.html` as a file does not work. The live check on that page always refuses, because no API is behind it.
+The maps and the route search still come from the public OpenStreetMap services.
+
+1. **Build it.** `uv run python -m tools.demo --build` writes it to `web/dist`.
+2. **Fill the saved results** (next section). Work in a copy of `web/dist`, because every build empties it.
+3. **Try it from a plain folder.** `uv run python -m http.server 8032 --bind 127.0.0.1 -d <the copy>`, then open <http://localhost:8032>. Opening `index.html` as a file does not work.
+4. **Upload the contents of the copy.** On Cloudflare: *Workers & Pages*, create a Pages project, upload the folder. With the command line: `npx wrangler pages deploy <the copy> --project-name dryday`, after `npx wrangler login`. Any other static host works too, also in a subfolder. (Not tried by us yet.)
+5. **Check it on a phone,** with mobile data and signed out: play the simulated ride with sound, then open `#saved`.
 
 ## Fill the saved results page
 
