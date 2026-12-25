@@ -18,14 +18,17 @@ import secrets
 import sqlite3
 import uuid
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
+
+from api import videos
 
 PEOPLE_NEEDED = 3
 POSTS_PER_HOUR = 40  # from one network. A mobile operator can put many phones on one address
@@ -54,7 +57,7 @@ CREATE TABLE IF NOT EXISTS sightings (
 );
 CREATE TABLE IF NOT EXISTS posts (network TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS drains_place ON drains (lat, lon);
-"""
+""" + videos.TABLE
 _LIST = """
 SELECT d.id, d.kind, d.lat, d.lon, d.side, d.heading, d.review,
        COALESCE(SUM(s.open), 0) AS people, COALESCE(SUM(1 - s.open), 0) AS covered,
@@ -85,6 +88,7 @@ class Count(BaseModel):
 class ReviewItem(Drain):
     reviewed: bool
     photos: list[str]
+    videos: list[videos.Video]
 
 
 class Seen(BaseModel):
@@ -132,6 +136,7 @@ class Store:
     def __init__(self, folder: Path):
         self.folder = Path(folder)
         self.file = self.folder / "drains.db"
+        self.videos = self.folder / "videos"
 
     def network_name(self, address: str) -> str:
         """A code for a network that can't be turned back into its address without this server's key."""
@@ -153,15 +158,15 @@ class Store:
             fresh.unlink(missing_ok=True)
         return hmac.new(key.read_bytes(), address.encode(), hashlib.sha256).hexdigest()[:24]
 
-    def allow(self, network: str) -> bool:
-        """Counts one report or vote. False when this network sent too many in the last hour."""
+    def allow(self, network: str, cost: int = 1) -> bool:
+        """Counts one report or vote, or more for a video. False when this network sent too many in the last hour."""
         now = datetime.now(timezone.utc)
         with closing(self._open()) as db, db:
             db.execute("DELETE FROM posts WHERE at < ?", ((now - timedelta(hours=1)).isoformat(),))
             sent = db.execute("SELECT COUNT(*) FROM posts WHERE network = ?", (network,)).fetchone()[0]
-            if sent >= POSTS_PER_HOUR:
+            if sent + cost > POSTS_PER_HOUR:
                 return False
-            db.execute("INSERT INTO posts VALUES (?, ?)", (network, now.isoformat()))
+            db.executemany("INSERT INTO posts VALUES (?, ?)", [(network, now.isoformat())] * cost)
         return True
 
     def _open(self) -> sqlite3.Connection:
@@ -286,11 +291,17 @@ class Store:
             return []
         with closing(self._open()) as db:
             found = db.execute("SELECT drain_id, photo FROM sightings WHERE photo NOT NULL").fetchall()
+            films = videos.listed(self.videos, db.execute("SELECT * FROM videos").fetchall())
         photos: dict[str, list[str]] = {}
         for row in found:
             photos.setdefault(row["drain_id"], []).append(row["photo"])
         return [
-            ReviewItem(**row, reviewed=row["review"] == "confirmed", photos=photos.get(row["id"], []))
+            ReviewItem(
+                **row,
+                reviewed=row["review"] == "confirmed",
+                photos=photos.get(row["id"], []),
+                videos=films.get(row["id"], []),
+            )
             for row in rows
         ]
 
@@ -304,7 +315,35 @@ class Store:
             db.execute("UPDATE drains SET review = ? WHERE id = ?", (decision, drain_id))
             db.execute(f"DELETE FROM sightings WHERE {settled}", (drain_id,))
             db.execute("UPDATE sightings SET network = NULL WHERE drain_id = ?", (drain_id,))
+            films = []
+            if decision == "removed":
+                films = db.execute("SELECT id FROM videos WHERE drain_id = ?", (drain_id,)).fetchall()
+                db.execute("DELETE FROM videos WHERE drain_id = ?", (drain_id,))
         self._delete_photos(photos)
+        videos.delete(self.videos, films)
+
+    def add_video(self, drain_id: str, person: str, pictures: dict[str, bytes], day: date, note: str | None) -> None:
+        """The newest one of each phone is kept."""
+        video_id = videos.write(self.videos, pictures, day)
+        with closing(self._open()) as db, db:
+            old = db.execute(
+                "SELECT id FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person)
+            ).fetchall()
+            db.execute("DELETE FROM videos WHERE drain_id = ? AND person = ?", (drain_id, person))
+            db.execute(
+                "INSERT INTO videos VALUES (?, ?, ?, ?, ?)",
+                (video_id, drain_id, person, day.isoformat(), note),
+            )
+        videos.delete(self.videos, old)
+
+    def video_picture(self, video_id: str, number: int) -> Path | None:
+        """Only from folders in the database, so a made-up id can't reach another file."""
+        if not self.file.exists():
+            return None
+        with closing(self._open()) as db:
+            known = db.execute("SELECT 1 FROM videos WHERE id = ?", (video_id,)).fetchone()
+        pictures = sorted((self.videos / video_id).glob("video-*.jpg")) if known else []
+        return pictures[number] if number < len(pictures) else None
 
     def photo(self, name: str) -> Path | None:
         """Only names from the database, so a made-up name can't reach another file."""
@@ -397,6 +436,30 @@ def make_router(store: Store) -> APIRouter:
         store.see(drain_id, body.person, body.open, network)
         return existing(drain_id)
 
+    @router.post("/v1/drains/{drain_id}/video")
+    def add_video(
+        request: Request,
+        drain_id: str,
+        person: Annotated[Person, Form()],
+        filmed_on: Annotated[date, Form()],
+        pictures: list[UploadFile],
+        note: Annotated[str | None, Form(max_length=200)] = None,
+    ) -> videos.Sent:
+        """Pictures that the phone picked out of a video. A person builds the map from them."""
+        existing(drain_id)
+        try:
+            videos.check([picture.filename for picture in pictures], filmed_on)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        if not store.allow(store.network_name(address_of(request)), videos.COST):
+            raise HTTPException(429, "Too many reports from this network in one hour")
+        try:
+            cleaned = {picture.filename: clean_photo(picture.file.read()) for picture in pictures}
+        except UnreadableReportPhoto:
+            raise HTTPException(422, "A picture can't be read") from None
+        store.add_video(drain_id, person, cleaned, filmed_on, note)
+        return videos.Sent(pictures=len(cleaned))
+
     @router.get("/v1/review", dependencies=[Depends(reviewer)])
     def review_list() -> list[ReviewItem]:
         return store.review_list()
@@ -412,6 +475,13 @@ def make_router(store: Store) -> APIRouter:
         path = store.photo(name)
         if path is None:
             raise HTTPException(404, "No such photo")
+        return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @router.get("/v1/review/videos/{video_id}/{number}", dependencies=[Depends(reviewer)])
+    def video_picture(video_id: str, number: Annotated[int, PathParam(ge=0)]) -> FileResponse:
+        path = store.video_picture(video_id, number)
+        if path is None:
+            raise HTTPException(404, "No such picture")
         return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     return router
