@@ -93,3 +93,6 @@ Next: look again when pranam's agent has fixed them. The yes on the direction (#
 
 26 Dec, night: kart asked for video instead of many photos, and for another use of the idea. Pull requests: #28 (map from one video, needs p3 review), #27 (deep potholes, merged into `ride`), and the video step on the report page (into `ride`). Second look at #25: the code is a yes, the direction waits for kart.
 Next: answer the reviews. Then try the video step on a real phone.
+
+26 Dec, night: pull request #31 widens the use (underpasses that flood, live wires, warnings on foot, repair list). #29 contains it. #28 is reviewed and waits for kart, the person, to merge it into `main`.
+Next: answer reviews. No new features after this, only fixes.
