@@ -152,6 +152,10 @@ Test photos must not be in the map. Keep them all in one folder.
    ```bash
    uv run python -m tools.review_drains truth <test photos folder> maps/lane01/v1
    ```
+   If a sheet hides the corners, take two photos without moving the phone: one uncovered, one covered. Put both in the folder.
+   - **Uncovered photo:** name the phone position, choose "In this photo", click the 4 corners, and leave it unfinished. It is not a test photo, so the page says it is NOT saved. That is right.
+   - **Covered photo:** choose "Tarp or sheet over the drain", copy the corners from the uncovered photo, check them, and finish it.
+   - Do all of these before step 2. The page forgets the unfinished photos once another command changes `eval/splits.json`.
 2. **Close the marking page, then paint water on the tarp photos.** Painted photos are synthetic, and the report lists them as their own set. Look at each one before you use it. If you correct an outline later, correct it on the painted copy too.
    ```bash
    uv run python -m tools.paint_water <test photos folder>
