@@ -128,6 +128,21 @@ describe('the voice', () => {
     expect(onProblem).toHaveBeenCalledOnce()
   })
 
+  test('news about the drain list waits for a warning, a newer warning and a locked phone do not', () => {
+    phone('en-IN')
+    speechSynthesis.speaking = true
+    const { cancel } = speechSynthesis
+    const voice = createVoice()
+    voice.say(warning)
+    cancel.mockClear()
+    voice.say(line('listFailed', true))
+    expect(cancel).not.toHaveBeenCalled()
+    expect(texts()).toHaveLength(2)
+    voice.say(warning)
+    voice.say(line('hidden', true))
+    expect(cancel).toHaveBeenCalledTimes(2)
+  })
+
   test('a warning that was cut off by a newer one is not repeated', () => {
     phone('hi-IN')
     createVoice(undefined, 'hi').say(warning)

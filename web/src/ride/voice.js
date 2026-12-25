@@ -1,5 +1,7 @@
 import { LANGUAGES, textIn } from './words.js'
 
+const LONGEST_WARNING_MS = 12_000 // some browsers say they are still speaking when they are not
+
 /** This phone's voice for a language. One that works without a connection comes first. */
 export function voiceFor(language) {
   const { codes } = LANGUAGES[language]
@@ -16,6 +18,7 @@ export function createVoice(onProblem = () => {}, language = 'en', onEnglish = (
   const speech = window.speechSynthesis
   let sound = null
   let english = language === 'en'
+  let warnedAt = -Infinity
 
   function tone() {
     if (!sound) return
@@ -54,7 +57,10 @@ export function createVoice(onProblem = () => {}, language = 'en', onEnglish = (
       tone()
     }
     if (!speech) return onProblem()
-    if (message.urgent) speech.cancel() // a drain can't wait for a turn to be read out
+    // A drain can't wait for a turn to be read out. But a warning is said once, so news about the list waits for it.
+    const warning = speech.speaking && Date.now() - warnedAt < LONGEST_WARNING_MS
+    if (message.urgent && !(warning && message.name.startsWith('list'))) speech.cancel()
+    if (message.name === 'warning') warnedAt = Date.now()
     const voice = english ? null : voiceFor(language)
     if (voice) {
       speak(textIn(language, message), LANGUAGES[language].tag, () => {
