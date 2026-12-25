@@ -16,6 +16,8 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 
 ## How it works
 
+![DryDay architecture](docs/architecture.png)
+
 **On a dry day, once per street**
 
 1. A person takes 60 to 100 overlapping photos and measures one distance with a tape.

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Arial, Helvetica, sans-serif">
+<title>DryDay architecture: a dry-day map feeds a flood-day locator that can refuse</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker></defs>
+<rect width="1500" height="900" fill="#fff"/>
+<text x="40" y="45" font-size="22" font-weight="700" fill="#475569" text-anchor="start">DRY DAY: once per street, on a computer</text>
+<rect x="40" y="65" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="190.0" y="101" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">1. Photograph</text>
+<text x="190.0" y="131" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">60 to 100 photos</text>
+<text x="190.0" y="156" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">one tape-measured distance</text>
+<text x="190.0" y="181" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">marked road spots</text>
+<rect x="420" y="65" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="570.0" y="101" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">2. Build the 3D map</text>
+<text x="570.0" y="131" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">ALIKED + LightGlue (AI)</text>
+<text x="570.0" y="156" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">COLMAP</text>
+<text x="570.0" y="181" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">scale and road plane</text>
+<rect x="800" y="65" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="950.0" y="101" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">3. Outline the drains</text>
+<text x="950.0" y="131" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">by hand, in 2+ photos</text>
+<text x="950.0" y="156" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">a person confirms</text>
+<text x="950.0" y="181" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">rejected if they disagree</text>
+<rect x="1180" y="65" width="280" height="145" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="1320.0" y="101" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">Map of the street</text>
+<text x="1320.0" y="131" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">3D points and features</text>
+<text x="1320.0" y="156" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">confirmed drains</text>
+<text x="1320.0" y="181" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">date of the map</text>
+<path d="M340 137H417" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<path d="M720 137H797" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<path d="M1100 137H1177" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<text x="40" y="330" font-size="22" font-weight="700" fill="#475569" text-anchor="start">FLOOD: one photo at a time</text>
+<rect x="40" y="350" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="190.0" y="386" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">4. Take one photo</text>
+<text x="190.0" y="416" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">phone web app (React)</text>
+<text x="190.0" y="441" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">from dry ground</text>
+<text x="190.0" y="466" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">sent to FastAPI</text>
+<rect x="420" y="350" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="570.0" y="386" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">5. Mask</text>
+<text x="570.0" y="416" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">UperNet (AI) hides water,</text>
+<text x="570.0" y="441" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">road, people,</text>
+<text x="570.0" y="466" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">vehicles and sky</text>
+<rect x="800" y="350" width="300" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="950.0" y="386" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">6. Match</text>
+<text x="950.0" y="416" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">ALIKED + LightGlue (AI)</text>
+<text x="950.0" y="441" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">against every</text>
+<text x="950.0" y="466" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">photo in the map</text>
+<rect x="1180" y="350" width="280" height="145" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+<text x="1320.0" y="386" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">7. Find the camera</text>
+<text x="1320.0" y="416" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">position from 3D matches</text>
+<text x="1320.0" y="441" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">solved 50 more times</text>
+<text x="1320.0" y="466" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">for the uncertainty</text>
+<path d="M340 422H417" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<path d="M720 422H797" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<path d="M1100 422H1177" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<path d="M1320 210V275H950V347" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<text x="1135" y="264" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">3D points and features</text>
+<rect x="1060" y="600" width="400" height="170" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+<text x="1260.0" y="636" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">8. Safety gate</text>
+<text x="1260.0" y="666" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">plain code, no AI</text>
+<text x="1260.0" y="691" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">5 checks: matches, share, spread,</text>
+<text x="1260.0" y="716" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">uncertainty, camera height</text>
+<text x="1260.0" y="741" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">all must pass</text>
+<path d="M1320 495V597" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<rect x="500" y="565" width="440" height="115" rx="12" fill="#fee2e2" stroke="#b91c1c" stroke-width="2"/>
+<text x="720.0" y="601" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">9a. Show mapped drains</text>
+<text x="720.0" y="631" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">red danger zone, or a warning</text>
+<text x="720.0" y="656" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">never says a path is safe</text>
+<rect x="500" y="730" width="440" height="115" rx="12" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+<text x="720.0" y="766" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">9b. Refuse</text>
+<text x="720.0" y="796" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">“Can&#x27;t locate this street.</text>
+<text x="720.0" y="821" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">Don&#x27;t walk through the water.”</text>
+<path d="M1060 640H943" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<text x="1000" y="630" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">pass</text>
+<path d="M1060 740H1000V787H943" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<text x="1030" y="775" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">fail</text>
+<path d="M1460 137H1482V535H720V562" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#a)"/>
+<text x="850" y="526" font-size="18" font-weight="400" fill="#0f172a" text-anchor="middle">confirmed drains</text>
+</svg>
