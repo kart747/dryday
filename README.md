@@ -165,7 +165,7 @@ Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside 
 | Within 10 s, or all with all | 1 map with all 55 pictures, but with a fold warning. An earlier all-with-all map of this video was folded |
 | Within 3 s, 1 picture a second | 2 parts, no warning. Within 5 s: fold warning |
 
-One video is not proof for other streets. Always compare the printed size with the real one.
+**With `--neighbours`, "no fold warning" is weaker proof.** Pictures far apart in time are never matched, so they can't speak against the map. We checked the two parts above against all pairs afterwards. The house side held up (113 strong pairs more than 3 s apart, none against it). The garden side has one picture that disagrees, at 5.05 s, which the build did not report. So always compare the printed size with the real one. One video is also no proof for other streets.
 
 ## Measure the accuracy
 

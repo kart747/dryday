@@ -155,6 +155,7 @@ def test_a_split_video_keeps_the_part_with_the_marks_not_the_biggest(
     out = build_map(lane_photos, tmp_path / "lane" / "v1", captured_on=DAY, log=quiet, neighbours=12)
     stats = json.loads((out / "manifest.json").read_text())["stats"]
     assert stats["photos_not_in_map"] == first
+    assert stats["neighbours"] == 12
 
 
 def test_existing_map_is_never_overwritten(lane_photos, tmp_path):

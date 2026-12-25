@@ -280,6 +280,7 @@ def build_map(
             "camera_height_m": [round(float(v), 2) for v in (min(heights), max(heights))],
             "walk_m": [round(v, 1) for v in walk],
             "photos_against_map": against,
+            "neighbours": neighbours,  # then only pictures close in time could speak against the map
         },
     }
 
