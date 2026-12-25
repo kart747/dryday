@@ -9,10 +9,11 @@ as a folder of photos. See "Map a street" in README.
 from __future__ import annotations
 
 import argparse
-import mmap
+import os
 import struct
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import BinaryIO
 
 import cv2
 from PIL import Image
@@ -27,14 +28,42 @@ def local_day(utc: datetime) -> date:
     return utc.astimezone().date()
 
 
+def _box(file: BinaryIO, name: bytes, end: int) -> int | None:
+    """Goes to the contents of the next box with this name, before `end`. Returns where it ends, or None.
+
+    The name can also turn up by chance in the picture data, so the bytes are not just searched for it.
+    """
+    at = file.tell()
+    while at + 8 <= end:
+        file.seek(at)
+        size, kind = struct.unpack(">I4s", file.read(8))
+        start = at + 8
+        if size == 1 and at + 16 <= end:  # a box over 4 GB
+            (size,) = struct.unpack(">Q", file.read(8))
+            start = at + 16
+        elif size == 0:  # up to the end of the file
+            size = end - at
+        if size < start - at:
+            return None
+        if kind == name:
+            return min(at + size, end)
+        at += size
+    return None
+
+
 def day_in(video: Path) -> str | None:
     """The day in the header of an MP4 or MOV file, or None. The header has it in UTC."""
-    with open(video, "rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
-        at = data.rfind(b"mvhd")
-        if at < 0 or at + 16 > len(data):
-            return None
-        wide = data[at + 4] == 1
-        (seconds,) = struct.unpack(">Q" if wide else ">I", data[at + 8 : at + (16 if wide else 12)])
+    with open(video, "rb") as file:
+        end = file.seek(0, os.SEEK_END)
+        file.seek(0)
+        for name in (b"moov", b"mvhd"):
+            end = _box(file, name, end)
+            if end is None:
+                return None
+        header = file.read(12)
+    if len(header) < 12:
+        return None
+    (seconds,) = struct.unpack(">Q" if header[0] == 1 else ">I", header[4 : 12 if header[0] == 1 else 8])
     try:
         filmed = datetime(1904, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=seconds)
     except OverflowError:

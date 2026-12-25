@@ -65,6 +65,18 @@ def test_day_comes_from_the_video_in_local_time(tmp_path, monkeypatch):
     assert video_frames.day_in(video) == "2026-12-25"
 
 
+def test_the_day_is_not_read_from_picture_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(video_frames, "local_day", lambda utc: utc.date())
+    video = make_video(tmp_path / "v.mp4", seconds=1)
+    set_mvhd(video, int((date(2026, 12, 25) - date(1904, 1, 1)).days * 86400 + 3600))
+    data = b"mvhd" + struct.pack(">II", 0, int((date(2009, 1, 1) - date(1904, 1, 1)).days * 86400))
+    pictures = struct.pack(">I4s", 8 + len(data), b"mdat") + data
+    video.write_bytes(video.read_bytes() + pictures)  # phones that write the header first
+    assert video_frames.day_in(video) == "2026-12-25"
+    video.write_bytes(pictures)
+    assert video_frames.day_in(video) is None
+
+
 def test_video_without_a_day_asks_for_it(tmp_path):
     video = make_video(tmp_path / "v.mp4", seconds=1)
     set_mvhd(video, 0)
