@@ -10,7 +10,7 @@ import json
 import shutil
 import tempfile
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -25,6 +25,7 @@ from mapping.capture import PhotoInfo
 MIN_PHOTOS = 3
 MIN_MATCHES = 15  # COLMAP ignores photo pairs with fewer
 MIN_SHARE_IN_MAP = 0.5
+MIN_VIDEO_PART = 10  # pictures. A fast turn splits a video, and each part is a map of its own
 # Signs of a folded map, chosen on public sample photos: see "Folded maps" in eval/rehearsal.md.
 FOLD_MIN_MATCHES = 100
 FOLD_MIN_TURN_DEG = 20.0
@@ -125,10 +126,12 @@ def photos_against_map(rec, turns: dict[tuple[str, str], tuple[int, np.ndarray]]
     return sorted(name for name in total if against[name] >= FOLD_MIN_SHARE * total[name])
 
 
-def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print):
+def reconstruct(
+    features, matches, infos: dict[str, PhotoInfo], log: Log = print, marked: Collection[str] = ()
+):
     """Camera positions and 3D points, in arbitrary units.
 
-    Returns the largest model, and the turns between photo pairs for `photos_against_map`.
+    Returns the model with the most `marked` photos, or else the largest, and the turns between photo pairs for `photos_against_map`.
     """
     import pycolmap
 
@@ -153,9 +156,14 @@ def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print
         models = pycolmap.incremental_mapping(work / "database.db", work, work / "sfm", options)
     if not models:
         raise ValueError("no 3D map could be built. Add photos with more overlap and texture")
-    best = max(models.values(), key=lambda m: m.num_reg_images())
+
+    def rank(model):
+        names = {image.name for image in model.images.values() if image.has_pose}
+        return len(names & set(marked)), len(names)
+
+    best = max(models.values(), key=rank)
     log(
-        f"{len(models)} model(s), largest has {best.num_reg_images()} of {len(features)} photos, "
+        f"{len(models)} model(s), the one kept has {best.num_reg_images()} of {len(features)} photos, "
         f"{best.num_points3D()} points, {best.compute_mean_reprojection_error():.2f} px error"
     )
     return best, turns
@@ -222,11 +230,20 @@ def build_map(
             features[name] = local_features.extract(capture.load_photo(path))
     log(f"features from {len(features)} photos")
 
-    rec, turns = reconstruct(features, match_all(features, log, neighbours), infos, log)
+    # A video can fall apart into good maps of its parts. Then the part with the marks is the right one.
+    is_video = neighbours is not None
+    rec, turns = reconstruct(
+        features,
+        match_all(features, log, neighbours),
+        infos,
+        log,
+        marked=marked.photos() if is_video else (),
+    )
     against = photos_against_map(rec, turns)
     in_map = {image.name for image in rec.images.values() if image.has_pose}
     outside = sorted(features.keys() - in_map)
-    if len(in_map) < MIN_SHARE_IN_MAP * len(features):
+    needed = MIN_VIDEO_PART if is_video else MIN_SHARE_IN_MAP * len(features)
+    if len(in_map) < needed:
         raise ValueError(
             f"only {len(in_map)} of {len(features)} photos fit together. Missing: {outside}"
         )
