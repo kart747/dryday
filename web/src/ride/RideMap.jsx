@@ -15,7 +15,8 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
   pick.current = onPick
 
   useEffect(() => {
-    const view = L.map(box.current, { zoomControl: false }).setView(pair(start), 15)
+    // No zoom animation, because one can outlive the map and fail.
+    const view = L.map(box.current, { zoomControl: false, zoomAnimation: false }).setView(pair(start), 15)
     L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19 }).addTo(view)
     view.on('click', ({ latlng }) => pick.current?.({ lat: latlng.lat, lon: latlng.lng }))
     const resized = new ResizeObserver(() => view.invalidateSize())
@@ -37,7 +38,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
       L.polyline(line, { color: '#fff', weight: 11, interactive: false }).addTo(map.current),
       L.polyline(line, { color: '#1f5fd0', weight: 6, interactive: false }).addTo(map.current),
     ]
-    if (!dot.current) map.current.fitBounds(layers[1].getBounds(), { padding: [30, 30] })
+    if (!dot.current) map.current.fitBounds(layers[1].getBounds(), { padding: [30, 30], animate: false })
     return () => layers.forEach((layer) => layer.remove())
   }, [route])
 
@@ -69,7 +70,7 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
         zIndexOffset: 1000,
         icon: L.divIcon({ className: 'rider-pin', html: '<i></i>', iconSize: [34, 34] }),
       }).addTo(map.current)
-      map.current.setView(pair(rider), 17, { animate: false }) // the pan below would stop an animated zoom
+      map.current.setView(pair(rider), 17)
     }
     dot.current.setLatLng(pair(rider))
     const arrow = dot.current.getElement().firstChild

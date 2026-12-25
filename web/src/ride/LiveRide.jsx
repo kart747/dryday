@@ -145,8 +145,10 @@ export default function LiveRide({ route: firstRoute, target, drains: firstDrain
         )}
         {note && <p role="status">{note}</p>}
         <button className="primary" onClick={markHere}><strong>Hazard here</strong></button>
-        {simulated && !state?.arrived && <button onClick={skip}>Skip to the next drain</button>}
-        <button onClick={onEnd}>End ride</button>
+        <div className="ride-more">
+          {simulated && !state?.arrived && <button onClick={skip}>Next drain</button>}
+          <button onClick={onEnd}>End ride</button>
+        </div>
       </div>
     </main>
   )
