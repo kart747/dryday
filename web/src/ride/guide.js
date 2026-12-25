@@ -7,12 +7,14 @@
  */
 import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { bearing, closest, distance, measure, turnBetween } from './geo.js'
+import { kindOf } from './kinds.js'
 import { line as spoken } from './words.js'
 
 const SECONDS_AHEAD = 12 // 100 m at 30 km/h
 const NEAREST_WARNING_M = 50
 const FURTHEST_WARNING_M = 250
 const GROUP_SECONDS = 7 // about as long as a warning takes to say, so the next one does not cut it off
+const GROUP_SECONDS_ADVICE = 10 // with what to do about a live wire it took Chrome 7.7 s in English and 8.8 s in Hindi
 const PASSED_M = 15
 const BEHIND_DEGREES = 120
 const FORGET_MS = 2 * 60_000 // the rider stopped on the way to it
@@ -175,7 +177,12 @@ export function createGuide(route, drains, { walking = false } = {}) {
     }
 
     const reach = walking ? nearest : warningDistance(speed)
-    const together = walking ? pace.group : Math.max(pace.group, speed * GROUP_SECONDS)
+    /** The drains of a sorted list that go in one warning with its first. */
+    const together = (list) => {
+      const within = (seconds) => list.filter(({ metres }) => metres <= list[0].metres + Math.max(pace.group, walking ? 0 : speed * seconds))
+      const group = within(GROUP_SECONDS)
+      return group.some((drain) => kindOf(drain).advice) ? within(GROUP_SECONDS_ADVICE) : group
+    }
     const coming = ahead(fix, place)
     forget(fix, coming, reach)
     // Someone who turns back on foot is at the drain before GPS shows the turn. No side is better than the wrong one.
@@ -184,7 +191,7 @@ export function createGuide(route, drains, { walking = false } = {}) {
     const fresh = close.filter(({ id }) => !warned.has(id))
     if (fresh[0]?.metres <= reach) {
       const [{ metres }] = fresh
-      const group = fresh.filter((drain) => drain.metres <= metres + together)
+      const group = together(fresh)
       const another = close.some((drain) => warned.has(drain.id) && drain.metres <= metres)
       say.push(spoken('warning', true, group, metres, another, walking))
       group.forEach((drain) => warned.set(drain.id, { metres: Math.max(drain.metres, distance(fix, drain)), time: fix.time }))
@@ -209,7 +216,7 @@ export function createGuide(route, drains, { walking = false } = {}) {
 
     // The screen shows the same group of drains as the voice says.
     const first = close[0]?.metres <= reach ? close[0] : null
-    const group = first && close.filter(({ metres }) => metres <= first.metres + together)
+    const group = first && together(close)
 
     const next = coming[0] ?? null
     return {

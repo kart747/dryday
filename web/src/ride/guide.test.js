@@ -330,3 +330,17 @@ describe('on foot', () => {
     expect(said[0]).toBeGreaterThan(8)
   })
 })
+
+test.each([['wire', 60], ['wire', 70], ['underpass', 60]])('a %s warning is not cut off by a drain %i m further', (kind, gap) => {
+  const metre = 1 / 111_195
+  const at = (north, more) => ({ lat: north * metre, lon: 0, trust: 'confirmed', side: null, heading: null, ...more })
+  const guide = createGuide(null, [at(300, { id: 'first', kind }), at(300 + gap, { id: 'next', kind: 'drain' })])
+  const said = []
+  for (let second = 0; second < 50; second++) {
+    const { say } = guide.update({ ...at(second * 8.33), accuracy: 5, speed: 8.33, heading: 0, time: second * 1000 })
+    say.forEach(({ text }) => said.push({ second, text }))
+  }
+  // Said in Hindi by Chrome, the longest one takes 8.8 s.
+  expect(said[0].text).toMatch(/^2 hazards/)
+  said.slice(1).forEach(({ second }, i) => expect(second - said[i].second).toBeGreaterThanOrEqual(9))
+})
