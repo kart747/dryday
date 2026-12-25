@@ -19,7 +19,7 @@ const trustText = ({ trust }) => (trust === 'confirmed' ? 'Confirmed open drain'
 const metresText = (metres) => (metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 
 function DrainCard({ drain, onChange }) {
-  const [state, setState] = useState('ready') // ready, sending, open, covered, failed
+  const [state, setState] = useState('ready') // ready, sending, open, covered, failed, full
 
   async function say(open) {
     if (state === 'sending') return
@@ -27,8 +27,8 @@ function DrainCard({ drain, onChange }) {
     try {
       onChange(await sendSeen(drain.id, getPerson(), open))
       setState(open ? 'open' : 'covered')
-    } catch {
-      setState('failed')
+    } catch (error) {
+      setState(error.status === 429 ? 'full' : 'failed')
     }
   }
 
@@ -42,6 +42,7 @@ function DrainCard({ drain, onChange }) {
       {state === 'open' && <p role="status">Thank you. Noted as still open.</p>}
       {state === 'covered' && <p role="status">Thank you. The warning stays until a reviewer has checked it.</p>}
       {state === 'failed' && <p role="alert">Not sent. Check your connection and try again. If it keeps failing, a reviewer may have removed this drain.</p>}
+      {state === 'full' && <p role="alert">Not sent. Too many answers came from your network in the last hour. Try again later, at most an hour from now, or use another network.</p>}
       <p>Seen it today, on dry ground?</p>
       <div className="row">
         <button onClick={() => say(true)}>Still open</button>

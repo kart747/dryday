@@ -98,7 +98,7 @@ function Sent({ drain, onMore }) {
       {drain.trust === 'confirmed' ? (
         <p>This drain is confirmed, so riders hear a warning before it.</p>
       ) : (
-        <p>It is on the map as &ldquo;reported&rdquo;. Riders hear it once a reviewer confirms it, or 3 phones have reported it. {drain.people} so far.</p>
+        <p>It is on the map as &ldquo;reported&rdquo;. Riders hear it once a reviewer confirms it, or phones on 3 different networks have reported it. So far: {drain.people} phone{drain.people === 1 ? '' : 's'}.</p>
       )}
       <a className="button primary" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
       <a className="button" href={`#map/${drain.id}`}>See it on the map</a>
@@ -121,7 +121,7 @@ export default function ReportScreen({ spotId }) {
   const [known, setKnown] = useState([])
   const [asked, setAsked] = useState(0) // one more: load them again
   const [same, setSame] = useState(null) // a drain id, or 'new'
-  const [state, setState] = useState('ready') // ready, sending, failed
+  const [state, setState] = useState('ready') // ready, sending, failed, full
   const [sent, setSent] = useState(null)
 
   function locate() {
@@ -191,8 +191,8 @@ export default function ReportScreen({ spotId }) {
       if (spot) removeSpot(spot.id)
       setSent(drain)
       setState('ready')
-    } catch {
-      setState('failed')
+    } catch (error) {
+      setState(error.status === 429 ? 'full' : 'failed')
       // The answer may have been lost, or the drain removed, so look at the list again.
       setAsked(asked + 1)
     }
@@ -239,6 +239,7 @@ export default function ReportScreen({ spotId }) {
       {!(closest && same === closest.id) && <Side side={side} onSide={setSide} />}
       <div className="send">
         {state === 'failed' && <p role="alert"><strong>Not sent.</strong> The server did not take it. Try again, nothing on this page is lost.</p>}
+        {state === 'full' && <p role="alert"><strong>Not sent yet.</strong> Too many reports came from your network in the last hour. Keep this page open, nothing on it is lost. Send it again later, at most an hour from now, or use another network.</p>}
         {missing && <p id="missing">{missing}</p>}
         <button className="primary" aria-disabled={Boolean(missing) || state === 'sending'} aria-describedby={missing ? 'missing' : undefined} onClick={submit}>
           <strong>{state === 'sending' ? 'Sending' : 'Send the report'}</strong>

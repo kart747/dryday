@@ -12,6 +12,7 @@ const NOTE_MS = 5000
 const SAME_SPOT_M = 15
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const LOST = 'GPS signal lost. Drain warnings are paused.'
+const DENIED = 'No access to your location, so there are no drain warnings.'
 const metresText = (metres) => (metres < 15 ? 'Here' : metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
 
@@ -111,8 +112,9 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
     function onState(next) {
       setGps(next)
       if (next === 'lost') voice.say({ text: LOST, urgent: true })
+      if (next === 'denied') voice.say({ text: DENIED, urgent: true })
       if (next === 'ok' && lost) voice.say({ text: 'GPS is back. Drain warnings are on.', urgent: false })
-      lost = next === 'lost'
+      lost = next !== 'ok'
     }
 
     player.current = simulated ? simulate(firstRoute, onFix) : followGps(onFix, onState)
@@ -161,7 +163,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         <div className="ride-alert blind" role="alert">
           {gps === 'waiting' && 'Looking for GPS. No drain warnings yet.'}
           {gps === 'lost' && LOST}
-          {gps === 'denied' && 'No access to your location, so there are no drain warnings. Allow it in the browser settings.'}
+          {gps === 'denied' && `${DENIED} Allow it in the browser settings.`}
         </div>
       ) : (
         <div className="ride-turn">

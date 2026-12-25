@@ -120,7 +120,7 @@ export const countDrains = () => getJson('/v1/drains/count')
 
 async function send(path, options) {
   const response = await fetch(API_URL + path, { ...options, signal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS) })
-  if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+  if (!response.ok) throw Object.assign(new Error(`${path} answered ${response.status}`), { status: response.status })
   return response.json()
 }
 const asJson = (body, headers) => ({
@@ -129,7 +129,7 @@ const asJson = (body, headers) => ({
   body: JSON.stringify(body),
 })
 
-/** Sends a report: { photo, lat, lon, side, heading, same_as, person }. Throws if it didn't arrive. */
+/** Sends a report: { photo, lat, lon, side, heading, same_as, person }. Throws if it didn't arrive, with status 429 when this network sent too many. */
 export function sendReport(report) {
   const body = new FormData()
   for (const [name, value] of Object.entries(report)) if (value != null) body.append(name, value)

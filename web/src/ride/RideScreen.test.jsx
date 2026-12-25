@@ -146,6 +146,9 @@ test('no location permission says there are no warnings', async () => {
   await startRide()
   act(() => gps.fail({ code: 1 }))
   expect(screen.getByRole('alert').textContent).toMatch(/no drain warnings/)
+  expect(said.at(-1)).toMatch(/No access to your location.*no drain warnings/)
+  fix(100) // allowed again
+  expect(said.at(-1)).toMatch(/GPS is back/)
 })
 
 test('"Hazard here" is kept on the phone and warns on the next ride', async () => {

@@ -274,3 +274,35 @@ def test_a_file_from_before_the_network_rule_still_works(client, folder):
     for n in (2, 3):
         last = client.post("/v1/drains/d-old/seen", json={"person": phone(n), "open": True}, headers=network(n))
     assert (last.json()["people"], last.json()["trust"]) == (3, "confirmed")
+
+
+def photos_in(folder):
+    return len(list((folder / "photos").iterdir()))
+
+
+def test_photos_go_when_they_are_replaced_or_the_drain_is_removed(client, folder):
+    small = jpeg((64, 64))
+    drain = report(client, 1, photo=small).json()["id"]
+    report(client, 1, photo=small)  # sent again
+    assert photos_in(folder) == 1
+    report(client, 1)  # without a photo, the old one stays
+    report(client, 2, photo=small, same_as=drain)
+    assert photos_in(folder) == 2
+    client.post(f"/v1/review/{drain}", json={"decision": "removed"}, headers=KEY)
+    assert photos_in(folder) == 0
+
+
+def test_confirming_keeps_the_photos_except_of_a_phone_that_said_covered(client, folder):
+    small = jpeg((64, 64))
+    drain = report(client, 1, photo=small).json()["id"]
+    report(client, 2, photo=small, same_as=drain)
+    client.post(f"/v1/drains/{drain}/seen", json={"person": phone(2), "open": False}, headers=network(2))
+    client.post(f"/v1/review/{drain}", json={"decision": "confirmed"}, headers=KEY)
+    assert photos_in(folder) == 1
+
+
+def test_the_same_drain_can_not_be_far_away(client):
+    drain = report(client, 1).json()["id"]
+    assert report(client, 2, same_as=drain, lat=HERE["lat"] + 0.0002).json()["people"] == 2  # 22 m
+    assert report(client, 3, same_as=drain, lat=40).status_code == 422
+    assert client.get(f"/v1/drains/{drain}").json()["people"] == 2

@@ -144,6 +144,27 @@ test('a report that did not arrive is not called sent, and can be sent again', a
   expect(await screen.findByText('Reported. Thank you.')).toBeTruthy()
 })
 
+test('too many reports from one network: it says what to do, and keeps the report', async () => {
+  server.post = () => json({}, 429)
+  render(<ReportScreen />)
+  await addPhoto()
+  await click('Send the report')
+  expect((await screen.findByText('Not sent yet.')).parentElement.textContent).toMatch(/nothing on it is lost.*an hour/)
+  expect(screen.getByAltText('Your photo of the drain')).toBeTruthy()
+  server.post = () => json(drain)
+  await click('Send the report')
+  expect(await screen.findByText('Reported. Thank you.')).toBeTruthy()
+})
+
+test('too many answers from one network are not called sent on the map', async () => {
+  server.list = () => json([drain])
+  server.post = () => json({}, 429)
+  render(<DrainMap drainId="d-1" />)
+  await click('Still open')
+  expect(await screen.findByText(/Not sent. Too many answers/)).toBeTruthy()
+  expect(screen.queryByText(/Noted as still open/)).toBeNull()
+})
+
 test('a spot marked on a ride can be reported without a photo, and then leaves the phone', async () => {
   localStorage.setItem('dryday.spots', JSON.stringify([{ id: 'own-1', ...HERE, accuracy: 9, trust: 'own' }]))
   render(<ReportScreen spotId="own-1" />)

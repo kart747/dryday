@@ -1,8 +1,9 @@
 """Drains that people report, how far each one is trusted, and the review. One SQLite file.
 
 A drain is "reported" until a reviewer confirms it or PEOPLE_NEEDED phones on as many networks have
-reported it, so one person can't easily play three. Only confirmed drains are spoken to riders. A person saying "it is covered now" never removes a warning,
-because a wrong one could hurt somebody. Only a reviewer removes a drain.
+reported it, so one person can't easily play three. Only confirmed drains are spoken to riders. A
+person saying "it is covered now" never removes a warning, because a wrong one could hurt somebody.
+Only a reviewer removes a drain.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import hashlib
 import hmac
 import io
 import ipaddress
+import math
 import os
 import secrets
 import sqlite3
@@ -27,6 +29,7 @@ from pydantic import BaseModel, Field
 
 PEOPLE_NEEDED = 3
 POSTS_PER_HOUR = 40  # from one network. A mobile operator can put many phones on one address
+SAME_DRAIN_M = 50  # the web app asks "is it the same one?" up to 25 m
 PHOTO_SIDE_PX = 1600
 WHOLE_LIST = 2000  # up to here a phone gets every drain at once, which also works offline
 CELLS_PER_DEGREE = 100  # about 1.1 km each. The web app uses the same squares
@@ -108,6 +111,11 @@ def clean_photo(data: bytes) -> bytes:
     except Exception as error:  # Pillow raises many types for damaged files
         raise UnreadableReportPhoto(str(error)) from error
     return out.getvalue()
+
+
+def metres_between(lat, lon, drain: Drain) -> float:
+    north, east = drain.lat - lat, (drain.lon - lon + 180) % 360 - 180
+    return 111_195 * math.hypot(north, east * math.cos(math.radians(lat)))
 
 
 def address_of(request: Request) -> str:
@@ -235,6 +243,10 @@ class Store:
             (self.folder / "photos" / name).write_bytes(photo)
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with closing(self._open()) as db, db:
+            old = db.execute(
+                "SELECT photo FROM sightings WHERE drain_id = ? AND person = ? AND photo NOT NULL",
+                (drain_id, person),
+            ).fetchall()
             db.execute(
                 """INSERT INTO sightings (drain_id, person, open, at, photo, network)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -249,6 +261,13 @@ class Store:
                 WHERE drain_id = ? AND open)""",
                 (drain_id, PEOPLE_NEEDED, drain_id),
             )
+        if name:
+            self._delete_photos(old)
+
+    def _delete_photos(self, rows: list[sqlite3.Row]) -> None:
+        """After the database let go of them, so it never names a photo that is gone."""
+        for row in rows:
+            (self.folder / "photos" / row["photo"]).unlink(missing_ok=True)
 
     def review_list(self) -> list[ReviewItem]:
         """Drains nobody reviewed, then those that people say are covered now."""
@@ -270,11 +289,16 @@ class Store:
         ]
 
     def decide(self, drain_id: str, decision: str) -> None:
+        """Votes that a decision settles go, and their photos with them, because those are private."""
+        settled = "drain_id = ?" + (" AND open = 0" if decision == "confirmed" else "")
         with closing(self._open()) as db, db:
+            photos = db.execute(
+                f"SELECT photo FROM sightings WHERE {settled} AND photo NOT NULL", (drain_id,)
+            ).fetchall()
             db.execute("UPDATE drains SET review = ? WHERE id = ?", (decision, drain_id))
+            db.execute(f"DELETE FROM sightings WHERE {settled}", (drain_id,))
             db.execute("UPDATE sightings SET network = NULL WHERE drain_id = ?", (drain_id,))
-            if decision == "confirmed":  # the reviewer has seen the "covered" votes and disagrees
-                db.execute("DELETE FROM sightings WHERE drain_id = ? AND open = 0", (drain_id,))
+        self._delete_photos(photos)
 
     def photo(self, name: str) -> Path | None:
         """Only names from the database, so a made-up name can't reach another file."""
@@ -348,8 +372,8 @@ def make_router(store: Store) -> APIRouter:
             picture = clean_photo(photo.file.read()) if photo else None
         except UnreadableReportPhoto:
             raise HTTPException(422, "The photo can't be read") from None
-        if same_as:
-            existing(same_as)
+        if same_as and metres_between(lat, lon, existing(same_as)) > SAME_DRAIN_M:
+            raise HTTPException(422, "That drain is too far from this place to be the same one")
         if side is None or heading is None:  # a side means nothing without a direction
             side = heading = None
         drain_id = same_as or store.same_report(lat, lon, person) or store.add(lat, lon, side, heading)

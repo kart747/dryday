@@ -102,14 +102,8 @@ export function createGuide(route, drains) {
     if (fix.heading != null && speed > 1.5) heading = fix.heading // GPS direction is noise when standing
   }
 
-  /** Drains ahead with the distance to each, nearest first. */
-  function ahead(fix, place) {
-    if (place) {
-      return onRoute
-        .map((drain) => ({ ...drain, metres: drain.along - place.along }))
-        .filter(({ metres }) => metres > -PASSED_M)
-        .map((drain) => ({ ...drain, metres: Math.max(0, drain.metres) }))
-    }
+  /** Drains roughly in front of the rider, wherever the route goes. */
+  function inFront(fix) {
     return known
       .map((drain) => ({ ...drain, metres: distance(fix, drain), onSide: sideFor(drain, heading) }))
       .filter((drain) => {
@@ -122,7 +116,18 @@ export function createGuide(route, drains) {
           drain.metres * Math.sin((angle * Math.PI) / 180) <= ROAD_HALF_WIDTH_M + 10
         )
       })
-      .sort((a, b) => a.metres - b.metres)
+  }
+
+  /** Drains ahead with the distance to each, nearest first. */
+  function ahead(fix, place) {
+    const onWay = !place ? [] : onRoute
+      .map((drain) => ({ ...drain, metres: drain.along - place.along }))
+      .filter(({ metres }) => metres > -PASSED_M)
+      .map((drain) => ({ ...drain, metres: Math.max(0, drain.metres) }))
+    // Also what the route does not know: the rider may be on the service road beside it, or on the way
+    // back along a road it uses twice. A drain past the next turn can be said too, which is the safer mistake.
+    const ids = new Set(onWay.map(({ id }) => id))
+    return [...onWay, ...inFront(fix).filter(({ id }) => !ids.has(id))].sort((a, b) => a.metres - b.metres)
   }
 
   /** One GPS fix in. Out: what to show, and what to say now. */

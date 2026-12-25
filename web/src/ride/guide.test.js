@@ -137,6 +137,21 @@ test('a spot just marked is not said at once', () => {
   expect(urgent(ride(guide, [0, 100], [0, 200], { start: 1e6 }))).toEqual([])
 })
 
+test.each([0, 15, 25, 30, 35, 40, 44, 60])('on a service road %i m beside the route, its drain is said once', (off) => {
+  const guide = createGuide(north, [drain('a', off, 500)])
+  expect(urgent(ride(guide, [off, 0], [off, 900]))).toHaveLength(1)
+})
+
+test('a route that uses one road out and back warns both times', () => {
+  const guide = createGuide({ points: [at(0, 0), at(0, 1500), at(1, 0)], turns: [] }, [drain('a', -4, 500)])
+  const out = ride(guide, [0, 0], [0, 1500])
+  const back = ride(guide, [1, 1500], [1, 0], { start: out.time })
+  expect([out, back].map((way) => urgent(way).map(({ text }) => text))).toEqual([
+    [expect.stringContaining('on your left')],
+    [expect.stringContaining('on your right')],
+  ])
+})
+
 test('off the route it says so, and still warns', () => {
   const guide = createGuide(north, [drain('a', 300, 500, { heading: 0 })])
   const { said, state } = ride(guide, [300, 100], [300, 600])
