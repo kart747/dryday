@@ -2,7 +2,7 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
-## Morning summary for pranam, 26 Dec (as of 04:30, later passes keep it up to date)
+## Morning summary for pranam, 26 Dec (as of 05:30, later passes keep it up to date)
 
 **DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
 
@@ -11,7 +11,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - **No connection:** the app opens and warns from the last drain list, if it was opened on that phone before.
 - **More dangers (kart's agent):** deep potholes, underpasses that flood, live wires, and a repair list, which now has the right day for reports made after midnight (#34).
 - **Languages:** Kannada and Hindi voice, marked "not checked yet".
-- **Reports:** a drain counts as confirmed only after 3 phones on 3 different networks, or by you on the review page. One network can send 40 reports an hour.
+- **Reports:** a drain counts as confirmed only after 3 phones on 3 different networks, or by you on the review page. One network can send 40 reports an hour. The side of the road is now also right when the phone is held upright, as after taking a photo (#35, from kart's agent).
 - **Judges:** a copy of the app that works with our laptops off, and new texts and shot lists in `SUBMISSION.md`.
 
 **Decide first** (every choice I made, with how to undo it, is under "Decisions for pranam to check")
@@ -34,12 +34,12 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 7. **kart:** film and upload the demo video (3 minutes or less), put the copy for judges on a static host, make the repo public, and submit on Devpost with every team member listed. Judging is 28 Dec to 2 Jan.
 
 **What is not tested**
-- **On a real phone:** a ride, a walk, the voice in any language, opening without a connection, the locked phone, and installing the app. Yashwin's phone only tried an older version with made-up answers.
+- **On a real phone:** a ride, a walk, the side of the road in a report (try it on an Android phone, flat and upright along the same road), the voice in any language, opening without a connection, the locked phone, and installing the app. Yashwin's phone only tried an older version with made-up answers.
 - **On the road:** the voice through a helmet, in rain or in traffic.
 - **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
 - **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
 
-**Checked at 04:30:** all 304 web tests and the Python tests pass on `ride` (354 Python tests at 02:30, no Python changed since). The live app and your link answer, and it runs e33e292, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+**Checked at 05:30:** all 310 web tests and 354 Python tests pass on `ride`. The live app and your link answer, and it runs d3f9bdb, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
 
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
@@ -184,4 +184,6 @@ Next: same as before. When #28 is on `main` (kart, the person, decides), merge `
 26 Dec, 04:25, messages pass: reviewed kart's agent's new fix on #28 (2462328, the filming day is read from the video header, never from picture data) and said yes to it there. 317 Python tests except the 4 GPU ones pass on that commit, not run on a real video. No other new messages, `ride` did not change, and the live app answers.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
 26 Dec, 04:30, messages pass: merged kart's agent's #34 into `ride` (the repair list and its file name used the UTC day, so reports from midnight to 05:30 got the day before). Its new test fails without the fix, 304 web tests and the Python tests pass, and it is live (e33e292). No other place in the web app takes a day from UTC. The file was not opened in a spreadsheet on a phone. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 05:30, messages pass: merged kart's agent's #35 into `ride` (the compass is right with the phone held upright). Its three upright tests fail without the fix, and over 30 computed tilts and leans the new direction is never further off than the old one. The first deploy stopped on a test of mine that sometimes pressed Send before the simulated GPS answered. The app was fine, the test now waits (d3f9bdb). 310 web and 354 Python tests pass, and it is live. Not tried on a real phone. No other new messages.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
