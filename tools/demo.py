@@ -62,6 +62,9 @@ def demo_app(dist: Path) -> FastAPI:
     # Windows can have .js registered as plain text, and browsers refuse to run that.
     mimetypes.add_type("text/javascript", ".js")
     app = create_app()
+    samples = os.environ.get("DRYDAY_SAMPLES_DIR")
+    if samples:  # photos for "Try a sample flood photo", kept out of git and out of the web app
+        app.mount("/samples", StaticFiles(directory=samples))
     app.mount("/", StaticFiles(directory=dist, html=True))  # last, so the API routes come first
     return app
 

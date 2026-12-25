@@ -228,6 +228,17 @@ look at each one for faces and number plates before you commit it.
 
 For photos made by someone else, add `--credit "Who made it, and what we changed"` and `--credit-link NAME URL` for the source and the licence. The page shows them under every photo.
 
+### Sample flood photos in the photo check
+
+Most people who try the app have no flooded street in front of them. If `DRYDAY_SAMPLES_DIR` points to a folder with photos and a `samples.json`, the photo check shows "Try a sample flood photo". The photo goes through the same check as any other, and the app calls it a simulation before and after. `map_id` must be a map that this server has loaded:
+
+```json
+[{"photo": "one.jpg", "map_id": "sample-electro", "title": "Painted water, two made-up drains.",
+  "credit": {"text": "Photo: who made it, and what was changed.", "links": [{"text": "Source", "url": "https://example.org"}]}}]
+```
+
+Keep the photos out of git, for the reason below.
+
 ### Backup: the page with sample results
 
 Until our own street is mapped, there is a filled page made from public sample photos. **It is a simulation:** the water is painted by a script and the drains are made up. The page says so above every photo. The answers are real ones from the app ([eval/backup_demo.md](eval/backup_demo.md)).

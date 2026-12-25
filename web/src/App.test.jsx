@@ -37,8 +37,12 @@ beforeEach(() => {
     near: () => json(lane),
     localize: () => json(located),
     feedback: () => json({ ok: true }),
+    samples: () => json({}, 404),
+    samplePhoto: () => new Response('photo'),
   }
   vi.stubGlobal('fetch', vi.fn(async (url, request) => {
+    if (url.endsWith('samples.json')) return server.samples()
+    if (url.startsWith('samples/')) return server.samplePhoto()
     if (url.includes('/maps/near')) return server.near()
     if (url.endsWith('/maps')) return server.maps()
     if (url.endsWith('/feedback')) return server.feedback(request)
@@ -375,6 +379,47 @@ test('the focus moves to what was wrong with the photo', async () => {
   await takePhoto()
   await screen.findByRole('alert')
   expect(focused()).toMatch(/^This photo is too dark/)
+})
+
+const sample = { photo: 'a.jpg', map_id: 'lane01', title: 'Painted water. Made-up drains.', credit: { text: 'Photo: Someone.', links: [{ text: 'Source', url: 'https://example.org' }] } }
+
+test('a sample goes to the real check, and is always called a simulation', async () => {
+  server.samples = () => json([sample])
+  render(<App />)
+  await click('Try a sample flood photo')
+  expect(screen.getByText('A simulation.')).toBeTruthy()
+  await click(/Painted water/)
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+  const [, { body }] = uploads()[0]
+  expect([body.get('map_id'), body.get('photo').name]).toEqual(['lane01', 'a.jpg'])
+  expect(screen.getByText('Simulation.').parentElement.textContent).toContain(sample.title)
+  expect(screen.getByRole('link', { name: 'Source' }).getAttribute('href')).toBe('https://example.org')
+  await click('Try another sample')
+  expect(await button(/Painted water/)).toBeTruthy()
+  // A real photo afterwards must not be called a simulation.
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await click(/lane01/)
+  await takePhoto()
+  await screen.findByText(DRAIN)
+  expect(screen.queryByText('Simulation.')).toBeNull()
+})
+
+test('a sample that does not load says so and shows no answer', async () => {
+  server.samples = () => json([sample])
+  server.samplePhoto = () => json({}, 404)
+  render(<App />)
+  await click('Try a sample flood photo')
+  await click(/Painted water/)
+  expect(await screen.findByText('The sample did not load.')).toBeTruthy()
+  expect(uploads()).toHaveLength(0)
+})
+
+test('there is no sample button without samples for a street on this server', async () => {
+  server.samples = () => json([{ ...sample, map_id: 'elsewhere' }])
+  render(<App />)
+  await button(/lane01/)
+  await act(async () => {})
+  expect(screen.queryByRole('button', { name: /sample/i })).toBeNull()
 })
 
 test('opening the app leaves the focus alone', () => {

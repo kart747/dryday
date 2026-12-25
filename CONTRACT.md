@@ -198,5 +198,6 @@ Never commit real values. List only; use `.env.example`.
 | `DRYDAY_STUB` | `1` makes the API return the example response, no models | `0` |
 | `DRYDAY_REPORTS_DIR` | reported drains (SQLite) and their photos. Private, never in git | `./data/reports` |
 | `DRYDAY_REVIEW_KEY` | password for reviewing reports. Reviewing is off while it is empty | empty |
+| `DRYDAY_SAMPLES_DIR` | folder with `samples.json` and its photos, served by `tools.demo` at `/samples` | none, no sample button |
 | `DRYDAY_CORS_ORIGINS` | allowed web origins, comma separated | `http://localhost:5173` |
 | `VITE_API_URL` | API base URL used by the web app | `http://localhost:8000` |

@@ -25,6 +25,18 @@ def test_one_address_serves_the_app_and_the_api(web, monkeypatch):
         assert answer.json()["status"] == "located"
 
 
+def test_sample_photos_come_from_their_own_folder(web, tmp_path, monkeypatch):
+    monkeypatch.setenv("DRYDAY_STUB", "1")
+    with TestClient(demo.demo_app(web)) as client:
+        assert client.get("/samples/samples.json").status_code == 404
+    folder = tmp_path / "samples_elsewhere"
+    folder.mkdir()
+    (folder / "samples.json").write_text("[]")
+    monkeypatch.setenv("DRYDAY_SAMPLES_DIR", str(folder))
+    with TestClient(demo.demo_app(web)) as client:
+        assert client.get("/samples/samples.json").json() == []
+
+
 def test_scripts_run_even_if_the_computer_calls_them_plain_text(web, monkeypatch):
     # Some Windows registries do this, and then the browser shows a blank page.
     monkeypatch.setenv("DRYDAY_STUB", "1")

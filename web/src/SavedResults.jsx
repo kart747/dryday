@@ -1,16 +1,7 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import Credit from './Credit.jsx'
 import Header from './Header.jsx'
 import ResultCard from './ResultCard.jsx'
-
-/** Who made a photo that is not ours, with links to the source and the licence. */
-function Credit({ text, links }) {
-  return (
-    <p className="credit">
-      {text}
-      {links.map((link) => <Fragment key={link.url}> <a href={link.url}>{link.text}</a></Fragment>)}
-    </p>
-  )
-}
 
 /** Answers saved earlier, for when the server is off. The files are in web/public/saved. */
 export default function SavedResults() {
