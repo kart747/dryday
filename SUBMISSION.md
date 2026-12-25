@@ -101,7 +101,9 @@ DryDay uses existing open models and libraries, listed under "Built with". Our o
 
 ### What we tested
 
-**On our own street: not measured yet.** To add from `eval/report.md` once task 15 is done:
+**First try in a real yard, 25 Dec 2026, checked by eye.** One phone video of about 27 seconds, a flat board on the ground as a **stand-in drain**, and a newspaper over it. No flood and no real drain. 5 new covered photos: 4 located, 1 refused, no marker in the wrong place. All were taken in the same hour as the map, and the error was not measured. These 5 are not part of the results below.
+
+**On the final map of that yard: not measured yet.** To add from `eval/report.md` once task 15 is done:
 
 | on photos the gate was not tuned on | result |
 |---|---|
@@ -121,7 +123,7 @@ DryDay uses existing open models and libraries, listed under "Built with". Our o
 ### Limits
 
 - Not tested in a real flood.
-- Not tested yet: a tarp over a real drain, phone photos, and photos from another day than the map. (Update after tasks 14 and 15.)
+- Not tested yet: a real drain, a large sheet over the ground, and photos from another day than the map. Phone photos were only tried in one yard, with a stand-in drain. (Update after tasks 14 and 15.)
 - A street that looks like the mapped one can still pass the gate. This is the most dangerous failure we know of.
 - It only knows drains that a person mapped. Every result shows the date of the map.
 - It treats the road as one flat plane, and markers get less exact with distance.
@@ -148,35 +150,37 @@ We trained no models. Licences and credits are in the [README](https://github.co
 
 ## Video shot list
 
-The limit is 3:00. Target 2:30. Shots 2 to 5 need the real map (task 14) and a real phone.
+The limit is 3:00. Target 2:30. Shots 2 to 5 need the final map (task 14) and a real phone.
 
 | # | time | shot | say or show |
 |---|---|---|---|
-| 1 | 0:00 to 0:15 | The dry lane with its open drain | "On a dry day you can see the drain. In a flood you can't." |
-| 2 | 0:15 to 0:35 | Taking map photos, the tape, a person outlining the drain | "One person maps the street once and confirms every drain by hand." |
-| 3 | 0:35 to 1:25 | **Tarp reveal, one take, no cuts** | See below |
-| 4 | 1:25 to 1:45 | **Refusal** | "This is another street. DryDay refuses, because a wrong marker is worse than none." |
+| 1 | 0:00 to 0:15 | The yard with the board in view | "In a flood you can't see an open drain. This board stands in for one." |
+| 2 | 0:15 to 0:35 | Walking slowly round the board with the phone, then the outline on the marking page | "One person films the place once on a dry day, and confirms every drain by hand." |
+| 3 | 0:35 to 1:25 | **Reveal, one take, no cuts** | See below |
+| 4 | 1:25 to 1:45 | **Refusal** | "This is another place. DryDay refuses, because a wrong marker is worse than none." |
 | 5 | 1:45 to 2:10 | The results table | Only numbers from `eval/report.md`: not measured yet |
 | 6 | 2:10 to 2:30 | Limits and the app's start screen | "Not tested in a real flood. It never says a path is safe." |
 
-**Tarp reveal, in this order without stopping the camera:**
+**On screen in every shot of the yard:** "Stand-in drain: a board. The sheet stands in for flood water."
 
-1. Show the tarp lying flat over the drain, and the ground around it.
-2. Step back to safe ground. Take the photo with the app, with buildings in the frame.
-3. Keep filming while it says "Finding your position". Don't cut the wait. How long it takes is not measured yet, so time it first.
-4. Show the marker on the phone, with the tarp behind it.
-5. Pull the tarp away. The drain should be where the marker is.
+**The reveal, in this order without stopping the camera.** It needs two phones, or one person filming and one using the app:
 
-If the marker is wrong, keep that take and count it. Don't film until it looks right and hide the misses. Say that the tarp stands in for water. It lies flat, so it does not show how deep water shifts the view.
+1. Show the sheet lying flat over the board and the ground around it.
+2. Step back 3 to 4 steps. Take the photo with the app, with the house in the frame. Don't point the phone straight down.
+3. Keep filming while it says "Finding your position". Don't cut the wait. On kart's laptop the API took about 2 seconds per photo, without the time to send it from the phone.
+4. Show the marker on the phone, with the sheet behind it.
+5. Pull the sheet away without moving the board. The board should be where the marker is.
 
-Be safe: ask permission to put the tarp down, keep people off it, and have one person guard the drain. Don't film in a flood.
+If the marker is wrong, keep that take and count it. Don't film until it looks right and hide the misses. The sheet lies flat, so it does not show how deep water shifts the view.
+
+**Private things:** the yard is someone's home. Before filming, move the car or cover its number plate, keep people out of the frame or ask them, and ask the family if the house may be shown in a public video.
 
 **Before filming the refusal:** the app shows the same message when the server is down or has no models. Make sure the safety gate is what refuses:
 
 - [ ] `DRYDAY_STUB` is `0`, and the demo command prints "Ready", not "STUB"
 - [ ] `/healthz` shows `models_loaded: true` and at least one map
-- [ ] The mapped lane was located just before, in the same session
-- [ ] In the app, pick the mapped lane, then photograph a different street
+- [ ] The mapped place was located just before, in the same session
+- [ ] In the app, pick the mapped place, then photograph a different one
 - [ ] The answer's `reason` is one of the gate codes in [CONTRACT.md](CONTRACT.md), not `not_ready` or `unknown_map`. The app does not show it. Send the same photo to the API: `curl -F photo=@other.jpg -F map_id=lane01 http://localhost:8000/v1/localize`
 
 If you use a stub answer or an ETH3D photo anywhere, say so on screen. ETH3D photos are CC BY-NC-SA 4.0: credit them, and check that the licence fits first.
