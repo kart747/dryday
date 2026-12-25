@@ -33,6 +33,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
 - **Silence should not look like "no drains here":** lost GPS, a refused location and a missing drain list are all spoken.
+- **The voice speaks English, Kannada or Hindi,** chosen on the ride screen. The screen stays in English. Without a working voice for the language, the app says so and speaks English.
 - **"Hazard here"** saves a spot on the phone during a ride. The next ride warns about it, and it can be reported later.
 - The rider's position stays on the phone, except to load the map and the drains around it, and to find a route.
 - Reported drains and the drains in a 3D street map are two separate lists today.
@@ -133,6 +134,7 @@ Nobody needs an account to report a drain, so one person could try to act as man
 **Warnings for riders**
 
 - **Not tested:** a real ride, the voice through a helmet, rain or traffic, and different phones.
+- **Kannada and Hindi are not checked:** nobody who speaks them has confirmed the words yet, and the app says so. English is the default. They were tried with a recorded list of what would be spoken, not heard on a phone. A phone that lists a voice but stays silent without an error is not noticed, so tap the language and listen to the example first.
 - **Only what is reported:** no warning does not mean there is no drain. The app says so.
 - **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front.
 - **GPS can be many metres off,** so a warning can come early or late. A drain on a road right beside yours can be spoken too.

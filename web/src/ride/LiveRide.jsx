@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import RideMap from './RideMap.jsx'
 import { followGps } from './gps.js'
-import { createGuide, drainsOnRoute, warningText } from './guide.js'
+import { createGuide, drainsOnRoute } from './guide.js'
 import { getRoute } from './services.js'
 import { simulate } from './simulate.js'
 import { addSpot } from './store.js'
 import { distance } from './geo.js'
 import { nameOf } from './kinds.js'
+import { LANGUAGES, line, warningText } from './words.js'
 
 const REROUTE_MS = 20_000
 const NOTE_MS = 5000
 const SLOW_LIST_MS = 8000
 const SAME_SPOT_M = 15
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
-const LOST = 'GPS signal lost. Drain warnings are paused.'
-const DENIED = 'No access to your location, so there are no drain warnings.'
+const { gpsLost: LOST, gpsDenied: DENIED } = LANGUAGES.en.say
 const metresText = (metres) => (metres < 15 ? 'Here' : metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
 
@@ -58,7 +58,7 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. */
-export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, simulated, onMove, onDetour, onSpot, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, missingVoice, simulated, onMove, onDetour, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
@@ -84,13 +84,13 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
     if (list === 'loading') {
       const timer = setTimeout(() => {
         said.current = 'failed'
-        voice.say({ text: 'The drain list is still loading. You will only hear spots you marked yourself.', urgent: true })
+        voice.say(line('listSlow', true))
       }, SLOW_LIST_MS)
       return () => clearTimeout(timer)
     }
-    if (list === 'failed' || list === 'none') voice.say({ text: `${list === 'none' ? 'This copy has no drain list.' : 'The drain list did not load.'} You will only hear spots you marked yourself.`, urgent: true })
-    if (said.current === 'failed' && list === 'ok') voice.say({ text: 'The drain list has loaded.', urgent: false })
-    if (said.current === 'failed' && list === 'old') voice.say({ text: 'Drain warnings are on, from the last list that loaded.', urgent: false })
+    if (list === 'failed' || list === 'none') voice.say(line(list === 'none' ? 'listNone' : 'listFailed', true))
+    if (said.current === 'failed' && list === 'ok') voice.say(line('listLoaded', false))
+    if (said.current === 'failed' && list === 'old') voice.say(line('listOld', false))
     said.current = list
   }, [list, voice])
 
@@ -113,7 +113,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
             guide.setRoute(better)
             setRoute(better)
             onDetour(better)
-            voice.say({ text: 'New route.', urgent: false })
+            voice.say(line('newRoute', false))
           })
           .catch(() => {}) // drain warnings go on without a route, and it is tried again
       }
@@ -121,9 +121,9 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
 
     function onState(next) {
       setGps(next)
-      if (next === 'lost') voice.say({ text: LOST, urgent: true })
-      if (next === 'denied') voice.say({ text: DENIED, urgent: true })
-      if (next === 'ok' && lost) voice.say({ text: 'GPS is back. Drain warnings are on.', urgent: false })
+      if (next === 'lost') voice.say(line('gpsLost', true))
+      if (next === 'denied') voice.say(line('gpsDenied', true))
+      if (next === 'ok' && lost) voice.say(line('gpsBack', false))
       lost = next !== 'ok'
     }
 
@@ -146,7 +146,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
     guide.markWarned(spot.id, fix.time)
     onSpot()
     setNote('Saved on this phone.')
-    voice.say({ text: 'Hazard saved.', urgent: false })
+    voice.say(line('saved', false))
   }
 
   function skip() {
@@ -185,6 +185,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       <RideMap route={route} drains={drains} rider={fix} heading={state?.heading} target={target} start={target ?? BENGALURU} />
       <div className="ride-panel">
         {noVoice && <p role="alert"><strong>This device has no voice.</strong> You will only see the warnings.</p>}
+        {!noVoice && missingVoice && <p role="alert"><strong>No working {missingVoice} voice on this phone.</strong> You hear English.</p>}
         {wasHidden && <p role="alert">Warnings were off while this screen was hidden. <button className="small" onClick={() => setWasHidden(false)}>OK</button></p>}
         {list === 'loading' && <p role="status">Loading the drain list. No shared warnings yet.</p>}
         {list === 'failed' && <p role="alert"><strong>The drain list did not load.</strong> You only get warnings for spots you marked.</p>}

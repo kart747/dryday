@@ -3,6 +3,7 @@ const HOME = 'dryday.home'
 const SPOTS = 'dryday.spots'
 const DRAINS = 'dryday.drains'
 const PERSON = 'dryday.person'
+const LANGUAGE = 'dryday.language'
 
 function load(key, fallback) {
   try {
@@ -24,6 +25,8 @@ function save(key, value) {
 
 export const getHome = () => load(HOME, null)
 export const setHome = (place) => save(HOME, place)
+export const getLanguage = () => load(LANGUAGE, 'en') // what the voice speaks, a key of LANGUAGES
+export const setLanguage = (language) => save(LANGUAGE, language)
 export function getSpots() {
   const spots = load(SPOTS, [])
   return Array.isArray(spots) ? spots.filter(({ lat, lon }) => Number.isFinite(lat) && Number.isFinite(lon)) : []

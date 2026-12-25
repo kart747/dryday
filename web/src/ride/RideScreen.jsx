@@ -5,6 +5,7 @@ import { noServer } from '../NoServer.jsx'
 import { useSteps } from '../steps.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
+import VoiceChoice from './VoiceChoice.jsx'
 import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
@@ -12,8 +13,9 @@ import { useDrains } from './nearby.js'
 import sample from './sample.json'
 import { nameOf } from './kinds.js'
 import { findPlaces, getRoute } from './services.js'
-import { getHome, getSpots, removeSpot, setHome } from './store.js'
+import { getHome, getLanguage, getSpots, removeSpot, setHome, setLanguage } from './store.js'
 import { createVoice } from './voice.js'
+import { LANGUAGES, line } from './words.js'
 import './ride.css'
 
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
@@ -52,6 +54,8 @@ export default function RideScreen() {
   const { list, shared, complete } = useDrains(cells, at, noServer())
   const [ride, setRide] = useState(null)
   const [noVoice, setNoVoice] = useState(false)
+  const [language, pickLanguage] = useState(() => (LANGUAGES[getLanguage()] ? getLanguage() : 'en'))
+  const [english, setEnglish] = useState(false) // the chosen language did not work
   // A reload during a ride ends it too.
   const [ended, setEnded] = useState(() => window.history.state?.step === 'riding')
   const { open, back } = useSteps('setup', () => finish())
@@ -70,7 +74,7 @@ export default function RideScreen() {
       open = false
     }
   }, [])
-  useEffect(() => () => ride?.voice.stop('Ride ended. Drain warnings are off.'), [ride])
+  useEffect(() => () => ride?.voice.stop(line('ended', false)), [ride])
 
   const drains = useMemo(() => [...shared, ...spots], [shared, spots])
   const follow = useCallback((fix) => setRider((now) => (now && cellOf(now) === cellOf(fix) ? now : { lat: fix.lat, lon: fix.lon })), [])
@@ -123,14 +127,20 @@ export default function RideScreen() {
   /** Called from a tap, because phones only allow sound after one. */
   function start(options) {
     setNoVoice(false)
-    const voice = createVoice(() => setNoVoice(true))
+    setEnglish(false)
+    const voice = createVoice(() => setNoVoice(true), language, () => setEnglish(true))
     voice.start()
     // Said straight from the tap, because iPhones keep a page silent otherwise.
-    voice.say({ text: 'Drain warnings are on. Not every drain is known.', urgent: false })
+    voice.say(line('started', false))
     setEnded(false)
     setDetour(null)
     setRide({ ...options, voice })
     open('riding')
+  }
+
+  function chooseLanguage(next) {
+    pickLanguage(next)
+    setLanguage(next)
   }
 
   /** Also when the phone's Back button is pressed by accident, so it must be noticed. */
@@ -145,7 +155,7 @@ export default function RideScreen() {
     back('setup')
   }
 
-  if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} onMove={follow} onDetour={setDetour} onSpot={() => keepSpots(getSpots())} onEnd={end} />
+  if (ride) return <LiveRide drains={drains} list={list} {...ride} noVoice={noVoice} missingVoice={english && LANGUAGES[language].name} onMove={follow} onDetour={setDetour} onSpot={() => keepSpots(getSpots())} onEnd={end} />
 
   const tryIt = (
     <section>
@@ -186,6 +196,7 @@ export default function RideScreen() {
         <button onClick={() => (setHome(target) ? keepHome(target) : setProblem('This phone did not keep it.'))}>Save this place as Home</button>
       )}
       <p><strong>Keep this screen open.</strong> Warnings stop if you lock the phone or open another app.</p>
+      <VoiceChoice language={language} onChoose={chooseLanguage} />
       {!noServer() && tryIt}
       {spots.length > 0 && (
         <section>

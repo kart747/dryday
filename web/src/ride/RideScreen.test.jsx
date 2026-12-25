@@ -222,3 +222,38 @@ test('says so when the device has no voice', async () => {
   act(() => vi.advanceTimersByTime(2100))
   expect(screen.getByText(/no voice/)).toBeTruthy()
 })
+
+test('Kannada is chosen with an example, marked as not checked, kept, and used for the warnings', async () => {
+  speechSynthesis.getVoices = () => [{ lang: 'en-IN' }, { lang: 'kn-IN' }]
+  render(<RideScreen />)
+  expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByText(/Not checked yet/)).toBeNull()
+  await click(/Kannada/)
+  expect(said.at(-1)).toMatch(/ತೆರೆದ ಚರಂಡಿ, 80 ಮೀಟರ್/)
+  expect(screen.getByText(/Not checked yet/)).toBeTruthy()
+  expect(screen.queryByText(/has no Kannada voice/)).toBeNull()
+  cleanup()
+  await startRide() // opened again
+  for (let metres = 300; metres <= 420; metres += 10) fix(metres)
+  expect(said.at(-1)).toMatch(/^ತೆರೆದ ಚರಂಡಿ, 90 ಮೀಟರ್ ಮುಂದೆ, ನಿಮ್ಮ ಎಡಭಾಗದಲ್ಲಿ/)
+  expect(screen.getByText(/keep away from the left edge/)).toBeTruthy()
+})
+
+test('a phone without a Hindi voice says so before and during the ride, and warns in English', async () => {
+  speechSynthesis.getVoices = () => [{ lang: 'en-IN' }]
+  render(<RideScreen />)
+  await screen.findByText('1')
+  await click(/Hindi/)
+  expect(screen.getByText(/has no Hindi voice, so you will hear English/)).toBeTruthy()
+  await click('Ride without a route')
+  expect(said.at(-1)).toMatch(/no working Hindi voice/)
+  expect(screen.getByText(/No working Hindi voice/)).toBeTruthy()
+  fix(420)
+  expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
+})
+
+test('a language this version does not know becomes English', async () => {
+  localStorage.setItem('dryday.language', '"xx"')
+  await startRide()
+  expect(said).toEqual(['Drain warnings are on. Not every drain is known.'])
+})

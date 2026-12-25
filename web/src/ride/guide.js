@@ -5,9 +5,9 @@
  * travels in the direction `heading`. Both can be missing, then no side is said.
  * trust: "confirmed" and "own" (marked by this person) are spoken, "reported" is only shown.
  */
-import { nameOf } from './kinds.js'
 import { cellOf, cellsAround, placesAlong } from './cells.js'
 import { bearing, closest, distance, measure, turnBetween } from './geo.js'
+import { line as spoken } from './words.js'
 
 const SECONDS_AHEAD = 12 // 100 m at 30 km/h
 const NEAREST_WARNING_M = 50
@@ -28,7 +28,6 @@ const AHEAD_DEGREES = 40
 const ARRIVED_M = 30
 const SPOKEN = ['confirmed', 'own']
 
-const capital = (text) => text[0].toUpperCase() + text.slice(1)
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 export const warningDistance = (speed) => clamp(speed * SECONDS_AHEAD, NEAREST_WARNING_M, FURTHEST_WARNING_M)
 
@@ -39,22 +38,6 @@ export function sideFor(drain, heading) {
   if (turn <= 60) return drain.side
   if (turn >= 120) return drain.side === 'left' ? 'right' : 'left'
   return null // crossing the road the side was noted for
-}
-
-/** `another`: one that was already said is still ahead, so this is not the same one again. */
-export function warningText(drains, metres, another = false) {
-  const own = drains.every(({ trust }) => trust === 'own')
-  const count = drains.length
-  const many = another ? `${count} more` : count
-  const what = own
-    ? count > 1 ? `${many} hazards you marked` : `${another ? 'Another' : 'A'} hazard you marked`
-    : count > 1 ? `${many} ${nameOf(drains)}` : another ? `Another ${nameOf(drains)}` : capital(nameOf(drains))
-  const where = metres < 15 ? 'right ahead' : `in ${Math.round(metres / 10) * 10} metres`
-  const sides = new Set(drains.map(({ onSide }) => onSide))
-  if (sides.has(null)) return `${what} ${where}. Slow down.`
-  if (sides.size > 1) return `${what} ${where}, on both sides. Slow down.`
-  const [side] = sides
-  return `${what} ${where}, on your ${side}. Slow down, and keep away from the ${side} edge.`
 }
 
 /** The drains along a route, nearest to its start first. */
@@ -187,7 +170,7 @@ export function createGuide(route, drains) {
       const [{ metres }] = fresh
       const group = fresh.filter((drain) => drain.metres <= metres + together)
       const another = close.some((drain) => warned.has(drain.id) && drain.metres <= metres)
-      say.push({ text: warningText(group, metres, another), urgent: true })
+      say.push(spoken('warning', true, group, metres, another))
       group.forEach((drain) => warned.set(drain.id, { metres: Math.max(drain.metres, distance(fix, drain)), time: fix.time }))
     }
 
@@ -199,12 +182,12 @@ export function createGuide(route, drains) {
         turn = { ...turn, metres }
         if (metres <= Math.max(60, speed * 8) && !turned.has(turn.along)) {
           turned.add(turn.along)
-          say.push({ text: metres < 15 ? `${turn.text}.` : `In ${Math.round(metres / 10) * 10} metres, ${turn.text}.`, urgent: false })
+          say.push(spoken('turn', false, metres, turn))
         }
       }
       if (!arrived && line.length - place.along <= ARRIVED_M) {
         arrived = true
-        say.push({ text: 'You have arrived. Drain warnings stay on until you end the ride.', urgent: false })
+        say.push(spoken('arrived', false))
       }
     }
 

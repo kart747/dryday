@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { closest, distance, measure, pointAt, turnBetween } from './geo.js'
-import { createGuide, drainsOnRoute, sideFor, warningDistance, warningText } from './guide.js'
+import { createGuide, drainsOnRoute, sideFor, warningDistance } from './guide.js'
 import { SPEED, fakeFix, simulate } from './simulate.js'
 import sample from './sample.json'
+import { warningText } from './words.js'
 
 const HOME = { lat: 12.93, lon: 77.58 }
 /** A point some metres east and north of HOME. */
