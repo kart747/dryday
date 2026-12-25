@@ -1,22 +1,12 @@
-import { useEffect, useState } from 'react'
 import Credit from './Credit.jsx'
 import Header from './Header.jsx'
+import { noServer } from './NoServer.jsx'
 import ResultCard from './ResultCard.jsx'
+import { useSaved } from './saved.js'
 
 /** Answers saved earlier, for when the server is off. The files are in web/public/saved. */
 export default function SavedResults() {
-  const [saved, setSaved] = useState(null) // null while loading, or 'failed'
-
-  useEffect(() => {
-    let open = true
-    fetch('saved/results.json')
-      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-      .then((list) => open && setSaved(list))
-      .catch(() => open && setSaved('failed'))
-    return () => {
-      open = false
-    }
-  }, [])
+  const saved = useSaved()
 
   return (
     <main>
@@ -33,7 +23,7 @@ export default function SavedResults() {
           {credit && <Credit {...credit} />}
         </section>
       ))}
-      <a href="#check">Check a street now</a>
+      {noServer() ? <a href="#ride">Play a simulated ride</a> : <a href="#check">Check a street now</a>}
     </main>
   )
 }

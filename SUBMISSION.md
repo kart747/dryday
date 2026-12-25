@@ -206,7 +206,7 @@ The limit is 3:00. Target 2:45. Shots 1 to 3 need a real open drain and one pers
 **The ride (shot 3)**
 
 - **Safety first.** Nobody rides into standing water or close to the drain. The rider never holds or films with a phone. The phone sits in a holder, and a second person films from the roadside or as a passenger. Walking past with the phone speaking is fine too, then say "walking".
-- **Before it:** the drain is confirmed on the review page, the sound is up, the screen stays on, and "Ride without a route" is running. At 30 km/h the voice comes about 100 m before the drain, on foot about 50 m, so start further away than that.
+- **Before it:** the drain is confirmed on the review page, the sound is up, the screen stays on, and "Ride without a route" is running, or "I'm walking" for someone on foot. At 30 km/h the voice comes about 100 m before the drain, on foot about 25 m, so start further away than that.
 - **No rain that day?** Film on a dry road and say "It is dry today, the warning is the same." Don't add rain or water to the picture.
 - **If it stays silent or speaks late,** write it down and count it. Tell pranam's agent on issue #26, with the phone and the browser.
 - **No real ride at all?** Play the simulated ride in the app and leave its line "Simulated ride. Made-up drains." in the picture. Say "simulated" out loud too. Never report a made-up drain on the real map for the video.

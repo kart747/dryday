@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { countDrains } from './api.js'
 import Icon from './icons.jsx'
 import { noServer } from './NoServer.jsx'
+import { hasSaved, useSaved } from './saved.js'
 import ThemeToggle from './ThemeToggle.jsx'
 import Waterline from './Waterline.jsx'
 
@@ -34,6 +35,16 @@ function Counts() {
   )
 }
 
+/** Offers saved answers only if this copy has some, so nobody lands on an empty page. */
+function ForJudges() {
+  const more = hasSaved(useSaved())
+  return (
+    <p className="notice">
+      <strong>Copy for judges.</strong> It works without our server: try the <a href="#ride">simulated ride</a>{more && <> and the <a href="#saved">saved answers</a></>}.
+    </p>
+  )
+}
+
 /** Sorted by the moment a person is in, because nobody thinks of themselves as "a reporter". */
 export default function Home() {
   return (
@@ -46,7 +57,7 @@ export default function Home() {
         </nav>
         <ThemeToggle />
       </header>
-      {noServer() && <p className="notice"><strong>Copy for judges.</strong> It works without our server: try the <a href="#ride">simulated ride</a> and the <a href="#saved">saved answers</a>.</p>}
+      {noServer() && <ForJudges />}
       <div className="hero">
         <p className="headline">Know where the open drains are, <span>before the water hides them.</span></p>
         <p className="intro">People mark open drains on dry days. When it floods, DryDay <strong>speaks before each one it knows,</strong> so your eyes stay on the road.</p>
@@ -68,7 +79,7 @@ export default function Home() {
         <p>This is what a rider hears. Try it with a short simulated ride and made-up drains.</p>
         <a className="more" href="#ride">Go to the ride screen</a>
       </div>
-      <footer><a href="#saved">Saved results</a></footer>
+      {!noServer() && <footer><a href="#saved">Saved results</a></footer>}
     </main>
   )
 }
