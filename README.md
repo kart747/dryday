@@ -51,7 +51,7 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 | no mapped drain in view or nearby | No mapped drain in this view. This does not mean it is safe. |
 | refused | Can't locate this street. Don't walk through the water. |
 
-Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data.
+Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data. They are deleted when the same phone sends a newer one, or when the reviewer removes the drain.
 
 ## Measured so far
 
@@ -92,6 +92,18 @@ The limit was chosen on the same photos that showed the problem, so the table do
 - **How it works:** up to 2,000 drains, a phone loads all of them, which also works when the connection drops. Above that, the server refuses to send one list, and the phone asks for squares of about 1 km: those around the rider and along the route. The next squares load at least 1 km ahead. If a square is missing, the app says so and does not call it empty.
 - **On the phone:** one GPS step takes about 0.6 ms with 5,000 drains, and finding the drains on a 33 km route 46 ms (it was 242 ms). Measured on the laptop, a phone is slower.
 - **Tried** in a phone-sized browser with 100,000 made-up drains and a simulated GPS. Not tried: many people at once, and a real phone.
+
+## Fake reports
+
+Nobody needs an account to report a drain, so one person could try to act as many.
+
+- **One network counts as one voice.** Without a reviewer, a drain is only spoken to riders after phones on 3 different networks reported it. A family on one Wi-Fi counts once.
+- **At most 40 reports and answers an hour from one network.** After that the app says "not sent" and keeps the report on the screen, so it can be sent later.
+- **"It is the same drain" only counts within 50 m** of that drain.
+- **"Covered now" never silences a warning.** Only a reviewer removes a drain.
+- **No IP address is stored,** only a code made from it with a secret key on the server. The code is deleted when a reviewer decides, and the one for the hourly limit is dropped once it is over an hour old and somebody sends the next report.
+
+**What this does not stop:** one person with 3 networks (home, mobile data, a VPN), a phone that lies about its place, and "Still open" on the drain map, which does not ask where the phone is. The other way round, a mobile operator can put many phones on one address, so real neighbours may count as one, or reach the limit together. A reviewer can always confirm or remove a drain. All of this was tested with made-up reports only.
 
 ## Limits
 
