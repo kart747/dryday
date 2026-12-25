@@ -1,0 +1,203 @@
+import { useEffect, useMemo, useState } from 'react'
+import { getDrains, sendReport } from '../api.js'
+import { startHere } from '../focus.js'
+import { checkPhoto } from '../photoCheck.js'
+import RideMap from '../ride/RideMap.jsx'
+import { distance } from '../ride/geo.js'
+import { whereAmI } from '../ride/gps.js'
+import { getPerson, getSpots, removeSpot } from '../ride/store.js'
+import { readCompass } from './compass.js'
+import { whatsAppLink } from './share.js'
+import '../ride/ride.css'
+
+const BENGALURU = { lat: 12.9716, lon: 77.5946 }
+const SAME_M = 25
+const PHOTO_PROBLEMS = {
+  blurred: 'This photo is blurred. Take it again, or go on if the drain can be seen.',
+  dark: 'This photo is dark. Take it again, or go on if the drain can be seen.',
+  heic: "DryDay can't read HEIC photos. Set your camera app to save photos as JPEG.",
+  unreadable: "Can't read this photo. Choose another one.",
+}
+const UNUSABLE = ['heic', 'unreadable']
+
+function Photo({ file, onFile }) {
+  const [problem, setProblem] = useState(null)
+  const src = useMemo(() => file && URL.createObjectURL(file), [file])
+  useEffect(() => () => src && URL.revokeObjectURL(src), [src])
+
+  async function choose(event) {
+    const [next] = event.target.files
+    event.target.value = ''
+    if (!next) return
+    const verdict = await checkPhoto(next)
+    setProblem(PHOTO_PROBLEMS[verdict] ?? null)
+    onFile(UNUSABLE.includes(verdict) ? null : next)
+  }
+
+  return (
+    <fieldset>
+      <legend>1. Photo of the drain</legend>
+      {src && <img className="preview" src={src} alt="Your photo of the drain" />}
+      {problem && <p role="alert"><strong>{problem}</strong></p>}
+      <label className={file ? 'button' : 'button primary'}>
+        {file ? 'Choose another photo' : 'Take or choose a photo'}
+        <input type="file" accept="image/*" onChange={choose} />
+      </label>
+      <p>Keep people and number plates out of it. Only a reviewer sees the photo, and its hidden location data is removed.</p>
+    </fieldset>
+  )
+}
+
+function Side({ side, onSide }) {
+  const [noCompass, setNoCompass] = useState(false)
+
+  async function choose(name) {
+    const heading = await readCompass()
+    setNoCompass(heading == null)
+    onSide(heading == null ? null : { side: name, heading })
+  }
+
+  return (
+    <fieldset className="step">
+      <legend>3. Which side of the road?</legend>
+      <p>Point the phone along the road, then say where the drain is. Skip this if you are not there now.</p>
+      <div className="row">
+        {['left', 'right'].map((name) => (
+          <button key={name} type="button" aria-pressed={side?.side === name} onClick={() => choose(name)}>
+            {name === 'left' ? 'On my left' : 'On my right'}
+          </button>
+        ))}
+      </div>
+      {noCompass && <p role="status">This device has no compass, so the side is left out. The report still works.</p>}
+    </fieldset>
+  )
+}
+
+function Sent({ drain, onMore }) {
+  return (
+    <main className="people">
+      <h1><a href="#">DryDay</a></h1>
+      <p ref={startHere} tabIndex={-1} role="status" className="lead">Reported. Thank you.</p>
+      {drain.trust === 'confirmed' ? (
+        <p>This drain is confirmed, so riders hear a warning before it.</p>
+      ) : (
+        <p>It is on the map as &ldquo;reported&rdquo;. Riders hear it once a reviewer confirms it, or 3 phones have reported it. {drain.people} so far.</p>
+      )}
+      <a className="button primary" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+      <a className="button" href={`#map/${drain.id}`}>See it on the map</a>
+      <button onClick={onMore}>Report another drain</button>
+    </main>
+  )
+}
+
+/** Dry-day reporting. `spotId` is a place marked earlier during a ride. */
+export default function ReportScreen({ spotId }) {
+  const [spot, setSpot] = useState(() => getSpots().find(({ id }) => id === spotId) ?? null)
+  const [photo, setPhoto] = useState(null)
+  const [view, setView] = useState(spot ?? BENGALURU) // where the map starts
+  const [place, setPlace] = useState(spot) // null until GPS or a person sets it
+  const [accuracy, setAccuracy] = useState(spot?.accuracy ?? null)
+  const [gpsFailed, setGpsFailed] = useState(false)
+  const [side, setSide] = useState(null)
+  const [known, setKnown] = useState([])
+  const [same, setSame] = useState(null) // a drain id, or 'new'
+  const [state, setState] = useState('ready') // ready, sending, failed
+  const [sent, setSent] = useState(null)
+
+  function locate() {
+    setGpsFailed(false)
+    whereAmI()
+      .then((fix) => {
+        setView({ lat: fix.lat, lon: fix.lon })
+        setPlace((now) => now ?? fix)
+        setAccuracy(fix.accuracy)
+      })
+      .catch(() => setGpsFailed(true))
+  }
+
+  useEffect(() => {
+    if (!spot) locate()
+    let open = true
+    getDrains().then((list) => open && setKnown(list)).catch(() => {}) // only used to spot doubles
+    return () => {
+      open = false
+    }
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const near = place
+    ? known.map((drain) => ({ ...drain, metres: distance(place, drain) })).filter(({ metres }) => metres <= SAME_M).sort((a, b) => a.metres - b.metres)
+    : []
+  const [closest] = near
+  const answered = !closest || same === 'new' || same === closest.id
+  const missing = !photo && !spot ? 'Add a photo first.' : !place ? 'Set the place on the map.' : !answered ? 'Say if it is the same drain.' : null
+
+  async function submit() {
+    if (missing || state === 'sending') return
+    setState('sending')
+    try {
+      const drain = await sendReport({
+        photo,
+        lat: place.lat,
+        lon: place.lon,
+        side: side?.side,
+        heading: side && side.heading.toFixed(0),
+        same_as: closest && same === closest.id ? same : null,
+        person: getPerson(),
+      })
+      if (spot) removeSpot(spot.id)
+      setSent(drain)
+      setState('ready')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  function again() {
+    setSent(null)
+    setSpot(null)
+    setPhoto(null)
+    setPlace(null)
+    setSide(null)
+    setSame(null)
+    getDrains().then(setKnown).catch(() => {})
+    locate()
+  }
+
+  if (sent) return <Sent drain={sent} onMore={again} />
+
+  return (
+    <main className="people">
+      <h1><a href="#">DryDay</a></h1>
+      <h2 ref={startHere} tabIndex={-1}>Report an open drain</h2>
+      <p><strong>Only on a dry day, and not while riding.</strong> Stand well back from the edge and out of the traffic.</p>
+      <Photo file={photo} onFile={setPhoto} />
+      <fieldset className="step">
+        <legend>2. Where is it?</legend>
+        <p>Move the map until the cross is on the drain.</p>
+        <RideMap drains={known} start={view} zoom={view === BENGALURU ? 12 : 18} onCentre={setPlace} />
+        {accuracy != null && <p>Your phone knows its place to about {Math.round(accuracy)} m, so please check the cross.</p>}
+        {gpsFailed && <p role="alert">Your position was not found. Move the map to the drain by hand.</p>}
+        <button type="button" onClick={() => { setPlace(null); locate() }}>Use my position</button>
+      </fieldset>
+      {closest && (
+        <fieldset className="step">
+          <legend>A drain was already reported about {Math.max(1, Math.round(closest.metres))} m from here. Is it the same one?</legend>
+          <div className="row">
+            <button type="button" aria-pressed={same === closest.id} onClick={() => setSame(closest.id)}>Yes, the same</button>
+            <button type="button" aria-pressed={same === 'new'} onClick={() => setSame('new')}>No, another one</button>
+          </div>
+        </fieldset>
+      )}
+      {!(closest && same === closest.id) && <Side side={side} onSide={setSide} />}
+      <div className="step">
+        {state === 'failed' && <p role="alert"><strong>Not sent.</strong> The server did not take it. Try again, nothing on this page is lost.</p>}
+        {missing && <p id="missing">{missing}</p>}
+        <button className="primary" aria-disabled={Boolean(missing) || state === 'sending'} aria-describedby={missing ? 'missing' : undefined} onClick={submit}>
+          <strong>{state === 'sending' ? 'Sending' : 'Send the report'}</strong>
+        </button>
+      </div>
+    </main>
+  )
+}

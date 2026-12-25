@@ -25,6 +25,10 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `GET /v1/maps` | none | list of `MapInfo` | p1 |
 | `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p1 |
 | `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p1 |
+| `GET /v1/drains` | none | list of `Drain` (`api/drains.py`): `{id, lat, lon, side, heading, trust, people, covered, last_seen}`. `trust` is `reported`, or `confirmed` once a reviewer says so or 3 phones reported it. Only confirmed ones are spoken to riders | p1 |
+| `POST /v1/drains` | multipart: `lat`, `lon`, `person` (random name of the phone), optional `photo`, `side` with `heading`, `same_as` (id of a drain that is already there) | the `Drain`. The photo is stored, smaller and without EXIF | p1 |
+| `POST /v1/drains/{id}/seen` | `{person, open}` | the `Drain`. `open: false` never removes a warning, only a reviewer does | p1 |
+| `GET /v1/review`, `POST /v1/review/{id}` with `{decision: "confirmed" or "removed"}`, `GET /v1/review/photos/{name}` | header `X-Review-Key` | reports to check, `{ok: true}`, a JPEG. 403 without the right key | p1 |
 | `GET /healthz` | none | `{models_loaded, maps_loaded}` | p1 |
 | `locate.pipeline.localize(image, map_bundle, focal_px=None, use_mask=True) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
 | `locate.features.extract(image, mask=None) -> Features` | RGB image, optional keep-mask | keypoints in original pixels, descriptors. Used by both p2 and p3 | p2 (first version in task 1) |
@@ -192,5 +196,7 @@ Never commit real values. List only; use `.env.example`.
 | `DRYDAY_MAPS_DIR` | folder holding map bundles | `./maps` |
 | `DRYDAY_DEVICE` | `cuda` or `cpu` | `cuda` |
 | `DRYDAY_STUB` | `1` makes the API return the example response, no models | `0` |
+| `DRYDAY_REPORTS_DIR` | reported drains (SQLite) and their photos. Private, never in git | `./data/reports` |
+| `DRYDAY_REVIEW_KEY` | password for reviewing reports. Reviewing is off while it is empty | empty |
 | `DRYDAY_CORS_ORIGINS` | allowed web origins, comma separated | `http://localhost:5173` |
 | `VITE_API_URL` | API base URL used by the web app | `http://localhost:8000` |

@@ -1,6 +1,7 @@
-/** Kept on this phone only: the home place and the spots this person marked. */
+/** Kept on this phone: the home place, the spots this person marked and the phone's random name. */
 const HOME = 'dryday.home'
 const SPOTS = 'dryday.spots'
+const PERSON = 'dryday.person'
 
 function load(key, fallback) {
   try {
@@ -30,9 +31,15 @@ export function addSpot({ lat, lon, accuracy }) {
   return setSpots([...getSpots(), spot]) ? spot : null
 }
 
-/** Drains shared by everyone. None are published yet. */
-export async function getSharedDrains() {
-  const response = await fetch('drains.json')
-  if (!response.ok) throw new Error(`${response.status}`)
-  return response.json()
+export const removeSpot = (id) => setSpots(getSpots().filter((spot) => spot.id !== id))
+
+let person = null
+/** A random name for this phone, so one phone counts once. It says nothing about who it is. */
+export function getPerson() {
+  person ??= load(PERSON, null)
+  if (!person) {
+    person = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+    save(PERSON, person)
+  }
+  return person
 }

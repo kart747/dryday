@@ -57,7 +57,7 @@ const uploads = () => fetch.mock.calls.filter(([url]) => url.endsWith('/localize
 
 async function openStreets() {
   render(<App />)
-  await click('Check my street')
+  await click('Check a flood photo')
 }
 
 async function openGuide() {
@@ -72,7 +72,13 @@ async function takePhoto(file = photo()) {
 test('home tells the user to stay on dry ground', () => {
   render(<App />)
   expect(screen.getByRole('heading', { name: 'DryDay' })).toBeTruthy()
-  expect(screen.getByText('Stay on dry ground and take the photo from here.')).toBeTruthy()
+  expect(screen.getByText(/stay on dry ground/i)).toBeTruthy()
+})
+
+test('home has a way in for riders, reporters and neighbours', () => {
+  render(<App />)
+  const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+  expect(links).toEqual(['#ride', '#report', '#map', '#saved'])
 })
 
 test('suggests the street from GPS and still lets the person pick another', async () => {
@@ -242,7 +248,7 @@ test('the result shows the photo that was sent, and lets go of it afterwards', a
   })
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => live.delete(url))
   render(<StrictMode><App /></StrictMode>)
-  await click('Check my street')
+  await click('Check a flood photo')
   await click(/lane01/)
   await takePhoto(photo('IMG_9.jpg'))
   const image = await screen.findByRole('img')
@@ -299,7 +305,7 @@ test.each([
 ])('the focus moves to the message of %s, at the top of the page', async (_, result, message) => {
   server.localize = () => json(result)
   render(<StrictMode><App /></StrictMode>)
-  await click('Check my street')
+  await click('Check a flood photo')
   await click(/lane01/)
   await takePhoto()
   await screen.findByText(message)

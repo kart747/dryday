@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { getDrains } from '../api.js'
 import { startHere } from '../focus.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
@@ -6,7 +7,7 @@ import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
 import sample from './sample.json'
 import { findPlaces, getRoute } from './services.js'
-import { getHome, getSharedDrains, getSpots, setHome, setSpots } from './store.js'
+import { getHome, getSpots, removeSpot, setHome } from './store.js'
 import { createVoice } from './voice.js'
 import './ride.css'
 
@@ -44,7 +45,7 @@ export default function RideScreen() {
 
   useEffect(() => {
     let open = true
-    getSharedDrains().then((list) => open && setShared(list)).catch(() => open && setSharedFailed(true))
+    getDrains().then((list) => open && setShared(list)).catch(() => open && setSharedFailed(true))
     return () => {
       open = false
     }
@@ -144,13 +145,11 @@ export default function RideScreen() {
           {spots.map((spot) => (
             <p key={spot.id} className="spot">
               {new Date(spot.at).toLocaleString()}
-              <button className="small" onClick={() => {
-                const rest = spots.filter(({ id }) => id !== spot.id)
-                if (setSpots(rest)) keepSpots(rest)
-              }}>Remove</button>
+              <a className="button small" href={`#report/${spot.id}`}>Report</a>
+              <button className="small" onClick={() => removeSpot(spot.id) && keepSpots(getSpots())}>Remove</button>
             </p>
           ))}
-          <p>Only on this phone. They are not sent anywhere yet.</p>
+          <p>Only on this phone. Report them, so other people are warned too.</p>
         </section>
       )}
       <p className="credit">Your start and destination go to the free OpenStreetMap search and route services. Your position during the ride stays on the phone, except to load the map and to find a new route.</p>

@@ -51,7 +51,7 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 | no mapped drain in view or nearby | No mapped drain in this view. This does not mean it is safe. |
 | refused | Can't locate this street. Don't walk through the water. |
 
-Photos are processed in memory and never stored.
+Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data.
 
 ## Measured so far
 

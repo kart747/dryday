@@ -50,10 +50,11 @@ export default function App() {
       <h1>DryDay</h1>
       {step === 'home' && (
         <>
-          <p className="lead">Stay on dry ground and take the photo from here.</p>
-          <p>DryDay marks open drains hidden under flood water, on streets mapped on a dry day.</p>
-          <a className="button primary" href="#ride">Ride with drain warnings</a>
-          <button onClick={() => setStep('street')}>Check my street</button>
+          <p className="lead">Know where the open drains are, before the water hides them.</p>
+          <a className="button choice primary" href="#ride"><strong>Ride with warnings</strong><span>It speaks before each known drain on your way.</span></a>
+          <a className="button choice" href="#report"><strong>Report a drain</strong><span>On a dry day. One photo and a place on the map.</span></a>
+          <a className="button choice" href="#map"><strong>Drain map</strong><span>See what is reported near you, and say if it is still open.</span></a>
+          <button className="choice" aria-label="Check a flood photo" onClick={() => setStep('street')}><strong>Check a flood photo</strong><span>On foot at the water? Stay on dry ground. Works on streets that are mapped.</span></button>
           <a href="#saved">See saved results</a>
         </>
       )}

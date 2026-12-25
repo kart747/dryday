@@ -71,7 +71,7 @@ It only ever says "don't step here". It never says a path is safe. When it can't
 5. **Check, or refuse.** Five checks in plain code, with no model in them, must all pass: enough agreeing matches, a high enough share of them, spread over the photo, low uncertainty, and a believable camera height.
 6. **Draw the danger zone.** It covers the drain at road level and seen through 0.5 m of water, plus the measured uncertainty.
 
-The phone app is React, the server is FastAPI. Photos are processed in memory and never stored.
+The phone app is React, the server is FastAPI. Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data.
 
 ### How we used AI
 

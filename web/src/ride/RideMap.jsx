@@ -7,18 +7,27 @@ const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStr
 const pair = ({ lat, lon }) => [lat, lon]
 
 /** The street map. It never colours a road as good, only marks known drains. */
-export default function RideMap({ route, drains, rider, heading, target, start, onPick }) {
+export default function RideMap({ route, drains, rider, heading, target, start, zoom = 15, onPick, onCentre, onDrain, selected }) {
   const box = useRef(null)
   const map = useRef(null)
   const pick = useRef(onPick)
   const dot = useRef(null)
+  const centred = useRef(onCentre)
+  const chosen = useRef(onDrain)
   pick.current = onPick
+  centred.current = onCentre
+  chosen.current = onDrain
 
   useEffect(() => {
     // No zoom animation, because one can outlive the map and fail.
-    const view = L.map(box.current, { zoomControl: false, zoomAnimation: false }).setView(pair(start), 15)
+    const view = L.map(box.current, { zoomControl: false, zoomAnimation: false }).setView(pair(start), zoom)
     L.tileLayer(TILES, { attribution: CREDIT, maxZoom: 19 }).addTo(view)
     view.on('click', ({ latlng }) => pick.current?.({ lat: latlng.lat, lon: latlng.lng }))
+    // Only a person's own drag places a report. Setting the view from code must not.
+    view.on('dragend', () => {
+      const { lat, lng } = view.getCenter()
+      centred.current?.({ lat, lon: lng })
+    })
     const resized = new ResizeObserver(() => view.invalidateSize())
     resized.observe(box.current)
     map.current = view
@@ -30,6 +39,11 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
     // The start only places the first view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A new start moves the map, for example when GPS answers.
+  useEffect(() => {
+    if (map.current && !dot.current) map.current.setView(pair(start), zoom)
+  }, [start.lat, start.lon, zoom])
 
   useEffect(() => {
     if (!route) return
@@ -43,14 +57,23 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
   }, [route])
 
   useEffect(() => {
-    const layers = drains.map((drain) =>
-      L.marker(pair(drain), {
-        interactive: false,
-        icon: L.divIcon({ className: `drain-pin ${drain.trust}`, html: drain.trust === 'reported' ? '?' : '!', iconSize: [28, 28] }),
-      }).addTo(map.current),
-    )
+    const layers = drains.map((drain) => {
+      const name = drain.trust === 'reported' ? 'Reported drain, not confirmed' : 'Known drain'
+      const pin = L.marker(pair(drain), {
+        interactive: Boolean(chosen.current),
+        keyboard: Boolean(chosen.current),
+        title: name,
+        alt: name,
+        icon: L.divIcon({
+          className: `drain-pin ${drain.trust}${drain.id === selected ? ' selected' : ''}`,
+          html: drain.trust === 'reported' ? '?' : '!',
+          iconSize: chosen.current ? [36, 36] : [28, 28],
+        }),
+      })
+      return pin.on('click', () => chosen.current?.(drain.id)).addTo(map.current)
+    })
     return () => layers.forEach((layer) => layer.remove())
-  }, [drains])
+  }, [drains, selected])
 
   useEffect(() => {
     if (!target) return
@@ -79,5 +102,10 @@ export default function RideMap({ route, drains, rider, heading, target, start, 
     map.current.panTo(pair(rider), { animate: false })
   }, [rider, heading])
 
-  return <div ref={box} className="ride-map" role="application" aria-label="Street map" />
+  return (
+    <div className="ride-map">
+      <div ref={box} className="ride-tiles" role="application" aria-label="Street map" />
+      {onCentre && <span className="cross" aria-hidden="true" />}
+    </div>
+  )
 }

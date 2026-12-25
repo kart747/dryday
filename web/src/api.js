@@ -95,3 +95,47 @@ export async function sendLooksWrong(resultId) {
   })
   if (!response.ok) throw new Error(`/v1/feedback answered ${response.status}`)
 }
+
+const isDrain = (drain) =>
+  typeof drain?.id === 'string' &&
+  Number.isFinite(drain.lat) &&
+  Number.isFinite(drain.lon) &&
+  ['reported', 'confirmed'].includes(drain.trust)
+
+/** Every drain that people reported. Throws if the list can't be loaded. */
+export async function getDrains() {
+  const drains = await getJson('/v1/drains')
+  if (!Array.isArray(drains) || !drains.every(isDrain)) throw new Error('/v1/drains did not answer with drains')
+  return drains
+}
+
+async function send(path, options) {
+  const response = await fetch(API_URL + path, { ...options, signal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+  return response.json()
+}
+const asJson = (body, headers) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: JSON.stringify(body),
+})
+
+/** Sends a report: { photo, lat, lon, side, heading, same_as, person }. Throws if it didn't arrive. */
+export function sendReport(report) {
+  const body = new FormData()
+  for (const [name, value] of Object.entries(report)) if (value != null) body.append(name, value)
+  return send('/v1/drains', { method: 'POST', body })
+}
+
+export const sendSeen = (id, person, open) => send(`/v1/drains/${id}/seen`, asJson({ person, open }))
+
+const withKey = (key) => ({ 'X-Review-Key': key })
+export const getReviews = (key) => send('/v1/review', { headers: withKey(key) })
+export const sendDecision = (key, id, decision) => send(`/v1/review/${id}`, asJson({ decision }, withKey(key)))
+
+/** A report's photo as an address for <img>. The key can't go in a plain image link. */
+export async function getReviewPhoto(key, name) {
+  const response = await fetch(`${API_URL}/v1/review/photos/${name}`, { headers: withKey(key) })
+  if (!response.ok) throw new Error(`photo answered ${response.status}`)
+  return URL.createObjectURL(await response.blob())
+}

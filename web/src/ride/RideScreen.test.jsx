@@ -36,7 +36,7 @@ beforeEach(() => {
   })
   gps.shared = [{ id: 'd1', lat: metresNorth(500), lon: START.lon, trust: 'confirmed', side: 'left', heading: 0 }]
   vi.stubGlobal('fetch', vi.fn(async (url) => {
-    if (url === 'drains.json' && gps.shared) return new Response(JSON.stringify(gps.shared))
+    if (url.endsWith('/v1/drains') && gps.shared) return new Response(JSON.stringify(gps.shared))
     return new Response('{}', { status: 500 })
   }))
 })
