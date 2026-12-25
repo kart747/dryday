@@ -323,3 +323,8 @@ def test_reports_from_before_there_were_kinds_are_drains(client, folder):
         db.execute("INSERT INTO drains VALUES ('d-old', 12.9, 77.5, NULL, NULL, 'confirmed')")
     [old] = client.get("/v1/drains").json()
     assert (old["id"], old["kind"], old["trust"]) == ("d-old", "drain", "confirmed")
+
+
+@pytest.mark.parametrize("kind", ["underpass", "wire"])
+def test_other_dangers_of_rain_can_be_reported(client, kind):
+    assert report(client, 1, kind=kind).json()["kind"] == kind

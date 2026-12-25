@@ -8,7 +8,7 @@ import { cellOf, cellsAround } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
 import { POOR_M, whereAmI } from '../ride/gps.js'
 import { loadDrains } from '../ride/nearby.js'
-import { kindOf } from '../ride/kinds.js'
+import { KINDS, kindOf } from '../ride/kinds.js'
 import { getPerson, getSpots, removeSpot } from '../ride/store.js'
 import AddVideo from './AddVideo.jsx'
 import { readCompass } from './compass.js'
@@ -18,6 +18,7 @@ import '../ride/ride.css'
 
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const SAME_M = 25
+const capital = (text) => text[0].toUpperCase() + text.slice(1)
 let draft = null // an unsent report, so an accidental Back does not lose it. Gone when the page closes.
 const PHOTO_PROBLEMS = {
   blurred: 'This photo is blurred. Take it again, or go on if the drain can be seen.',
@@ -183,18 +184,19 @@ export default function ReportScreen({ spotId }) {
     : []
   const [closest] = near
   const answered = !closest || same === 'new' || same === closest.id
-  const missing = !photo && !spot ? 'Add a photo first.' : !place ? 'Set the place on the map.' : !answered ? 'Say if it is the same drain.' : null
+  const missing = !photo && !spot && kind !== 'wire' ? 'Add a photo first.' : !place ? 'Set the place on the map.' : !answered ? 'Say if it is the same drain.' : null
 
   async function submit() {
     if (missing || state === 'sending') return
     setState('sending')
+    const sided = kindOf({ kind }).sided ? side : null
     try {
       const drain = await sendReport({
         photo: photo && (await shrink(photo)),
         lat: place.lat,
         lon: place.lon,
-        side: side?.side,
-        heading: side && side.heading.toFixed(0),
+        side: sided?.side,
+        heading: sided && sided.heading.toFixed(0),
         same_as: closest && same === closest.id ? same : null,
         person: getPerson(),
         kind,
@@ -225,14 +227,16 @@ export default function ReportScreen({ spotId }) {
   return (
     <main className="people">
       <Header />
-      <h2 ref={startHere} tabIndex={-1}>Report an open drain or a deep pothole</h2>
+      <h2 ref={startHere} tabIndex={-1}>Report a danger on the road</h2>
       <p><strong>Only on a dry day, and not while riding.</strong> Stand well back from the edge and out of the traffic.</p>
       <fieldset className="step">
         <legend>What is it?</legend>
         <div className="row">
-          <button type="button" aria-pressed={kind === 'drain'} onClick={() => choose('drain')}>Open drain or manhole</button>
-          <button type="button" aria-pressed={kind === 'pothole'} onClick={() => choose('pothole')}>Deep pothole</button>
+          {Object.entries(KINDS).map(([name, { button }]) => (
+            <button key={name} type="button" aria-pressed={kind === name} onClick={() => choose(name)}>{button}</button>
+          ))}
         </div>
+        {kind === 'wire' && <p role="alert"><strong>Stay far away, and don&rsquo;t touch the water near it.</strong> Call your electricity company before you report it here. This app does not tell them. You can leave the photo out.</p>}
       </fieldset>
       <Photo file={photo} onFile={setPhoto} />
       <fieldset className="step">
@@ -247,14 +251,14 @@ export default function ReportScreen({ spotId }) {
       </fieldset>
       {closest && (
         <fieldset className="step">
-          <legend>{kind === 'pothole' ? 'A deep pothole' : 'An open drain'} was already reported about {Math.max(1, Math.round(closest.metres))} m from here. Is it the same one?</legend>
+          <legend>{capital(kindOf({ kind }).a)} was already reported about {Math.max(1, Math.round(closest.metres))} m from here. Is it the same one?</legend>
           <div className="row">
             <button type="button" aria-pressed={same === closest.id} onClick={() => setSame(closest.id)}>Yes, the same</button>
             <button type="button" aria-pressed={same === 'new'} onClick={() => setSame('new')}>No, another one</button>
           </div>
         </fieldset>
       )}
-      {!(closest && same === closest.id) && <Side side={side} onSide={setSide} />}
+      {kindOf({ kind }).sided && !(closest && same === closest.id) && <Side side={side} onSide={setSide} />}
       <div className="send">
         {state === 'failed' && <p role="alert"><strong>Not sent.</strong> The server did not take it. Try again, nothing on this page is lost.</p>}
         {state === 'full' && <p role="alert"><strong>Not sent yet.</strong> Too many reports came from your network in the last hour. Keep this page open, nothing on it is lost. Send it again later, at most an hour from now, or use another network.</p>}

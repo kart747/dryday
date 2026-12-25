@@ -240,3 +240,15 @@ test('the map says what it is, and a pothole can be filled', async () => {
   expect((await screen.findAllByText('Confirmed deep pothole')).length).toBeGreaterThan(0)
   expect(screen.getByRole('button', { name: 'Filled now' })).toBeTruthy()
 })
+
+test('a live wire says to stay away and who to call first, and an underpass has no side', async () => {
+  render(<ReportScreen />)
+  await click('Live wire or open electric box')
+  expect(screen.getByText(/Call your electricity company before/)).toBeTruthy()
+  expect(screen.getByText('Which side of the road?')).toBeTruthy()
+  expect(screen.queryByText('Add a photo first.')).toBeNull() // nobody should go near it for a photo
+  await click('Underpass that floods')
+  expect(screen.getByText('Add a photo first.')).toBeTruthy()
+  expect(screen.queryByText('Which side of the road?')).toBeNull()
+  expect(screen.queryByText(/electricity company/)).toBeNull()
+})

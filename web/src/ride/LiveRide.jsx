@@ -58,7 +58,7 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. */
-export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, missingVoice, simulated, onMove, onDetour, onSpot, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
@@ -67,7 +67,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
   const [wasHidden, setWasHidden] = useState(false)
   const player = useRef(null)
   // Made once. Drains can arrive or change during the ride, without forgetting what was said.
-  const [guide] = useState(() => createGuide(firstRoute, drains))
+  const [guide] = useState(() => createGuide(firstRoute, drains, { walking }))
   useScreenOn()
 
   useEffect(() => guide.setDrains(drains), [guide, drains])
@@ -167,7 +167,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         <div className="ride-alert">
           <strong>{metresText(warning.metres)}</strong>
           <RoadSide drains={warning.drains} />
-          <span>{warningText(warning.drains, warning.metres).replace(/ (in \d+ metres|right ahead)/, '')}</span>
+          <span>{warningText(warning.drains, warning.metres, false, walking).replace(/ (in \d+ metres|right ahead)/, '')}</span>
         </div>
       ) : blind ? (
         <div className="ride-alert blind" role="alert">

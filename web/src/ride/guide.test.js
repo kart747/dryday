@@ -270,3 +270,19 @@ test('the voice says what it is, and "hazards" when the kinds differ', () => {
   expect(warningText([at('pothole')], 80, true)).toMatch(/^Another deep pothole/)
   expect(warningText([at(undefined)], 80)).toMatch(/^Open drain in/)
 })
+
+test('on foot it speaks from 25 metres, not from 50, and says to walk carefully', () => {
+  const step = 1 / 111_195 // one metre north
+  const hole = { id: 'a', lat: 100 * step, lon: 0, trust: 'confirmed', side: null, heading: null }
+  const said = (walking) => {
+    const guide = createGuide(null, [hole], { walking })
+    for (let metre = 0; metre < 100; metre++) {
+      const { say } = guide.update({ lat: metre * step, lon: 0, accuracy: 8, speed: 1.3, heading: null, time: metre * 770 })
+      if (say.length) return { left: 100 - metre, text: say[0].text }
+    }
+  }
+  expect(said(true).left).toBeLessThanOrEqual(25)
+  expect(said(true).left).toBeGreaterThan(20)
+  expect(said(true).text).toMatch(/Walk carefully/)
+  expect(said(false).left).toBeGreaterThan(40)
+})
