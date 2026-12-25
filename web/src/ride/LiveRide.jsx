@@ -122,6 +122,10 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
 
     function onState(next) {
       setGps(next)
+      if (next === 'hidden') {
+        setWasHidden(true)
+        voice.say(line('hidden', true)) // at once, because a phone may stop the page a moment later
+      }
       if (next === 'lost') voice.say(line('gpsLost', true))
       if (next === 'denied') voice.say(line('gpsDenied', true))
       if (next === 'ok' && lost) voice.say(line('gpsBack', false))
@@ -129,12 +133,9 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
     }
 
     player.current = simulated ? simulate(firstRoute, onFix) : followGps(onFix, onState)
-    const hidden = () => document.visibilityState === 'hidden' && !simulated && setWasHidden(true)
-    document.addEventListener('visibilitychange', hidden)
     return () => {
       open = false
       player.current.stop()
-      document.removeEventListener('visibilitychange', hidden)
     }
   }, [guide, voice, simulated, target, firstRoute, onMove, onDetour])
 
@@ -172,7 +173,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         </div>
       ) : blind ? (
         <div className="ride-alert blind" role="alert">
-          {gps === 'waiting' && 'Looking for GPS. No drain warnings yet.'}
+          {['waiting', 'hidden'].includes(gps) && 'Looking for GPS. No drain warnings yet.'}
           {gps === 'lost' && LOST}
           {gps === 'denied' && `${DENIED} Allow it in the browser settings.`}
         </div>

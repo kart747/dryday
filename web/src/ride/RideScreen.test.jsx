@@ -42,6 +42,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  delete document.hidden
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -163,6 +164,56 @@ test('losing GPS is said, and the screen stops showing old answers', async () =>
   now = Date.now()
   fix(430)
   expect(said.join()).toMatch(/GPS is back/)
+})
+
+function hide(hidden) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  act(() => document.dispatchEvent(new Event('visibilitychange')))
+}
+
+test('a locked phone or another app stops the warnings, and that is said at once', async () => {
+  await startRide()
+  fix(100)
+  hide(true)
+  expect(said.at(-1)).toMatch(/^Drain warnings have stopped/)
+  act(() => vi.advanceTimersByTime(60_000))
+  expect(said).toHaveLength(2) // not also "GPS signal lost"
+  now = Date.now()
+  hide(false)
+  expect(said).toHaveLength(2) // not back on before there is a position
+  expect(screen.getByText(/Looking for GPS/)).toBeTruthy()
+  expect(screen.getByText(/Warnings were off/)).toBeTruthy()
+  fix(420)
+  expect(said[2]).toBe('GPS is back. Drain warnings are on.')
+  expect(said[3]).toMatch(/^Open drain in 80 metres/)
+})
+
+test('without GPS after the phone was locked, that is said too', async () => {
+  await startRide()
+  fix(100)
+  hide(true)
+  act(() => vi.advanceTimersByTime(60_000))
+  hide(false)
+  act(() => vi.advanceTimersByTime(20_000))
+  expect(said.at(-1)).toMatch(/GPS signal lost/)
+})
+
+test('a phone that still gives positions while hidden keeps warning, and does not say they are back', async () => {
+  await startRide()
+  fix(100)
+  hide(true)
+  fix(420)
+  expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
+  expect(said.join()).not.toMatch(/GPS is back/)
+})
+
+test('without location permission, hiding the screen changes nothing', async () => {
+  await startRide()
+  act(() => gps.fail({ code: 1 }))
+  hide(true)
+  hide(false)
+  expect(said.at(-1)).toMatch(/No access to your location/)
+  expect(screen.getByRole('alert').textContent).toMatch(/no drain warnings/)
 })
 
 test('a position too rough to tell streets apart is not used', async () => {

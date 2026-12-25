@@ -35,7 +35,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 - **Four kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
 - **On foot** it speaks from about 25 m. GPS can be 10 m off or more, so it can't say exactly where to step. After a stop, or when someone turns back, it says the danger again, without a side.
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
-- **Silence should not look like "no drains here":** lost GPS, a refused location and a missing drain list are all spoken.
+- **Silence should not look like "no drains here":** lost GPS, a refused location, a missing drain list and a locked phone are all spoken.
 - **The voice speaks English, Kannada or Hindi,** chosen on the ride screen. The screen stays in English. Without a working voice for the language, the app says so and speaks English.
 - **"Hazard here"** saves a spot on the phone during a ride. The next ride warns about it, and it can be reported later.
 - The rider's position stays on the phone, except to load the map and the drains around it, and to find a route.
@@ -139,7 +139,7 @@ Nobody needs an account to report a drain, so one person could try to act as man
 - **Not tested:** a real ride, the voice through a helmet, rain or traffic, and different phones.
 - **Kannada and Hindi are not checked:** nobody who speaks them has confirmed the words yet, and the app says so. English is the default. They were tried with a recorded list of what would be spoken, not heard on a phone. A phone that lists a voice but stays silent without an error is not noticed, so tap the language and listen to the example first.
 - **Only what is reported:** no warning does not mean there is no drain. The app says so.
-- **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front.
+- **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front. The voice says that warnings have stopped, and says they are on again only after a new GPS position. Tried in headless Chromium with a second tab in front, not on a real phone, which may cut the sentence off.
 - **Without a connection,** warnings come from the last drain list on the phone, and only if the app was opened there before. The app shows the age of that list but does not say it out loud. Not tested on a real phone.
 - **GPS can be many metres off,** so a warning can come early or late. A drain on a road right beside yours can be spoken too.
 - **Turning round right after a drain:** if you turn back less than about 40 m past it, it is not spoken again. Nearer than that, the app can't tell a turn from GPS noise while you stand still.

@@ -13,7 +13,8 @@ const read = ({ coords, timestamp }) => ({
 })
 
 /**
- * Follows the phone. onState gets "waiting", "ok", "lost" or "denied".
+ * Follows the phone. onState gets "waiting", "ok", "lost", "denied" or "hidden".
+ * Browsers stop GPS when the phone is locked or another app is in front. After that only a new position is "ok".
  * Phones can go quiet when standing still, so ask again before calling it lost.
  */
 export function followGps(onFix, onState) {
@@ -33,19 +34,26 @@ export function followGps(onFix, onState) {
     const fix = read(position)
     if (!(fix.accuracy <= POOR_M)) return // counts as no fix, so it ends in "lost"
     last = Date.now()
-    set('ok')
+    if (!document.hidden) set('ok')
     onFix(fix)
   }
   const failed = ({ code }) => code === 1 && set('denied')
   const watch = gps.watchPosition(found, failed, OPTIONS)
   const timer = setInterval(() => {
+    if (document.hidden) return
     const quiet = Date.now() - last
     if (quiet > LOST_MS && state !== 'denied') set('lost')
     if (quiet > CHECK_MS) gps.getCurrentPosition(found, failed, OPTIONS)
   }, CHECK_MS)
+  const seen = () => {
+    last = Date.now() // GPS gets its usual time to come back
+    if (document.hidden && state !== 'denied') set('hidden')
+  }
+  document.addEventListener('visibilitychange', seen)
   return {
     stop() {
       open = false
+      document.removeEventListener('visibilitychange', seen)
       clearInterval(timer)
       gps.clearWatch(watch)
     },
