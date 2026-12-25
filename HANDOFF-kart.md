@@ -78,3 +78,6 @@ Next: no p1 task is `todo`. For the person kart: decide whether a contest with p
 
 25 Dec, messages pass: read pranam's advice for the stand-in drain on issue #10. Task 40 (marking page) stays in p1, and the app's fixed message "Open drain here" stays as it is, with "stand-in" said in captions and in the video. No code changed, no tests run.
 Next: task 40, before the test photos are marked. For the person kart: read pranam's comment on issue #10 before taking the photos.
+
+25 Dec, task 40 done: in `truth` mode the marking page copies a drain's 4 corners from another photo of the same size and phone position, also from an unfinished one, and the person still has to check and finish the photo. The drain tick now also covers a stand-in. No file format changed. Checked in headless Chrome on synthetic photos: copy, drag, wrong position, wrong size, save, reload. That script is not in the repo, so pytest does not run the page's own code. 305 Python tests pass, GPU tests not run. Not tested: real photos with a real sheet.
+Next: no p1 task is `todo`. For the person kart: take the stand-in photos, tape distance and walk size (issue #10), then mark the pairs as the README says under "Measure the accuracy".
