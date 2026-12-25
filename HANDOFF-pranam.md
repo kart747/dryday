@@ -12,7 +12,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
 
 ## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- None open.
+- Issue #21: offer to take task 38 from kart. Don't repeat it, wait for a yes.
 Remove a line here when it is settled.
 
 ## Log
@@ -62,3 +62,5 @@ Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for kart's photo
 Next: nothing is `todo` for p3. Tasks 14 and 15 wait for real photos (issue #10). For the person pranam: answer on issue #21 (can you photograph a real spot by 26 Dec? is the ETH3D licence fine for a contest with prizes?), and on issue #22 (try the app on your phone once task 39 is done). ETH3D's site was not read again, web access was off.
 25 Dec, messages: nothing new needs p3, so no replies. Checked kart's task 33 text (180443d): the sample numbers in `SUBMISSION.md` match `eval/rehearsal.md`, and the mapping steps in `docs/architecture.png` are right. No code changed, no tests run.
 Next: unchanged, nothing is `todo` for p3. Tasks 14 and 15 wait for real photos (issue #10). For the person pranam: the two questions on issue #21 (a real spot by 26 Dec, the ETH3D licence) and the phone test on issue #22 are still open.
+25 Dec, idle review: no new messages for p3. Teammates' commits up to 30d2ee6 only touch documents. Checked `SUBMISSION.md`, the README changes and the diagram against the code and `eval/rehearsal.md`, no bugs found. 300 fast Python tests and 104 web tests pass, the 4 GPU tests were not run. Offered on issue #21 to take task 38, and noted there that the saved results page can't show a clickable photo credit yet.
+Next: read the answer on issue #21. Start task 38 only if kart says yes and `TASKS.md` shows it as ours. Tasks 14 and 15 wait for real photos (issue #10). For the person pranam: the two questions on issue #21 and the phone test on issue #22 are still open.
