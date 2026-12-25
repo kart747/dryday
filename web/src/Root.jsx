@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import App from './App.jsx'
+import Home from './Home.jsx'
 import SavedResults from './SavedResults.jsx'
 
 // The map library is only loaded on the screens with a map.
@@ -15,7 +16,8 @@ function pick(hash) {
   if (page === 'report') return <ReportScreen key={hash} spotId={id} />
   if (page === 'map') return <DrainMap key={hash} drainId={id} />
   if (page === 'review') return <ReviewScreen />
-  return <App />
+  if (page === 'check') return <App />
+  return <Home />
 }
 
 /** One screen per address, such as #ride or #map/<drain>. A hash works on any static host, in any folder. */

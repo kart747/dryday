@@ -66,7 +66,7 @@ test('home links to the saved results and back', async () => {
     window.dispatchEvent(new Event('hashchange'))
   })
   expect(await screen.findByText(/not a live check/i)).toBeTruthy()
-  expect(screen.getByRole('link', { name: /check a street/i }).getAttribute('href')).toBe('#')
+  expect(screen.getByRole('link', { name: /check a street/i }).getAttribute('href')).toBe('#check')
 })
 
 test('shows the credit with its links next to a photo that needs one', async () => {

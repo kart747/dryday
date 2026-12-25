@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getDrains } from '../api.js'
 import { startHere } from '../focus.js'
+import Header from '../Header.jsx'
+import { useSteps } from '../steps.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
 import { whereAmI } from './gps.js'
@@ -40,17 +42,25 @@ export default function RideScreen() {
   const [sharedFailed, setSharedFailed] = useState(false)
   const [ride, setRide] = useState(null)
   const [noVoice, setNoVoice] = useState(false)
+  const [ended, setEnded] = useState(false)
+  const { open, back } = useSteps('setup', () => finish())
   const words = useRef(null)
   const latest = useRef(0) // a slow route must not replace a newer choice
 
   useEffect(() => {
     let open = true
+    // Start the map here if location is already allowed. Never ask before the person does something.
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then(({ state }) => (state === 'granted' ? whereAmI() : null))
+      .then((fix) => open && fix && setHere((now) => now ?? fix))
+      .catch(() => {})
     getDrains().then((list) => open && setShared(list)).catch(() => open && setSharedFailed(true))
     return () => {
       open = false
     }
   }, [])
-  useEffect(() => () => ride?.voice.stop(), [ride])
+  useEffect(() => () => ride?.voice.stop('Ride ended. Drain warnings are off.'), [ride])
 
   const drains = [...shared, ...spots]
 
@@ -101,19 +111,29 @@ export default function RideScreen() {
     setNoVoice(false)
     const voice = createVoice(() => setNoVoice(true))
     voice.start()
+    setEnded(false)
     setRide({ ...options, voice })
+    open('riding')
+  }
+
+  /** Also when the phone's Back button is pressed by accident, so it must be noticed. */
+  function finish() {
+    setRide(null)
+    setEnded(true)
+    keepSpots(getSpots())
   }
 
   function end() {
-    setRide(null)
-    keepSpots(getSpots())
+    finish()
+    back('setup')
   }
 
   if (ride) return <LiveRide {...ride} noVoice={noVoice} onEnd={end} />
 
   return (
     <main className="ride-setup">
-      <h1><a href="#">DryDay</a></h1>
+      <Header />
+      {ended && <p role="status" className="notice"><strong>Ride ended.</strong> Drain warnings are off.</p>}
       <h2 ref={startHere} tabIndex={-1}>Ride with drain warnings</h2>
       <p>Set it before you leave. It speaks before each known drain, so you don't need to look at the phone.</p>
       <form onSubmit={search} role="search">
@@ -129,7 +149,7 @@ export default function RideScreen() {
       {sharedFailed && <p role="alert">The shared drain list did not load. Only spots you marked will be spoken.</p>}
       {route && <Summary route={route} drains={drains} />}
       {route && <button className="primary" onClick={() => start({ route, target, drains })}><strong>Start ride</strong></button>}
-      <button onClick={() => start({ route: null, target: null, drains })}>Ride without a route</button>
+      <button className={route ? '' : 'primary'} onClick={() => start({ route: null, target: null, drains })}>Ride without a route</button>
       {target && !(home && home.lat === target.lat && home.lon === target.lon) && (
         <button onClick={() => (setHome(target) ? keepHome(target) : setProblem('This phone did not keep it.'))}>Save this place as Home</button>
       )}

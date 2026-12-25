@@ -2,84 +2,90 @@ import { useEffect, useRef, useState } from 'react'
 import { REFUSED_MESSAGE, localize } from './api.js'
 import { startHere } from './focus.js'
 import { checkPhoto } from './photoCheck.js'
+import { useSteps } from './steps.js'
 import CameraGuide from './CameraGuide.jsx'
+import Header from './Header.jsx'
 import LiveResult from './LiveResult.jsx'
 import StreetCheck from './StreetCheck.jsx'
 
-/** One screen at a time: home, street, unlisted, guide, working, result. */
+/** Checking a flood photo. One screen at a time: street, unlisted, guide, working, result. */
 export default function App() {
-  const [step, setStep] = useState('home')
   const [street, setStreet] = useState(null)
   const [problem, setProblem] = useState(null) // why the last photo was turned away
   const [answer, setAnswer] = useState(null) // { file, result }, always from the same photo
   const [checked, setChecked] = useState(false)
   const run = useRef(null)
+  const { step: wanted, open, swap, back } = useSteps('street', () => stop())
+  // The browser's Forward button can ask for an answer that is already thrown away.
+  const step = (wanted === 'result' && !answer) || (wanted === 'working' && run.current?.signal.aborted) ? 'guide' : wanted
 
   useEffect(() => () => run.current?.abort(), [])
 
-  function openGuide(reason = null) {
+  function stop(reason = null) {
     run.current?.abort()
     setProblem(reason)
     setAnswer(null)
-    setStep('guide')
+  }
+
+  function backToGuide(reason = null) {
+    stop(reason)
+    back('guide')
   }
 
   async function usePhoto(file) {
     const current = new AbortController()
     run.current = current
     setChecked(false)
-    setStep('working')
+    open('working')
     const verdict = await checkPhoto(file)
     // A late answer must never appear next to a newer photo.
     if (current.signal.aborted) return
-    if (verdict !== 'ok') return openGuide(verdict)
+    if (verdict !== 'ok') return backToGuide(verdict)
     setChecked(true)
     const result = await localize(file, street.id, current.signal)
     if (current.signal.aborted) return
     setAnswer({ file, result })
-    setStep('result')
+    swap('result') // so Back goes to the guide, not to a photo that is done
   }
 
   function chooseStreet(map) {
     setStreet(map)
-    openGuide()
+    stop()
+    open('guide')
   }
+
+  const toStreets = () => {
+    stop()
+    back('street')
+  }
+  const goBack = { street: undefined, unlisted: toStreets, guide: toStreets, working: () => backToGuide(), result: () => backToGuide() }[step]
 
   return (
     <main>
-      <h1>DryDay</h1>
-      {step === 'home' && (
-        <>
-          <p className="lead">Know where the open drains are, before the water hides them.</p>
-          <a className="button choice primary" href="#ride"><strong>Ride with warnings</strong><span>It speaks before each known drain on your way.</span></a>
-          <a className="button choice" href="#report"><strong>Report a drain</strong><span>On a dry day. One photo and a place on the map.</span></a>
-          <a className="button choice" href="#map"><strong>Drain map</strong><span>See what is reported near you, and say if it is still open.</span></a>
-          <button className="choice" aria-label="Check a flood photo" onClick={() => setStep('street')}><strong>Check a flood photo</strong><span>On foot at the water? Stay on dry ground. Works on streets that are mapped.</span></button>
-          <a href="#saved">See saved results</a>
-        </>
-      )}
-      {step === 'street' && <StreetCheck onChoose={chooseStreet} onUnlisted={() => setStep('unlisted')} />}
+      <Header onBack={goBack} />
+      {step === 'street' && <StreetCheck onChoose={chooseStreet} onUnlisted={() => open('unlisted')} />}
       {step === 'unlisted' && (
         <>
           <p ref={startHere} tabIndex={-1} role="alert" className="warning">{REFUSED_MESSAGE}</p>
           <p>DryDay only works on streets it has mapped.</p>
-          <button onClick={() => setStep('street')}>Back to the streets</button>
+          <button onClick={toStreets}>Back to the streets</button>
         </>
       )}
-      {step === 'guide' && (
-        <CameraGuide street={street} problem={problem} onPhoto={usePhoto} onChangeStreet={() => setStep('street')} />
+      {step === 'guide' && street && (
+        <CameraGuide street={street} problem={problem} onPhoto={usePhoto} onChangeStreet={toStreets} />
       )}
       {step === 'working' && (
         <>
           <p ref={startHere} tabIndex={-1} role="status" className="lead">{checked ? 'Finding your position' : 'Checking the photo'}</p>
+          <div className="wave" aria-hidden="true" />
           <p>Stay where you are.</p>
-          <button onClick={() => openGuide()}>Cancel</button>
+          <button onClick={() => backToGuide()}>Cancel</button>
         </>
       )}
       {step === 'result' && (
         <>
           <LiveResult file={answer.file} result={answer.result} />
-          <button className="primary" onClick={() => openGuide()}>Check another view</button>
+          <button className="primary" onClick={() => backToGuide()}>Check another view</button>
         </>
       )}
     </main>

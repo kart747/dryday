@@ -286,6 +286,8 @@ npm --prefix web test
 
 These are the libraries we use directly. The full lists, with versions, are in `uv.lock` and `web/package-lock.json`.
 
+**Web app:** maps with [Leaflet](https://leafletjs.com) (BSD-2-Clause), lettering in [Overpass](https://github.com/RedHatOfficial/Overpass) (OFL 1.1). Map pictures, place search and routes come from [OpenStreetMap](https://www.openstreetmap.org/copyright) data (ODbL), through the public OSM tile, Nominatim and OSRM servers. Those allow light use only, so a real launch needs its own.
+
 **Sample photos:** [ETH3D](https://www.eth3d.net), CC BY-NC-SA 4.0. Used for the numbers above and for the backup demo. The photos are not in git. Six changed ones (smaller, some with painted water) and a map made from others are in this repo's release `sample-demo-v1`, under the same licence as the originals.
 
 ## When the code was written

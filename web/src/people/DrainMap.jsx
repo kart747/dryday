@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getDrains, sendSeen } from '../api.js'
 import { startHere } from '../focus.js'
+import Header from '../Header.jsx'
 import RideMap from '../ride/RideMap.jsx'
 import { distance } from '../ride/geo.js'
 import { whereAmI } from '../ride/gps.js'
@@ -72,13 +73,17 @@ export default function DrainMap({ drainId }) {
 
   return (
     <main className="people">
-      <h1><a href="#">DryDay</a></h1>
+      <Header />
       <h2 ref={drain ? undefined : startHere} tabIndex={-1}>Drain map</h2>
       {failed && <p role="alert"><strong>The drains did not load.</strong> There may be drains here that you can&rsquo;t see.</p>}
       {!failed && !list.length && <p>Nobody has reported a drain yet.</p>}
       {drainId && !drain && !failed && <p role="alert">That drain is no longer on the map. It may have been covered.</p>}
       <RideMap drains={list} start={drain ?? from} zoom={list.length || here ? 16 : 12} selected={chosen} onDrain={setChosen} />
-      <p>! is confirmed, ? is reported. A street without marks is not known to be safe.</p>
+      <div className="legend">
+        <p><span className="drain-pin confirmed" aria-hidden="true">!</span>Confirmed open drain</p>
+        <p><span className="drain-pin reported" aria-hidden="true">?</span>Reported, not confirmed</p>
+        <p>A street without marks is not known to be safe.</p>
+      </div>
       {drain && <DrainCard key={drain.id} drain={drain} onChange={(next) => setDrains(list.map((one) => (one.id === next.id ? next : one)))} />}
       <a className="button primary" href="#report">Report an open drain</a>
       {nearest.length > 0 && (

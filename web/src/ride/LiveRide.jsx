@@ -11,6 +11,21 @@ const LOST = 'GPS signal lost. Drain warnings are paused.'
 const metresText = (metres) => (metres < 15 ? 'Here' : metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`)
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
 
+/** Which side the drains are on. Not drawn when a side is unknown, so it never points the wrong way. */
+function RoadSide({ drains }) {
+  const sides = new Set(drains.map(({ onSide }) => onSide))
+  if (sides.has(null) || sides.has(undefined)) return null
+  return (
+    <svg className="road-side" viewBox="0 0 88 88" aria-hidden="true">
+      <path className="lane" d="M22 0H66L80 88H8Z" />
+      <path className="middle" d="M44 2V60" />
+      {sides.has('left') && <g><path className="hole" d="M6 16H32V42H4Z" /><path className="bang" d="M18.5 22v9M18.5 37v.2" /></g>}
+      {sides.has('right') && <g><path className="hole" d="M56 16H82L84 42H56Z" /><path className="bang" d="M69.5 22v9M69.5 37v.2" /></g>}
+      <circle className="you" cx="44" cy="72" r="9" />
+    </svg>
+  )
+}
+
 /** Keeps the screen on, because the browser stops GPS when it goes dark. */
 function useScreenOn() {
   useEffect(() => {
@@ -119,6 +134,7 @@ export default function LiveRide({ route: firstRoute, target, drains: firstDrain
       {warning ? (
         <div className="ride-alert">
           <strong>{metresText(warning.metres)}</strong>
+          <RoadSide drains={warning.drains} />
           <span>{warningText(warning.drains, warning.metres).replace(/ (in \d+ metres|right ahead)/, '')}</span>
         </div>
       ) : blind ? (

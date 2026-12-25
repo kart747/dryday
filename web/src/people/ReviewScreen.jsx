@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getReviewPhoto, getReviews, sendDecision } from '../api.js'
 import { startHere } from '../focus.js'
+import Header from '../Header.jsx'
 import RideMap from '../ride/RideMap.jsx'
 import '../ride/ride.css'
 
@@ -53,7 +54,7 @@ export default function ReviewScreen() {
 
   return (
     <main className="people">
-      <h1><a href="#">DryDay</a></h1>
+      <Header />
       <h2 ref={startHere} tabIndex={-1}>Review reports</h2>
       {problem && <p role="alert"><strong>{problem}</strong></p>}
       {!items && (

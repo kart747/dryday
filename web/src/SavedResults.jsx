@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import Header from './Header.jsx'
 import ResultCard from './ResultCard.jsx'
 
 /** Who made a photo that is not ours, with links to the source and the licence. */
@@ -28,7 +29,7 @@ export default function SavedResults() {
 
   return (
     <main>
-      <h1>DryDay</h1>
+      <Header />
       <h2>Saved results</h2>
       <p>This is not a live check. These are answers DryDay gave earlier, saved with their photos.</p>
       {saved === null && <p role="status">Loading the saved results</p>}
@@ -41,7 +42,7 @@ export default function SavedResults() {
           {credit && <Credit {...credit} />}
         </section>
       ))}
-      <a href="#">Check a street now</a>
+      <a href="#check">Check a street now</a>
     </main>
   )
 }

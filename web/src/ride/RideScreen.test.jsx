@@ -64,6 +64,14 @@ test('a ride warns by voice and on screen, with no tap needed', async () => {
   expect(screen.getByText(/keep away from the left edge/)).toBeTruthy()
 })
 
+test('Back during a ride ends it, and says so', async () => {
+  await startRide()
+  fix(100)
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { step: 'setup' } })))
+  expect(said.at(-1)).toBe('Ride ended. Drain warnings are off.')
+  expect(screen.getByRole('status').textContent).toMatch(/Ride ended/)
+})
+
 test('losing GPS is said, and the screen stops showing old answers', async () => {
   await startRide()
   fix(420)

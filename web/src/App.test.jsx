@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
+import Home from './Home.jsx'
 import { checkPhoto } from './photoCheck.js'
 
 // happy-dom has no real canvas, so the photo check is faked here and tested on its own.
@@ -57,7 +58,6 @@ const uploads = () => fetch.mock.calls.filter(([url]) => url.endsWith('/localize
 
 async function openStreets() {
   render(<App />)
-  await click('Check a flood photo')
 }
 
 async function openGuide() {
@@ -70,15 +70,15 @@ async function takePhoto(file = photo()) {
 }
 
 test('home tells the user to stay on dry ground', () => {
-  render(<App />)
+  render(<Home />)
   expect(screen.getByRole('heading', { name: 'DryDay' })).toBeTruthy()
   expect(screen.getByText(/stay on dry ground/i)).toBeTruthy()
 })
 
 test('home has a way in for riders, reporters and neighbours', () => {
-  render(<App />)
+  render(<Home />)
   const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
-  expect(links).toEqual(['#ride', '#report', '#map', '#saved'])
+  expect(links).toEqual(['#ride', '#report', '#map', '#check', '#saved'])
 })
 
 test('suggests the street from GPS and still lets the person pick another', async () => {
@@ -210,6 +210,30 @@ test('another view goes back to the guide for the same street', async () => {
   expect(uploads().map(([, request]) => request.body.get('map_id'))).toEqual(['lane01', 'lane01'])
 })
 
+test("the phone's Back button goes back one screen at a time", async () => {
+  await openGuide()
+  await takePhoto()
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+  window.history.back()
+  expect(await screen.findByLabelText(/take the photo/i)).toBeTruthy()
+  expect(screen.queryByText(DRAIN)).toBeNull()
+  window.history.back()
+  expect(await button(/lane01/)).toBeTruthy()
+})
+
+test('Back while it is working stops that photo', async () => {
+  let finish
+  server.localize = () => new Promise((resolve) => (finish = resolve))
+  await openGuide()
+  await takePhoto()
+  await waitFor(() => expect(finish).toBeTruthy())
+  window.history.back()
+  expect(await screen.findByLabelText(/take the photo/i)).toBeTruthy()
+  finish(json(located))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(screen.queryByText(DRAIN)).toBeNull()
+})
+
 test('the answer to a cancelled photo is never shown for the next one', async () => {
   const answers = []
   server.localize = () => new Promise((resolve) => answers.push(resolve))
@@ -248,7 +272,6 @@ test('the result shows the photo that was sent, and lets go of it afterwards', a
   })
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => live.delete(url))
   render(<StrictMode><App /></StrictMode>)
-  await click('Check a flood photo')
   await click(/lane01/)
   await takePhoto(photo('IMG_9.jpg'))
   const image = await screen.findByRole('img')
@@ -305,7 +328,6 @@ test.each([
 ])('the focus moves to the message of %s, at the top of the page', async (_, result, message) => {
   server.localize = () => json(result)
   render(<StrictMode><App /></StrictMode>)
-  await click('Check a flood photo')
   await click(/lane01/)
   await takePhoto()
   await screen.findByText(message)
@@ -349,7 +371,7 @@ test('the focus moves to what was wrong with the photo', async () => {
 })
 
 test('opening the app leaves the focus alone', () => {
-  render(<App />)
+  render(<Home />)
   expect(document.activeElement).toBe(document.body)
 })
 

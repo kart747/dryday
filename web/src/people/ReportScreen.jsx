@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getDrains, sendReport } from '../api.js'
 import { startHere } from '../focus.js'
+import Header from '../Header.jsx'
 import { checkPhoto } from '../photoCheck.js'
 import RideMap from '../ride/RideMap.jsx'
 import { distance } from '../ride/geo.js'
@@ -20,6 +21,11 @@ const PHOTO_PROBLEMS = {
 }
 const UNUSABLE = ['heic', 'unreadable']
 
+/** The number turns dark once the step is done. */
+function Step({ number, done, children }) {
+  return <legend><span className={`number${done ? ' done' : ''}`}>{number}</span>{children}</legend>
+}
+
 function Photo({ file, onFile }) {
   const [problem, setProblem] = useState(null)
   const src = useMemo(() => file && URL.createObjectURL(file), [file])
@@ -36,7 +42,7 @@ function Photo({ file, onFile }) {
 
   return (
     <fieldset>
-      <legend>1. Photo of the drain</legend>
+      <Step number={1} done={Boolean(file)}>Photo of the drain</Step>
       {src && <img className="preview" src={src} alt="Your photo of the drain" />}
       {problem && <p role="alert"><strong>{problem}</strong></p>}
       <label className={file ? 'button' : 'button primary'}>
@@ -59,7 +65,7 @@ function Side({ side, onSide }) {
 
   return (
     <fieldset className="step">
-      <legend>3. Which side of the road?</legend>
+      <Step number={3} done={Boolean(side)}>Which side of the road?</Step>
       <p>Point the phone along the road, then say where the drain is. Skip this if you are not there now.</p>
       <div className="row">
         {['left', 'right'].map((name) => (
@@ -76,7 +82,7 @@ function Side({ side, onSide }) {
 function Sent({ drain, onMore }) {
   return (
     <main className="people">
-      <h1><a href="#">DryDay</a></h1>
+      <Header />
       <p ref={startHere} tabIndex={-1} role="status" className="lead">Reported. Thank you.</p>
       {drain.trust === 'confirmed' ? (
         <p>This drain is confirmed, so riders hear a warning before it.</p>
@@ -169,12 +175,12 @@ export default function ReportScreen({ spotId }) {
 
   return (
     <main className="people">
-      <h1><a href="#">DryDay</a></h1>
+      <Header />
       <h2 ref={startHere} tabIndex={-1}>Report an open drain</h2>
       <p><strong>Only on a dry day, and not while riding.</strong> Stand well back from the edge and out of the traffic.</p>
       <Photo file={photo} onFile={setPhoto} />
       <fieldset className="step">
-        <legend>2. Where is it?</legend>
+        <Step number={2} done={Boolean(place)}>Where is it?</Step>
         <p>Move the map until the cross is on the drain.</p>
         <RideMap drains={known} start={view} zoom={view === BENGALURU ? 12 : 18} onCentre={setPlace} />
         {accuracy != null && <p>Your phone knows its place to about {Math.round(accuracy)} m, so please check the cross.</p>}
@@ -191,7 +197,7 @@ export default function ReportScreen({ spotId }) {
         </fieldset>
       )}
       {!(closest && same === closest.id) && <Side side={side} onSide={setSide} />}
-      <div className="step">
+      <div className="send">
         {state === 'failed' && <p role="alert"><strong>Not sent.</strong> The server did not take it. Try again, nothing on this page is lost.</p>}
         {missing && <p id="missing">{missing}</p>}
         <button className="primary" aria-disabled={Boolean(missing) || state === 'sending'} aria-describedby={missing ? 'missing' : undefined} onClick={submit}>

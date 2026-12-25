@@ -41,8 +41,9 @@ export function createVoice(onProblem = () => {}) {
     if (speech) setTimeout(() => speech.getVoices().length || onProblem(), 2000)
   }
 
-  function stop() {
+  function stop(last) {
     speech?.cancel()
+    if (last) say({ text: last, urgent: false })
     sound?.close?.().catch(() => {})
     sound = null
   }
