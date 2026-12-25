@@ -35,7 +35,7 @@ function warningFrom(words) {
     const names = drains.every(({ trust }) => trust === 'own') ? words.own
       : kinds.size > 1 ? words.mixed
       : words[drains[0].kind] ?? words.drain
-    const what = count > 1 ? (another ? words.more : String)(`${count} ${names.many}`) : another ? words.another(names.one) : names.one
+    const what = count > 1 ? (another ? words.more : String)(names.many(count)) : another ? words.another(names.one) : names.one
     const start = `${what}, ${isClose(metres) ? words.rightAhead : words.ahead(tens(metres))}`
     const sides = new Set(drains.map(({ onSide }) => onSide))
     if (sides.has(null)) return `${start}${words.stop} ${words.slow}${words.stop}`
@@ -56,10 +56,10 @@ function turnFrom(words) {
 
 const hindi = {
   stop: '।',
-  drain: { one: 'खुला नाला', many: 'खुले नाले' },
-  pothole: { one: 'गहरा गड्ढा', many: 'गहरे गड्ढे' },
-  mixed: { many: 'खतरे' },
-  own: { one: 'आपका बताया हुआ खतरा', many: 'आपके बताए हुए खतरे' },
+  drain: { one: 'खुला नाला', many: (count) => `${count} खुले नाले` },
+  pothole: { one: 'गहरा गड्ढा', many: (count) => `${count} गहरे गड्ढे` },
+  mixed: { many: (count) => `${count} खतरे` },
+  own: { one: 'आपका बताया हुआ खतरा', many: (count) => `आपके बताए हुए ${count} खतरे` },
   another: (name) => `एक और ${name}`,
   more: (names) => `और ${names}`,
   ahead: (metres) => `${metres} मीटर आगे`,
@@ -82,10 +82,10 @@ const hindi = {
 
 const kannada = {
   stop: '.',
-  drain: { one: 'ತೆರೆದ ಚರಂಡಿ', many: 'ತೆರೆದ ಚರಂಡಿಗಳು' },
-  pothole: { one: 'ಆಳವಾದ ಗುಂಡಿ', many: 'ಆಳವಾದ ಗುಂಡಿಗಳು' },
-  mixed: { many: 'ಅಪಾಯಗಳು' },
-  own: { one: 'ನೀವು ಗುರುತಿಸಿದ ಅಪಾಯ', many: 'ನೀವು ಗುರುತಿಸಿದ ಅಪಾಯಗಳು' },
+  drain: { one: 'ತೆರೆದ ಚರಂಡಿ', many: (count) => `${count} ತೆರೆದ ಚರಂಡಿಗಳು` },
+  pothole: { one: 'ಆಳವಾದ ಗುಂಡಿ', many: (count) => `${count} ಆಳವಾದ ಗುಂಡಿಗಳು` },
+  mixed: { many: (count) => `${count} ಅಪಾಯಗಳು` },
+  own: { one: 'ನೀವು ಗುರುತಿಸಿದ ಅಪಾಯ', many: (count) => `ನೀವು ಗುರುತಿಸಿದ ${count} ಅಪಾಯಗಳು` },
   another: (name) => `ಇನ್ನೊಂದು ${name}`,
   more: (names) => `ಇನ್ನೂ ${names}`,
   ahead: (metres) => `${metres} ಮೀಟರ್ ಮುಂದೆ`,

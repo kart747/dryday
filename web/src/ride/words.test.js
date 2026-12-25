@@ -33,6 +33,11 @@ describe.each(['kn', 'hi'])('%s', (language) => {
     expect(new Set(texts).size).toBe(new Set(warnings.map(({ text }) => text)).size)
   })
 
+  test('the number stands right before the hazards', () => {
+    const word = { kn: 'ಅಪಾಯಗಳು', hi: 'खतरे' }[language]
+    for (const another of [false, true]) expect(textIn(language, line('warning', true, [own, own], 80, another))).toContain(`2 ${word}`)
+  })
+
   test('left and right are never mixed up', () => {
     const [left, right] = { kn: ['ಎಡ', 'ಬಲ'], hi: [/बाईं|बाएँ/, /दाईं|दाएँ/] }[language]
     const has = (text, word) => (word instanceof RegExp ? word.test(text) : text.includes(word))
