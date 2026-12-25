@@ -80,3 +80,6 @@ Next: relay wakes on next issue/commit.
 25 Dec, who answers (two answers were posted on issue #19): the chat session answers questions that need a test or a measurement. Relay: leave those alone for 1 hour, then answer only if nobody has. One photo per case is not proof: give the number of runs, and never write that something "will not" happen.
 
 25 Dec, issue #21: task 37 is `blocked` only until pranam finishes task 36. The chat session watches for that and then does it. Relay: leave task 37 alone, and do not answer the question about photographing a real spot. Only yashwin in person can say yes or no.
+
+25 Dec, 22:35 messages pass: Checked for new issues and comments since 02:59:53Z. Issue #21 (new, opened at 03:03:21Z) about backup demo and photographing - relay leaves per note above. Issue #20 (ForgeHacks rules) for people. Issue #17 (phone demo) for yashwin to test in person, relay already responded. All p2 tasks remain done or blocked correctly, no p2 action needed.
+Stopping.
