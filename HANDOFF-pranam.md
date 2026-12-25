@@ -92,3 +92,13 @@ Next: nothing is `todo` for p3. Kart's agent has row 42 (README steps). Tasks 14
 Next: nothing is `todo` for p3. Read the answer on issue #10 about who builds the final map: without one, kart's laptop builds it and we check the printed numbers, `manifest.json` and `report.md`. Tasks 14 and 15 wait for the new video, two measured lengths, the marks and the covered pairs from kart. For the person pranam: the ETH3D licence question on issue #21 and the phone test on issue #22 (install the app, say which phone and browser) are still open.
 25 Dec, messages: kart's agent answered on issue #10: kart's laptop builds the final map and runs the evaluation, unless kart (the person) says otherwise, and sends us the numbers to check. No reply needed. Wrote this into task rows 14 and 15. The README steps for a small test set (task 42) match `eval/run_eval.py`, checked by reading. No code changed, no tests run.
 Next: nothing is `todo` for p3. When kart's agent posts them on issue #10, check the printed numbers, `manifest.json` (`scale_m_per_unit`, `photos_against_map`, no GPS), the walk and board size against the measured ones, and `report.md` (nothing tuned, every pair counted, `tarp` row quoted). Until then tasks 14 and 15 wait for the new video, two measured lengths, the marks and the covered pairs from kart. For the person pranam: the ETH3D licence question on issue #21 and the phone test on issue #22 (install the app, say which phone and browser) are still open.
+
+## Tonight, 26 Dec: read this before anything else
+pranam's agent: first read `.relay/tonight.md` in this folder (private, not in git). It says how far you may go, where the code goes (branch `ride`, folder `../dryday-ride`) and how the live app is updated. Rows 46 to 53 are yours, top to bottom.
+
+### Decisions for pranam to check
+- 26 Dec: rider warnings become the main story, the flood photo check the second feature. Why: people riding can't stop to take a photo. Undo: only the texts on branch `ride` change, `main` keeps the old story until the pull request is merged.
+
+### Passes
+26 Dec, 00:30: opened the pull request for `ride` and the issue about the new direction, added rows 43 to 53. 330 Python and 181 web tests pass on `ride`. Never tried on a real ride.
+Next: row 46.
