@@ -50,7 +50,7 @@ const COLOURS = ["#ffb000", "#00c2ff", "#ff5fa2", "#a4e100", "#c58bff", "#ff7a45
 const HELP = {
   marks: "Click the same physical spot in 2 or more photos, taken from different places. Road spots: 6 or more, on both sides of the lane.",
   drains: "Click the drain's corners in order around its edge, at road level, in 2 or more photos taken at least 0.5 m apart.",
-  truth: "For every photo, say where each mapped drain is. Outline a drain in view with 4 corners in order. Leave a photo unfinished if its frame cuts a drain.",
+  truth: "For every photo, say where each mapped drain is. Outline a drain in view with 4 corners in order. Leave a photo unfinished if its frame cuts a drain. Corners hidden by a sheet? Outline them in the uncovered photo from the same phone position, leave that one unfinished, and copy them.",
 };
 let session, state, photo, active = 0, image = null;
 let view = { scale: 1, x: 0, y: 0 };
@@ -315,6 +315,25 @@ function drainsForm() {
     el("button", { textContent: "Add a drain", onclick: add }),
   ];
 }
+function copyCorners(it, from) {
+  const source = state.photos[from], target = entry(photo);
+  const there = source.scene.trim(), here = target.scene.trim();
+  if (!there) return note(`First name the phone position of ${from}.`, true);
+  if (here && here !== there) return note(`${from} is from “${there}” and this photo is from “${here}”. Corners only fit a photo from the same phone position.`, true);
+  if (pointsOf(it, photo).length && !confirm(`Replace the corners of ${it.id} in this photo?`)) return;
+  target.scene = there; target.place[it.id] = "in"; active = state.items.indexOf(it);
+  setPoints(it, photo, [...pointsOf(it, from)]);
+  note(`Copied ${it.id} from ${from}. Compare the two photos: if the phone moved, the corners are wrong here.`);
+}
+function copyChoice(it) {
+  const size = (name) => String(session.photos.find((p) => p.name === name).size);
+  const from = session.photos.map((p) => p.name).filter((name) =>
+    name !== photo && size(name) === size(photo) && pointsOf(it, name).length === 4);
+  if (!from.length) return [];
+  const text = (name) => `${name} (${state.photos[name].scene.trim() || "no position yet"})`;
+  return [choice("Copy its corners from a photo where the phone did not move", "",
+    [["", "Choose"], ...from.map((name) => [name, text(name)])], (name) => { if (name) copyCorners(it, name); })];
+}
 function truthForm() {
   const p = state.photos[photo] ?? newPhoto();
   const edit = (change) => (v) => { const e = entry(photo); change(e, v); e.done = false; };
@@ -339,7 +358,8 @@ function truthForm() {
     ...(elsewhere ? [] : state.items.map((it, i) => box(it, i, head(it, i, false),
       el("small", { textContent: it.landmark ?? "" }),
       choice("Where is it?", p.place[it.id], [["", "Choose"], ["in", "In this photo"], ["near", "Not in the photo, but within 5 m of the phone (also behind)"], ["no", "Neither"]],
-        edit((e, v) => { e.place[it.id] = v; active = i; if (v !== "in") delete e.px[it.id]; }))))),
+        edit((e, v) => { e.place[it.id] = v; active = i; if (v !== "in") delete e.px[it.id]; })),
+      ...copyChoice(it)))),
     tick("This photo is finished. I checked every drain", () => state.photos[photo]?.done ?? false, finish),
     el("small", { textContent: p.done ? `Marked by ${p.marked_by}` : "Only finished photos are saved" }),
   ];
