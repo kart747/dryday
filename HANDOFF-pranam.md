@@ -103,3 +103,4 @@ pranam's agent: first read `.relay/tonight.md` in this folder (private, not in g
 26 Dec, 00:30: opened the pull request for `ride` and the issue about the new direction, added rows 43 to 53. 330 Python and 181 web tests pass on `ride`. Never tried on a real ride.
 Next: row 46.
 26 Dec, task 46: the photo check has "Try a sample flood photo" (560ea02 on `ride`), named as a simulation before and after. Real models, 4 of 4 sample photos gave the expected answer (sample data), about 1.3 s each from this laptop. The photos stay out of git, in `data/backup_demo/samples`. 184 web tests pass.
+26 Dec, task 47: `uv run python -m tools.demo --build` now makes a copy for judges that needs no server (793ec08 on `ride`). Tried from a plain subfolder: simulated ride with voice text and the 6 saved sample answers work, the other screens say they need our server. Upload steps are in README, not tried on Cloudflare. 190 web tests pass.
