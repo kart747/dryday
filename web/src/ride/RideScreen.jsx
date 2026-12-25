@@ -170,7 +170,7 @@ export default function RideScreen() {
       <Header />
       {ended && <p role="status" className="notice"><strong>Ride ended.</strong> Drain warnings are off.</p>}
       <h2 ref={startHere} tabIndex={-1}>Ride with drain warnings</h2>
-      <p>Set it before you leave. It speaks before each known drain and deep pothole, so you don't need to look at the phone.</p>
+      <p>Set it before you leave. It speaks before each known danger, such as an open drain, a deep pothole or an underpass that floods, so you don't need to look at the phone.</p>
       {noServer() && tryIt}
       {noServer() && <section><h2>With your own position</h2></section>}
       <form onSubmit={search} role="search">
@@ -192,6 +192,8 @@ export default function RideScreen() {
       )}
       {route && <button className="primary" onClick={() => start({ route, target })}><strong>Start ride</strong></button>}
       <button className={route ? '' : 'primary'} onClick={() => start({ route: null, target: null })}>Ride without a route</button>
+      <button onClick={() => start({ route: null, target: null, walking: true })}>I&rsquo;m walking</button>
+      <p>On foot it speaks later, from about 25 metres. GPS can be 10 metres off or more, so it can&rsquo;t say exactly where to step.</p>
       {target && !(home && home.lat === target.lat && home.lon === target.lon) && (
         <button onClick={() => (setHome(target) ? keepHome(target) : setProblem('This phone did not keep it.'))}>Save this place as Home</button>
       )}

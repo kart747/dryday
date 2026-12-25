@@ -11,6 +11,8 @@ import { line as spoken } from './words.js'
 
 const SECONDS_AHEAD = 12 // 100 m at 30 km/h
 const NEAREST_WARNING_M = 50
+const WALKING_WARNING_M = 25 // about as rough as GPS between houses, so not closer
+const WALKING_GROUP_M = 15
 const FURTHEST_WARNING_M = 250
 const GROUP_M = 40 // drains this close together get one warning
 const GROUP_SECONDS = 7 // about as long as a warning takes to say, so the next one does not cut it off
@@ -29,7 +31,7 @@ const ARRIVED_M = 30
 const SPOKEN = ['confirmed', 'own']
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
-export const warningDistance = (speed) => clamp(speed * SECONDS_AHEAD, NEAREST_WARNING_M, FURTHEST_WARNING_M)
+export const warningDistance = (speed, nearest = NEAREST_WARNING_M) => clamp(speed * SECONDS_AHEAD, nearest, FURTHEST_WARNING_M)
 
 /** Which side the drain is on for this direction of travel, or null if that is not known. */
 export function sideFor(drain, heading) {
@@ -54,7 +56,8 @@ export function drainsOnRoute(route, drains) {
     .sort((a, b) => a.along - b.along)
 }
 
-export function createGuide(route, drains) {
+export function createGuide(route, drains, { walking = false } = {}) {
+  const nearest = walking ? WALKING_WARNING_M : NEAREST_WARNING_M
   let line, turns, onRoute, along, offCount
   let known = []
   let moved = null // the last fix that was clearly somewhere else, for direction and speed
@@ -101,7 +104,7 @@ export function createGuide(route, drains) {
       .map((drain) => ({ ...drain, metres: distance(fix, drain), onSide: sideFor(drain, heading) }))
       .filter((drain) => {
         if (drain.metres <= PASSED_M) return true
-        if (heading == null) return drain.metres <= NEAREST_WARNING_M // can't tell what is ahead yet
+        if (heading == null) return drain.metres <= nearest // can't tell what is ahead yet
         const angle = Math.abs(turnBetween(heading, bearing(fix, drain)))
         return (
           drain.metres <= LOOK_AHEAD_M &&
@@ -160,8 +163,8 @@ export function createGuide(route, drains) {
       } else offCount++
     }
 
-    const reach = warningDistance(speed)
-    const together = Math.max(GROUP_M, speed * GROUP_SECONDS)
+    const reach = warningDistance(speed, nearest)
+    const together = Math.max(walking ? WALKING_GROUP_M : GROUP_M, speed * GROUP_SECONDS)
     const coming = ahead(fix, place)
     forget(fix, coming, reach)
     const close = coming.filter(({ trust }) => SPOKEN.includes(trust))
@@ -170,7 +173,7 @@ export function createGuide(route, drains) {
       const [{ metres }] = fresh
       const group = fresh.filter((drain) => drain.metres <= metres + together)
       const another = close.some((drain) => warned.has(drain.id) && drain.metres <= metres)
-      say.push(spoken('warning', true, group, metres, another))
+      say.push(spoken('warning', true, group, metres, another, walking))
       group.forEach((drain) => warned.set(drain.id, { metres: Math.max(drain.metres, distance(fix, drain)), time: fix.time }))
     }
 

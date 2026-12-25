@@ -11,8 +11,11 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1)
 const tens = (metres) => Math.round(metres / 10) * 10
 const isClose = (metres) => metres < 15
 
-/** `another`: one that was already said is still ahead, so this is not the same one again. */
-export function warningText(drains, metres, another = false) {
+/** What to do about each kind in the group, once. A mixed group gets all of it. */
+const adviceFor = (drains, adviceOf) => [...new Set(drains.filter(({ trust }) => trust !== 'own').map(adviceOf))].filter(Boolean)
+
+/** `another`: one that was already said is still ahead, so this is not the same one again. `walking`: said to a person on foot. */
+export function warningText(drains, metres, another = false, walking = false) {
   const own = drains.every(({ trust }) => trust === 'own')
   const count = drains.length
   const many = another ? `${count} more` : count
@@ -21,15 +24,17 @@ export function warningText(drains, metres, another = false) {
     : count > 1 ? `${many} ${nameOf(drains)}` : another ? `Another ${nameOf(drains)}` : capital(nameOf(drains))
   const where = isClose(metres) ? 'right ahead' : `in ${tens(metres)} metres`
   const sides = new Set(drains.map(({ onSide }) => onSide))
-  if (sides.has(null)) return `${what} ${where}. Slow down.`
-  if (sides.size > 1) return `${what} ${where}, on both sides. Slow down.`
+  const slow = walking ? 'Walk carefully' : 'Slow down'
+  const advice = adviceFor(drains, (drain) => kindOf(drain).advice).map((text) => ` ${text}`).join('')
+  if (sides.has(null)) return `${what} ${where}. ${slow}.${advice}`
+  if (sides.size > 1) return `${what} ${where}, on both sides. ${slow}.${advice}`
   const [side] = sides
-  return `${what} ${where}, on your ${side}. Slow down, and keep away from the ${side} edge.`
+  return `${what} ${where}, on your ${side}. ${slow}, and keep away from the ${side} edge.${advice}`
 }
 
 /** The same warning from the pieces of another language: what, how far, which side, what to do. */
 function warningFrom(words) {
-  return (drains, metres, another = false) => {
+  return (drains, metres, another = false, walking = false) => {
     const count = drains.length
     const kinds = new Set(drains.map(kindOf))
     const names = drains.every(({ trust }) => trust === 'own') ? words.own
@@ -38,10 +43,12 @@ function warningFrom(words) {
     const what = count > 1 ? (another ? words.more : String)(names.many(count)) : another ? words.another(names.one) : names.one
     const start = `${what}, ${isClose(metres) ? words.rightAhead : words.ahead(tens(metres))}`
     const sides = new Set(drains.map(({ onSide }) => onSide))
-    if (sides.has(null)) return `${start}${words.stop} ${words.slow}${words.stop}`
-    if (sides.size > 1) return `${start}, ${words.bothSides}${words.stop} ${words.slow}${words.stop}`
+    const slow = walking ? words.walk : words.slow
+    const advice = adviceFor(drains, ({ kind }) => words[kind]?.advice).map((text) => ` ${text}${words.stop}`).join('')
+    if (sides.has(null)) return `${start}${words.stop} ${slow}${words.stop}${advice}`
+    if (sides.size > 1) return `${start}, ${words.bothSides}${words.stop} ${slow}${words.stop}${advice}`
     const [side] = sides
-    return `${start}, ${words.side[side]}${words.stop} ${words.slow}, ${words.keepAway[side]}${words.stop}`
+    return `${start}, ${words.side[side]}${words.stop} ${slow}, ${words.keepAway[side]}${words.stop}${advice}`
   }
 }
 
@@ -58,6 +65,8 @@ const hindi = {
   stop: '।',
   drain: { one: 'खुला नाला', many: (count) => `${count} खुले नाले` },
   pothole: { one: 'गहरा गड्ढा', many: (count) => `${count} गहरे गड्ढे` },
+  underpass: { one: 'पानी भरने वाला अंडरपास', many: (count) => `${count} पानी भरने वाले अंडरपास`, advice: 'पानी हो तो वापस लौट जाएँ' },
+  wire: { one: 'बिजली का खतरा', many: (count) => `${count} जगह बिजली का खतरा`, advice: 'वहाँ पानी और खंभों से दूर रहें' },
   mixed: { many: (count) => `${count} खतरे` },
   own: { one: 'आपका बताया हुआ खतरा', many: (count) => `आपके बताए हुए ${count} खतरे` },
   another: (name) => `एक और ${name}`,
@@ -67,6 +76,7 @@ const hindi = {
   side: { left: 'आपके बाईं ओर', right: 'आपके दाईं ओर' },
   bothSides: 'दोनों तरफ़',
   slow: 'धीरे चलें',
+  walk: 'संभलकर चलें',
   keepAway: { left: 'और बाएँ किनारे से दूर रहें', right: 'और दाएँ किनारे से दूर रहें' },
   go: {
     left: 'बाएँ मुड़ें',
@@ -84,6 +94,8 @@ const kannada = {
   stop: '.',
   drain: { one: 'ತೆರೆದ ಚರಂಡಿ', many: (count) => `${count} ತೆರೆದ ಚರಂಡಿಗಳು` },
   pothole: { one: 'ಆಳವಾದ ಗುಂಡಿ', many: (count) => `${count} ಆಳವಾದ ಗುಂಡಿಗಳು` },
+  underpass: { one: 'ನೀರು ತುಂಬುವ ಅಂಡರ್‌ಪಾಸ್', many: (count) => `${count} ನೀರು ತುಂಬುವ ಅಂಡರ್‌ಪಾಸ್‌ಗಳು`, advice: 'ನೀರಿದ್ದರೆ ಹಿಂತಿರುಗಿ' },
+  wire: { one: 'ವಿದ್ಯುತ್ ಅಪಾಯ', many: (count) => `${count} ಕಡೆ ವಿದ್ಯುತ್ ಅಪಾಯ`, advice: 'ಅಲ್ಲಿ ನೀರು ಮತ್ತು ಕಂಬಗಳಿಂದ ದೂರವಿರಿ' },
   mixed: { many: (count) => `${count} ಅಪಾಯಗಳು` },
   own: { one: 'ನೀವು ಗುರುತಿಸಿದ ಅಪಾಯ', many: (count) => `ನೀವು ಗುರುತಿಸಿದ ${count} ಅಪಾಯಗಳು` },
   another: (name) => `ಇನ್ನೊಂದು ${name}`,
@@ -93,6 +105,7 @@ const kannada = {
   side: { left: 'ನಿಮ್ಮ ಎಡಭಾಗದಲ್ಲಿ', right: 'ನಿಮ್ಮ ಬಲಭಾಗದಲ್ಲಿ' },
   bothSides: 'ಎರಡೂ ಬದಿಯಲ್ಲಿ',
   slow: 'ನಿಧಾನವಾಗಿ ಹೋಗಿ',
+  walk: 'ಎಚ್ಚರಿಕೆಯಿಂದ ನಡೆಯಿರಿ',
   keepAway: { left: 'ಎಡ ಅಂಚಿನಿಂದ ದೂರವಿರಿ', right: 'ಬಲ ಅಂಚಿನಿಂದ ದೂರವಿರಿ' },
   go: {
     left: 'ಎಡಕ್ಕೆ ತಿರುಗಿ',

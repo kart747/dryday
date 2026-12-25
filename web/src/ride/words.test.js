@@ -5,11 +5,13 @@ import { LANGUAGES, line, textIn } from './words.js'
 
 const drain = (more) => ({ kind: 'drain', trust: 'confirmed', onSide: 'left', ...more })
 const pothole = drain({ kind: 'pothole' })
+const underpass = drain({ kind: 'underpass', onSide: null })
+const wire = drain({ kind: 'wire' })
 const own = drain({ kind: undefined, trust: 'own', onSide: null })
 const SCRIPTS = { kn: /\p{Script=Kannada}/u, hi: /\p{Script=Devanagari}/u }
 
 /** Every group of hazards, distance and turn the guide can hand over. */
-const groups = [[drain()], [pothole], [own], [drain(), drain({ onSide: 'right' })], [pothole, pothole], [drain(), pothole], [own, own], [drain({ kind: undefined, onSide: null })]]
+const groups = [[drain()], [pothole], [own], [drain(), drain({ onSide: 'right' })], [pothole, pothole], [drain(), pothole], [own, own], [drain({ kind: undefined, onSide: null })], [underpass], [underpass, underpass], [wire], [wire, wire], [wire, pothole]]
 const warnings = groups.flatMap((group) => [4, 80].flatMap((metres) => [false, true].map((another) => line('warning', true, group, metres, another))))
 const ways = ['left', 'right', 'slight left', 'slight right', 'sharp left', 'sharp right', 'uturn']
 const turns = [...ways.map((go) => ({ go })), { go: 'roundabout', exit: 2 }, { go: 'roundabout' }]
@@ -132,4 +134,15 @@ describe('the voice', () => {
     spoken[0].onerror({ error: 'interrupted' })
     expect(spoken).toHaveLength(1)
   })
+})
+
+test('an underpass and a live wire say what to do, in each language', () => {
+  const text = (language, group) => textIn(language, line('warning', true, group, 80))
+  expect(text('en', [underpass])).toBe('Underpass that floods in 80 metres. Slow down. Turn back if there is water.')
+  expect(text('en', [wire])).toMatch(/^Electric danger in 80 metres, on your left.*Stay away from water and poles there\.$/)
+  expect(text('en', [wire, underpass])).toMatch(/^2 hazards.*Stay away from water.*Turn back if there is water/)
+  for (const language of ['kn', 'hi']) {
+    expect(text(language, [underpass]).length).toBeGreaterThan(text(language, [drain({ onSide: null })]).length + 8)
+    expect(textIn(language, line('warning', true, [drain()], 20, false, true))).not.toBe(text(language, [drain()]))
+  }
 })

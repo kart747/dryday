@@ -72,7 +72,7 @@ export default function ReviewScreen() {
           <RideMap drains={[item]} start={item} zoom={18} />
           <p>{item.people} say it is there, {item.covered} say {kindOf(item).gone.toLowerCase()}. {item.side ? `Side: ${item.side}, heading ${Math.round(item.heading)}°.` : 'Side not known.'}</p>
           <button className="primary" onClick={() => decide(item.id, 'confirmed')}>{item.reviewed ? 'Still open: keep the warning' : 'Confirm: warn riders'}</button>
-          <button onClick={() => decide(item.id, 'removed')}>{item.reviewed ? `${kindOf(item).gone}: remove the warning` : `Not ${kindOf(item).name === 'open drain' ? 'an open drain' : 'a deep pothole'}: remove`}</button>
+          <button onClick={() => decide(item.id, 'removed')}>{item.reviewed ? `${kindOf(item).gone}: remove the warning` : `Not ${kindOf(item).a}: remove`}</button>
         </section>
       ))}
     </main>
