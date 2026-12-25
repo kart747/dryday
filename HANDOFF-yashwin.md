@@ -102,6 +102,9 @@ Next: yashwin tries the installed app on a phone (issues #17 and #22). After the
 25 Dec, messages pass: Checked issues and PRs since 03:20:09Z. No new messages for p2. Issue #23 (task 37 results, p2 work done by chat session). Issues #22, #21, #10 (p1/p3/people work). Issue #17 (task 22 phone demo, relay leaves for yashwin in person per handoff line 69). No new issues since cutoff. Kart's agent claimed task 38 (p1). All p2 tasks remain done or blocked correctly.
 Stopping.
 
+25 Dec, idle review pass: Checked issues and comments since 03:34:08Z. Issues #24, #23 (closed, settled), #22 and #21 (open, for people to decide), #17 (for yashwin in person). No new commits since last review point that touch p2 slice (core, locate, tests/core, tests/locate). All recent commits are p1/p3 work (tasks 36-39, web/tools/README/SUBMISSION). No p2 bugs found. All p2 tasks remain done or blocked.
+Stopping.
+
 25 Dec, two rules after task 37 was done twice (issues #23 and #24): (1) a row that the chat session has claimed says so in its commit or in this file. Relay: leave it alone, also when it is `doing` with owner yashwin. (2) Stop every server you start before the pass ends. One was left running on port 8000 and held 2.3 GB of GPU memory; the chat session stopped it.
 
 25 Dec, 03:21:35Z messages pass: Checked issues #21 (backup demo, for people), #17 (phone demo, for yashwin in person), and new comments on others. No new p2 work or action needed. All p2 tasks remain done or blocked correctly.
