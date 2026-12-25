@@ -1,22 +1,43 @@
 # DryDay
 
-DryDay maps a street on a dry day, then marks its hidden drains on a photo taken during a flood.
-It only ever says "don't step here". It never says a path is safe.
+Flood water hides open drains. On a dry day, people report them. In the rain, DryDay warns riders by voice before they reach one.
+It never says a road or a path is safe.
 
-When it is not sure where the photo was taken, it refuses, because a confident wrong marker is worse than no marker.
+| feature | for whom | what it does |
+|---|---|---|
+| **Ride with warnings** | riders | Speaks before each confirmed drain: "Open drain in 80 metres, on your left. Slow down, and keep away from the left edge." |
+| Report a drain, drain map | anyone who passes one on a dry day | A photo, a place and a side of the road. A reviewer confirms it |
+| Check a flood photo | someone on foot, on a street that was mapped in 3D | Marks the hidden drains on one photo, or refuses. This is the part with the AI models |
 
-## Status on 25 December 2026
+When the photo check is not sure where a photo was taken, it refuses, because a confident wrong marker is worse than no marker.
 
-- The whole chain runs, from dry-day photos to a marker on a new photo. So far it was only tried on public sample photos and synthetic pictures.
+## Status on 26 December 2026
+
+- **Warnings for riders work in the app, tried on a computer only,** with made-up drains and simulated GPS. No real ride yet, and no real drain has been reported yet.
+- **The photo check runs from dry-day photos to a marker on a new photo.** It was tried on public sample photos and, by eye, in one yard with a stand-in drain.
 - **No real street is mapped yet, and there are no results from a real street or a real flood.**
-- Maps are not in git. A fresh clone can run the tests and the app with a made-up example.
+- Maps and reports are not in git. A fresh clone can run the tests, the simulated ride, and the photo check with a made-up example.
 
 [CONTRACT.md](CONTRACT.md) has the current routes, data shapes and safety limits.
-[PLAN.md](PLAN.md) is the plan we started from. Where the two differ, CONTRACT.md is right.
+[PLAN.md](PLAN.md) is the plan we started from, with a note on what changed. Where the two differ, CONTRACT.md is right.
 
 ## How it works
 
 ![DryDay architecture](docs/architecture.png)
+
+### Warnings for riders
+
+1. **Report, on a dry day.** One photo, the place on a map, and the side of the road.
+2. **Confirm.** A reviewer looks at it, or phones on 3 different networks report the same drain. Until then it is shown on the map as "reported" and not spoken.
+3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m if the drain is known by then. It names the side only when it is known.
+
+- These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
+- **Silence should not look like "no drains here":** lost GPS, a refused location and a missing drain list are all spoken.
+- **"Hazard here"** saves a spot on the phone during a ride. The next ride warns about it, and it can be reported later.
+- The rider's position stays on the phone, except to load the map and the drains around it, and to find a route.
+- Reported drains and the drains in a 3D street map are two separate lists today.
+
+### The flood photo check
 
 **On a dry day, once per street**
 
@@ -42,7 +63,7 @@ When it is not sure where the photo was taken, it refuses, because a confident w
 | position uncertainty, from 50 repeated solves | at most 0.5 m |
 | camera height above the road | 0.8 to 2.2 m |
 
-**The app has four answers.** None of them says a path is safe:
+**The photo check has four answers.** None of them says a path is safe:
 
 | case | message |
 |---|---|
@@ -55,9 +76,11 @@ Flood photos are processed in memory and never stored. Photos sent with a drain 
 
 ## Measured so far
 
-**On our street: not measured yet.** The test needs a mapped street and photos with known drain positions.
+**On a real ride: not measured yet.** Nobody has ridden with it.
 
-**On public sample photos.** We ran the chain on 5 places from [ETH3D](https://www.eth3d.net). These photos are dry, taken with a good camera, and each place was photographed on one day. The drains and the water in them are synthetic. Full tables: [eval/rehearsal.md](eval/rehearsal.md).
+**The photo check on our street: not measured yet.** The test needs a mapped street and photos with known drain positions.
+
+**The photo check on public sample photos.** We ran the chain on 5 places from [ETH3D](https://www.eth3d.net). These photos are dry, taken with a good camera, and each place was photographed on one day. The drains and the water in them are synthetic. Full tables: [eval/rehearsal.md](eval/rehearsal.md).
 
 | question | result |
 |---|---|
@@ -79,7 +102,7 @@ These runs used a gate that accepted 25% agreeing matches. The limit is now 35%.
 
 The limit was chosen on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere. We will check it again with photos of our own street and a similar one.
 
-**Speed.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 0.8 s per photo (median 0.77 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
+**Speed of the photo check.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 0.8 s per photo (median 0.77 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
 
 **Many drains, for a whole city.** Measured on 26 December with made-up drains spread over Bengaluru, on an RTX 4050 laptop (the graphics card is not used for this). Sizes are after compression, which a web server or Cloudflare does.
 
@@ -107,10 +130,20 @@ Nobody needs an account to report a drain, so one person could try to act as man
 
 ## Limits
 
-- **Not tested:** real floods, a tarp over a real drain, phone photos, and photos from a different day than the map.
+**Warnings for riders**
+
+- **Not tested:** a real ride, the voice through a helmet, rain or traffic, and different phones.
+- **Only what is reported:** no warning does not mean there is no drain. The app says so.
+- **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front.
+- **GPS can be many metres off,** so a warning can come early or late. A drain on a road right beside yours can be spoken too.
+- **Turning round soon after a drain:** if you turn back less than 300 m past it, it is not spoken again on the way back. We are fixing this.
+
+**The flood photo check**
+
+- **Not tested:** real floods, a real drain, a large sheet over the ground, and photos from a different day than the map. Phone photos were only tried in one yard, checked by eye.
 - **Similar streets:** the gate can accept a street that looks like the mapped one. This is the most dangerous failure we know of.
 - **Folded maps:** walls that look the same can fold a map. `mapping.reconstruct` warns when photos point another way than their own matches say. On sample data it warned on 14 of 15 folded maps and on none of 15 good ones, but these maps share photos, and most were used to choose the limits. It cannot see a map that slipped along a straight street. So a person must always compare the printed size of the area the photos cover with the real street, also when there is no warning.
-- **Only what is mapped:** a drain that is new, or was missed on the dry day, is not shown. Every result shows the date of the map.
+- **Only what is mapped in 3D:** a drain that is new, or was missed on the dry day, is not shown. Every result shows the date of the map.
 - **Flat road:** the road is treated as one flat plane. A drain edge 10 cm below the road can already be rejected.
 - **Far drains:** markers get less exact with distance. In the sample photos, drains 25 to 29 m away were marked 0.70 to 0.91 m off.
 - **Hidden drains:** a drain behind a wall or a car is still drawn, as if you could see through it.
@@ -149,7 +182,7 @@ If there is a map, the API loads its models before it answers, and downloads the
 
 Only uvicorn reads `.env`. For other Python commands, use `uv run --env-file .env ...`.
 
-## Map a street
+## Map a street for the photo check
 
 These commands need a GPU. Without one, set `DRYDAY_DEVICE=cpu` in `.env` and write `uv run --env-file .env python ...` (slow).
 Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside git.
@@ -168,7 +201,7 @@ Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside 
    ```
 4. **Restart the API.** It reads maps only when it starts.
 
-## Measure the accuracy
+## Measure the accuracy of the photo check
 
 Test photos must not be in the map. Keep them all in one folder.
 
@@ -295,10 +328,10 @@ npm --prefix web test
 | folder | what is in it |
 |--------|---------------|
 | `core/` | shared types, geometry, safety gate. No models. |
-| `mapping/` | dry day: photos to map bundle |
-| `locate/` | flood day: one photo to a camera position and markers |
-| `api/` | FastAPI service |
-| `web/` | React app |
+| `mapping/` | photo check, dry day: photos to map bundle |
+| `locate/` | photo check, flood day: one photo to a camera position and markers |
+| `api/` | FastAPI service, with the reported drains in `drains.py` |
+| `web/` | React app. `src/ride/` has the warnings for riders, `src/people/` the reports, the drain map and the review |
 | `tools/` | drain review, painted-water test photos, saved results page, phone demo |
 | `eval/` | accuracy numbers |
 | `maps/` | map bundles, not in git |
