@@ -260,3 +260,29 @@ test('a live wire report without a photo is not lost by an accidental Back', asy
   render(<ReportScreen />)
   expect(screen.getByRole('button', { name: 'Live wire or open electric box' }).getAttribute('aria-pressed')).toBe('true')
 })
+
+test('a kept report without a photo takes the place again, but keeps one set by hand', async () => {
+  const sentFrom = async () => {
+    await click('Send the report')
+    await screen.findByText('Reported. Thank you.')
+    const { body } = posts().at(-1)
+    cleanup()
+    return [body.get('lat'), body.get('lon')]
+  }
+  const first = render(<ReportScreen />)
+  await click('Live wire or open electric box')
+  first.unmount()
+  navigator.geolocation.getCurrentPosition = (found) => found({ coords: { latitude: 12.95, longitude: 77.6, accuracy: 12 }, timestamp: 2 })
+  const second = render(<ReportScreen />)
+  await act(async () => {})
+  second.unmount()
+  render(<ReportScreen />)
+  expect(await sentFrom()).toEqual(['12.95', '77.6'])
+
+  const third = render(<ReportScreen />)
+  await click('Live wire or open electric box')
+  act(() => drag({ lat: 12.9301, lon: 77.5802 }))
+  third.unmount()
+  render(<ReportScreen />)
+  expect(await sentFrom()).toEqual(['12.9301', '77.5802'])
+})

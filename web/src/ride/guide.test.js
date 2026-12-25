@@ -344,3 +344,16 @@ test.each([['wire', 60], ['wire', 70], ['underpass', 60]])('a %s warning is not 
   expect(said[0].text).toMatch(/^2 hazards/)
   said.slice(1).forEach(({ second }, i) => expect(second - said[i].second).toBeGreaterThanOrEqual(9))
 })
+
+test.each([10, 14, 17, 20])('at %i m/s without a route, the advice about a wire is not cut off by a danger 7 s after it', (speed) => {
+  const metre = 1 / 111_195
+  const at = (north, more) => ({ lat: north * metre, lon: 0, trust: 'confirmed', side: null, heading: null, ...more })
+  const guide = createGuide(null, [at(600, { id: 'first', kind: 'wire' }), at(600 + 7 * speed, { id: 'next', kind: 'drain' })])
+  const said = []
+  for (let second = 0; second * speed < 600 + 8 * speed; second++) {
+    const { say } = guide.update({ ...at(second * speed), accuracy: 5, speed, heading: 0, time: second * 1000 })
+    say.forEach(({ text }) => said.push(text))
+  }
+  expect(said).toHaveLength(1)
+  expect(said[0]).toMatch(/^2 hazards/)
+})

@@ -171,7 +171,9 @@ export default function ReportScreen({ spotId }) {
   }
 
   const unsent = useRef(null)
-  unsent.current = !sent && !spot && (photo || kind === 'wire') ? { photo, place, side, kind } : null
+  // Without a photo to remind them, a person may be somewhere else by now. Then GPS sets the place again.
+  const keptPlace = photo || byHand.current ? place : null
+  unsent.current = !sent && !spot && (photo || kind === 'wire') ? { photo, place: keptPlace, side, kind } : null
   useEffect(() => () => {
     draft = unsent.current
   }, [])

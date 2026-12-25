@@ -115,7 +115,7 @@ export function createGuide(route, drains, { walking = false } = {}) {
         if (heading == null) return drain.metres <= nearest // can't tell what is ahead yet
         const angle = Math.abs(turnBetween(heading, bearing(fix, drain)))
         return (
-          drain.metres <= LOOK_AHEAD_M &&
+          drain.metres <= Math.max(LOOK_AHEAD_M, warningDistance(speed) + speed * GROUP_SECONDS_ADVICE) && // far enough to group at 50 km/h and more
           angle <= AHEAD_DEGREES &&
           drain.metres * Math.sin((angle * Math.PI) / 180) <= ROAD_HALF_WIDTH_M + 10
         )
