@@ -47,10 +47,17 @@ function Photo({ file, onFile }) {
       <Step number={1} done={Boolean(file)}>Photo of the drain</Step>
       {src && <img className="preview" src={src} alt="Your photo of the drain" />}
       {problem && <p role="alert"><strong>{problem}</strong></p>}
-      <label className={file ? 'button' : 'button primary'}>
-        {file ? 'Choose another photo' : 'Take or choose a photo'}
-        <input type="file" accept="image/*" onChange={choose} />
-      </label>
+      {/* Two buttons, because newer Android phones leave the camera out when a page asks for "an image". */}
+      <div className="row">
+        <label className={`button camera${file ? '' : ' primary'}`}>
+          {file ? 'Take again' : 'Take a photo'}
+          <input type="file" accept="image/*" capture="environment" onChange={choose} />
+        </label>
+        <label className="button">
+          {file ? 'Choose again' : 'Choose photo'}
+          <input type="file" accept="image/*" onChange={choose} />
+        </label>
+      </div>
       <p>Keep people and number plates out of it. Only a reviewer sees the photo, and its hidden location data is removed.</p>
     </fieldset>
   )

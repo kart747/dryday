@@ -40,7 +40,7 @@ afterEach(() => {
 
 const click = async (name) => fireEvent.click(await screen.findByRole('button', { name }))
 const addPhoto = async () => {
-  await act(async () => fireEvent.change(screen.getByLabelText(/photo/i), { target: { files: [new File(['x'], 'a.jpg')] } }))
+  await act(async () => fireEvent.change(screen.getByLabelText(/^Take/), { target: { files: [new File(['x'], 'a.jpg')] } }))
 }
 const posts = () => calls.filter(({ method }) => method === 'POST')
 
@@ -59,6 +59,17 @@ test('a report sends the photo, the place under the cross and a random phone nam
   expect(body.has('side')).toBe(false)
   expect(screen.getByText(/once a reviewer confirms it/)).toBeTruthy()
   expect(screen.getByRole('link', { name: /WhatsApp/ }).href).toContain(encodeURIComponent('#map/d-1'))
+})
+
+test('a photo can come from the camera or from the phone', async () => {
+  render(<ReportScreen />)
+  expect(screen.getByLabelText('Take a photo').getAttribute('capture')).toBe('environment')
+  const files = screen.getByLabelText('Choose photo')
+  expect(files.hasAttribute('capture')).toBe(false)
+  await act(async () => fireEvent.change(files, { target: { files: [new File(['x'], 'old.jpg')] } }))
+  await click('Send the report')
+  await screen.findByText('Reported. Thank you.')
+  expect(posts()[0].body.get('photo').name).toBe('old.jpg')
 })
 
 test('GPS that is far too rough does not place the report', async () => {
