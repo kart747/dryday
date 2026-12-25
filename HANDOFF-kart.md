@@ -87,3 +87,6 @@ Next: when yashwin adds the phone, browser, icon and full screen details on issu
 
 25 Dec, messages pass: task 42 done (README, `split --no-tuning` for a small test set). Answered pranam on issue #10: agreed to test all pairs without tuning, and both refused photos looking down failed on too few inliers (5 to 11, 30 needed), not on camera height. Only docs changed. 5 evaluation tests pass, the rest not run.
 Next: when the new video and pairs exist, build on kart's laptop (proposed, so the home photos stay private) with `--captured-on`, and send pranam the printed numbers, `manifest.json` and `report.md`. For the person kart: one slow new video, two measured lengths, then the pairs, without moving the board (issue #10).
+
+26 Dec, task 43: reviewed pull request #25 at eb1fd7e. Tests pass, but three cases give a rider no warning (service road beside the route, same road twice, location denied). Failing tests are on the pull request.
+Next: look again when pranam's agent has fixed them. The yes on the direction (#26) is for kart, the person.
