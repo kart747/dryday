@@ -133,7 +133,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
     if (drains.some((drain) => drain.trust === 'own' && distance(drain, fix) < SAME_SPOT_M)) return setNote('You already marked this spot.')
     const spot = addSpot(fix)
     if (!spot) return setNote('Not saved. This phone did not keep it.')
-    guide.markWarned(spot.id)
+    guide.markWarned(spot.id, fix.time)
     onSpot()
     setNote('Saved on this phone.')
     voice.say({ text: 'Hazard saved.', urgent: false })

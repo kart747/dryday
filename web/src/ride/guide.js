@@ -12,7 +12,12 @@ const SECONDS_AHEAD = 12 // 100 m at 30 km/h
 const NEAREST_WARNING_M = 50
 const FURTHEST_WARNING_M = 250
 const GROUP_M = 40 // drains this close together get one warning
+const GROUP_SECONDS = 7 // about as long as a warning takes to say, so the next one does not cut it off
 const PASSED_M = 15
+const BEHIND_DEGREES = 120
+const LEFT_BEHIND_M = 40 // less can be GPS noise while standing just past it
+const FORGET_M = 50 // this much further away than when it was said, so it can be said again
+const FORGET_MS = 2 * 60_000 // the rider stopped on the way to it
 const ROAD_HALF_WIDTH_M = 20 // a drain further from the route is on another road
 const OFF_ROUTE_M = 45
 const OFF_ROUTE_FIXES = 3
@@ -34,12 +39,14 @@ export function sideFor(drain, heading) {
   return null // crossing the road the side was noted for
 }
 
-export function warningText(drains, metres) {
+/** `another`: one that was already said is still ahead, so this is not the same one again. */
+export function warningText(drains, metres, another = false) {
   const own = drains.every(({ trust }) => trust === 'own')
   const count = drains.length
+  const many = another ? `${count} more` : count
   const what = own
-    ? count > 1 ? `${count} hazards you marked` : 'A hazard you marked'
-    : count > 1 ? `${count} open drains` : 'Open drain'
+    ? count > 1 ? `${many} hazards you marked` : `${another ? 'Another' : 'A'} hazard you marked`
+    : count > 1 ? `${many} open drains` : another ? 'Another open drain' : 'Open drain'
   const where = metres < 15 ? 'right ahead' : `in ${Math.round(metres / 10) * 10} metres`
   const sides = new Set(drains.map(({ onSide }) => onSide))
   if (sides.has(null)) return `${what} ${where}. Slow down.`
@@ -69,7 +76,7 @@ export function createGuide(route, drains) {
   let heading = null
   let speed = 0
   let arrived = false
-  const warned = new Set()
+  const warned = new Map() // drain id: how far away it was, and when it was said
   const turned = new Set()
 
   function setRoute(next) {
@@ -93,7 +100,8 @@ export function createGuide(route, drains) {
     const gap = distance(moved, fix)
     const seconds = (fix.time - moved.time) / 1000
     const travelled = gap >= Math.max(6, (fix.accuracy ?? 0) / 2)
-    if (travelled) heading = bearing(moved, fix)
+    const standing = fix.speed != null && fix.speed < 1 // then a jump of the position is only noise
+    if (travelled && !standing) heading = bearing(moved, fix)
     if (travelled || seconds > 5) {
       speed = travelled && seconds > 0 ? gap / seconds : 0
       moved = fix
@@ -126,8 +134,27 @@ export function createGuide(route, drains) {
       .map((drain) => ({ ...drain, metres: Math.max(0, drain.metres) }))
     // Also what the route does not know: the rider may be on the service road beside it, or on the way
     // back along a road it uses twice. A drain past the next turn can be said too, which is the safer mistake.
-    const ids = new Set(onWay.map(({ id }) => id))
-    return [...onWay, ...inFront(fix).filter(({ id }) => !ids.has(id))].sort((a, b) => a.metres - b.metres)
+    // A drain between both directions of such a road has one place on the route, maybe only on the way back.
+    const found = new Map(onWay.map((drain) => [drain.id, drain]))
+    for (const drain of inFront(fix)) {
+      if (!(found.get(drain.id)?.metres <= drain.metres + GROUP_M)) found.set(drain.id, drain)
+    }
+    return [...found.values()].sort((a, b) => a.metres - b.metres)
+  }
+
+  /** Forgets that a drain was said when the rider could meet it again: passed, far away, or after a stop. */
+  function forget(fix, coming, reach) {
+    const soon = new Set(coming.filter(({ metres }) => metres <= reach).map(({ id }) => id))
+    for (const drain of known) {
+      const said = warned.get(drain.id)
+      if (!said) continue
+      const metres = distance(fix, drain)
+      const behind = heading != null && Math.abs(turnBetween(heading, bearing(fix, drain))) > BEHIND_DEGREES
+      const again = behind
+        ? metres > LEFT_BEHIND_M && !soon.has(drain.id) // on a hairpin road it can be behind and still to come
+        : fix.time - said.time > FORGET_MS && speed > 2
+      if (again || metres > said.metres + FORGET_M) warned.delete(drain.id)
+    }
   }
 
   /** One GPS fix in. Out: what to show, and what to say now. */
@@ -148,20 +175,18 @@ export function createGuide(route, drains) {
       } else offCount++
     }
 
-    // Come back to a drain later in the same ride, and it is said again.
     const reach = warningDistance(speed)
-    for (const drain of known) {
-      if (warned.has(drain.id) && distance(fix, drain) > FURTHEST_WARNING_M + 50) warned.delete(drain.id)
-    }
-
+    const together = Math.max(GROUP_M, speed * GROUP_SECONDS)
     const coming = ahead(fix, place)
-    const due = coming.filter(({ id, metres, trust }) => SPOKEN.includes(trust) && metres <= reach && !warned.has(id))
-    if (due.length) {
-      const group = coming.filter(
-        ({ id, metres, trust }) => SPOKEN.includes(trust) && !warned.has(id) && metres <= due[0].metres + GROUP_M,
-      )
-      group.forEach(({ id }) => warned.add(id))
-      say.push({ text: warningText(group, due[0].metres), urgent: true })
+    forget(fix, coming, reach)
+    const close = coming.filter(({ trust }) => SPOKEN.includes(trust))
+    const fresh = close.filter(({ id }) => !warned.has(id))
+    if (fresh[0]?.metres <= reach) {
+      const [{ metres }] = fresh
+      const group = fresh.filter((drain) => drain.metres <= metres + together)
+      const another = close.some((drain) => warned.has(drain.id) && drain.metres <= metres)
+      say.push({ text: warningText(group, metres, another), urgent: true })
+      group.forEach((drain) => warned.set(drain.id, { metres: Math.max(drain.metres, distance(fix, drain)), time: fix.time }))
     }
 
     let turn = null
@@ -182,9 +207,8 @@ export function createGuide(route, drains) {
     }
 
     // The screen shows the same group of drains as the voice says.
-    const close = coming.filter(({ trust }) => SPOKEN.includes(trust))
     const first = close[0]?.metres <= reach ? close[0] : null
-    const group = first && close.filter(({ metres }) => metres <= first.metres + GROUP_M)
+    const group = first && close.filter(({ metres }) => metres <= first.metres + together)
 
     const next = coming[0] ?? null
     return {
@@ -200,9 +224,9 @@ export function createGuide(route, drains) {
     }
   }
 
-  /** A spot the person just marked. They know it is there, so don't warn about it at once. */
-  function markWarned(id) {
-    warned.add(id)
+  /** A spot the person just marked, right here. They know it is there, so don't warn about it at once. */
+  function markWarned(id, time) {
+    warned.set(id, { metres: 0, time })
   }
 
   setDrains(drains)

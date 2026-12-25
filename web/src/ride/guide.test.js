@@ -65,6 +65,11 @@ describe('the words', () => {
     [[left], 4, 'Open drain right ahead, on your left. Slow down, and keep away from the left edge.'],
     [[{ trust: 'own', onSide: null }], 52, 'A hazard you marked in 50 metres. Slow down.'],
   ])('%j at %i m', (drains, metres, text) => expect(warningText(drains, metres)).toBe(text))
+  test('a second one is not mistaken for the first', () => {
+    expect(warningText([left], 90, true)).toMatch(/^Another open drain in 90 metres/)
+    expect(warningText([left, left], 90, true)).toMatch(/^2 more open drains in 90 metres/)
+    expect(warningText([{ trust: 'own', onSide: null }], 90, true)).toMatch(/^Another hazard you marked/)
+  })
 })
 
 test('warns about 100 m ahead at 30 km/h, and earlier when faster', () => {
@@ -104,6 +109,41 @@ describe.each([['with a route', north], ['without a route', null]])('%s', (_, ro
     const { state } = ride(createGuide(route, drains), [0, 0], [0, 450])
     expect(state.warning.drains.map(({ id }) => id)).toEqual(['a', 'b'])
   })
+  test.each([50, 100, 200, 280])('after a U-turn %i m past a drain, it is said again on the way back', (past) => {
+    const guide = createGuide(route, [drain('a', -4, 500)])
+    const out = ride(guide, [0, 0], [0, 500 + past])
+    const back = ride(guide, [0, 500 + past], [0, 0], { start: out.time })
+    expect(urgent(out)).toHaveLength(1)
+    expect(urgent(back).map(({ text }) => text)).toEqual([expect.stringContaining('on your right')])
+  })
+  test.each([100, 200, 280])('GPS that jumps %i m ahead for 3 seconds does not use up the warning', (jump) => {
+    const guide = createGuide(route, [drain('a', -4, 500)])
+    const before = ride(guide, [0, 0], [0, 200])
+    const wrong = ride(guide, [0, 200 + jump], [0, 220 + jump], { start: before.time })
+    const after = ride(guide, [0, 225], [0, 900], { start: wrong.time })
+    expect(urgent(after)).toHaveLength(1)
+    expect(500 - 225 - urgent(after)[0].along).toBeGreaterThan(80)
+  })
+  test('two drains 60 m apart: at 30 km/h the second is called another one, faster they are said together', () => {
+    const drains = [drain('a', -4, 600), drain('b', -4, 660)]
+    const texts = (speed) => urgent(ride(createGuide(route, drains), [0, 0], [0, 900], { speed })).map(({ text }) => text)
+    expect(texts(SPEED)).toEqual([expect.stringMatching(/^Open drain/), expect.stringMatching(/^Another open drain/)])
+    expect(texts(2 * SPEED)).toEqual([expect.stringMatching(/^2 open drains/)])
+  })
+  test.each([460, 520, 560])('standing at %i m while GPS drifts does not repeat it', (place) => {
+    const guide = createGuide(route, [drain('a', -4, 500)])
+    let { time } = ride(guide, [0, 0], [0, place])
+    for (let second = 0; second < 300; second++, time += 1000) {
+      const drift = [12 * Math.sin(second / 20), 12 * Math.sin(second / 13)]
+      const { say } = guide.update({ ...at(drift[0], place + drift[1]), accuracy: 8, time, speed: 0, heading: null })
+      expect(say.filter((words) => words.urgent)).toEqual([])
+    }
+  })
+  test('after a stop on the way to a drain, it is said again', () => {
+    const guide = createGuide(route, [drain('a', -4, 500)])
+    const { time } = ride(guide, [0, 0], [0, 440])
+    expect(urgent(ride(guide, [0, 440], [0, 900], { start: time + 10 * 60_000 }))).toHaveLength(1)
+  })
   test('the warning stays on screen until the drain is passed', () => {
     const guide = createGuide(route, [drain('a', -4, 500)])
     expect(ride(guide, [0, 0], [0, 495]).state.warning.drains).toMatchObject([{ id: 'a' }])
@@ -133,7 +173,7 @@ test('a spot just marked is not said at once', () => {
   const spot = { id: 'mine', ...at(0, 100), trust: 'own' }
   ride(guide, [0, 0], [0, 100])
   guide.setDrains([spot])
-  guide.markWarned('mine')
+  guide.markWarned('mine', 1e6)
   expect(urgent(ride(guide, [0, 100], [0, 200], { start: 1e6 }))).toEqual([])
 })
 
@@ -151,6 +191,30 @@ test('a route that uses one road out and back warns both times', () => {
     [expect.stringContaining('on your right')],
   ])
 })
+
+test('a drain between both directions of an out and back route is said before it is reached', () => {
+  const guide = createGuide({ points: [at(0, 0), at(0, 600), at(8, 600), at(8, 0)], turns: [] }, [drain('a', 6, 500)])
+  const out = ride(guide, [0, 0], [0, 600])
+  const back = ride(guide, [8, 600], [8, 0], { start: out.time })
+  expect(500 - urgent(out)[0].along).toBeGreaterThan(80)
+  expect([out, back].map((way) => urgent(way).length)).toEqual([1, 1])
+})
+
+test('a hairpin road does not repeat a drain that is behind for a moment and still to come', () => {
+  const guide = createGuide({ points: [at(0, 0), at(0, 400), at(30, 400), at(30, 0)], turns: [] }, [drain('a', 34, 355)])
+  const up = ride(guide, [0, 0], [0, 400])
+  const across = ride(guide, [0, 400], [30, 400], { start: up.time })
+  const down = ride(guide, [30, 400], [30, 0], { start: across.time })
+  expect([up, across, down].flatMap(urgent)).toHaveLength(1)
+})
+
+test('a very long ride: 2,000 drains on 100 km, every one said in time', () => {
+  const drains = Array.from({ length: 2000 }, (_, i) => drain(`d${i}`, -4, 200 + i * 49))
+  const guide = createGuide({ points: [at(0, 0), at(0, 100_000)], turns: [] }, drains)
+  const { said } = ride(guide, [0, 0], [0, 100_000], { speed: 2 * SPEED })
+  const count = said.filter((words) => words.urgent).reduce((sum, { text }) => sum + Number(/^\d+/.exec(text)?.[0] ?? 1), 0)
+  expect(count).toBe(2000)
+}, 30_000)
 
 test('off the route it says so, and still warns', () => {
   const guide = createGuide(north, [drain('a', 300, 500, { heading: 0 })])
