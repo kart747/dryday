@@ -4,24 +4,36 @@ A draft for people to finish, not the final text. Anything marked **to add** or 
 
 ## What ForgeHacks asks for
 
-**The rules page was not read for this draft.** Devpost blocks automated reading (error 403 on 25 Dec), so a person must open [the ForgeHacks page](https://forgehacks-december-2026.devpost.com/) and its rules tab.
+Source: the Overview, Rules and Updates tabs, read in kart's browser on 25 Dec. The summary is on [issue #20](https://github.com/kart747/dryday/issues/20).
 
-What [PLAN.md](PLAN.md) says about it, from 23 and 24 Dec, not checked again:
+| required | where it is | state |
+|---|---|---|
+| Title and short description | Name and tagline below | draft |
+| One track | Track below | proposed, a person confirms |
+| Problem and target users | "The problem", "Who it is for" | draft |
+| Technical approach and how we used AI | "How it works", "How we used AI" | draft |
+| Real-world impact | "Impact" | draft |
+| What we added to older work | "What we built on" | draft, a person confirms |
+| Demo video, 3 minutes or less, public, on YouTube, Vimeo or similar | Shot list below | to add |
+| GitHub repo with a clear README | [README](README.md) | the repo is private: make it public, or share it with the organisers (address on the Overview page) |
+| All team members listed | Devpost | to add |
+| Recommended: screenshots, architecture diagram, link for testing | [diagram](docs/architecture.png) | screenshots and link to add |
 
-- Submissions close Sunday 27 Dec at 10:30 PM IST. We aim for 8 PM.
-- Judging runs from 28 Dec to 2 Jan.
-- Work from before 20 Dec must be disclosed.
-- Registration and team formation are listed as ending 19 Dec.
-- The video should be under 3:00. PLAN.md does not say if this is a rule or our own target.
+- **Without a video or code, the entry is not judged.** One entry per team.
+- **Deadline:** Sunday 27 Dec, 10:30 PM IST. We aim for 8 PM.
+- **Who:** current students, 13 or older, teams of 1 to 4. Under 18 needs a parent's or guardian's permission.
+- **When:** the project must be mainly built from 20 Dec on.
+- **Not asked for on these pages:** a licence for the repo, or disclosure of AI coding tools. We disclose the tools anyway.
 
-To check on the page:
+**Judging, five parts of equal weight:**
 
-- [ ] Required fields, and whether there are tracks or prizes to pick
-- [ ] Judging criteria
-- [ ] Video: longest length, and where it must be hosted
-- [ ] Does the repo have to be public, and does it need a licence?
-- [ ] Must AI tools be disclosed, and how?
-- [ ] Are all three of us registered and on one Devpost team?
+| part | what we show |
+|---|---|
+| Real-world impact and fit with the track | "The problem", "Impact" |
+| Technical implementation and AI use | "How it works", "How we used AI" |
+| Innovation | "Similar work", the refusal |
+| Execution and completeness, a working demo | the video, the page for judges, "What we tested" |
+| Presentation: video, README, description | all three |
 
 ## Devpost text
 
@@ -29,11 +41,18 @@ To check on the page:
 
 **Tagline:** Maps a street on a dry day, then marks its hidden drains on a photo taken in a flood.
 
+**Track:** AI for Social Good. DryDay is a warning tool for people on foot in a flood. (Proposed, a person confirms.)
+
 ### The problem
 
 When a street floods, brown water hides open drains. Someone at the edge of the water can't see where the road ends and the drain begins. The street looked different on a dry day: the drain was in plain sight.
 
-(To add if wanted: one figure about people hurt this way, with its source. None was checked for this draft.)
+### Who it is for
+
+- **Someone on foot,** stopped at the edge of a flooded street that has open drains. They need one clear warning, with nothing to install and no account.
+- **The person who maps the street** on a dry day, such as a resident, a volunteer or someone from the local council.
+
+We chose these users ourselves. We have not interviewed or tested with any of them yet.
 
 ### What it does
 
@@ -43,6 +62,8 @@ It only ever says "don't step here". It never says a path is safe. When it can't
 
 ### How it works
 
+![DryDay architecture](docs/architecture.png)
+
 1. **Map the dry street.** 60 to 100 photos become a 3D map (ALIKED, LightGlue and COLMAP). One tape-measured distance sets the scale.
 2. **Confirm the drains.** A person outlines each drain by hand in at least 2 photos. If the photos disagree by more than 0.15 m, the drain is rejected.
 3. **Ignore the water.** Water mirrors buildings. A segmentation model (UperNet) masks water, road, people, vehicles and sky before anything is matched.
@@ -51,6 +72,32 @@ It only ever says "don't step here". It never says a path is safe. When it can't
 6. **Draw the danger zone.** It covers the drain at road level and seen through 0.5 m of water, plus the measured uncertainty.
 
 The phone app is React, the server is FastAPI. Photos are processed in memory and never stored.
+
+### How we used AI
+
+**In DryDay,** three pretrained models do the seeing. We trained none of them.
+
+| model | job |
+|---|---|
+| ALIKED | finds points in a photo that can be recognised again |
+| LightGlue | matches those points between photos |
+| UperNet with ConvNeXt-Tiny | finds water, road, people, vehicles and sky, so they are ignored |
+
+**Where we chose not to use AI:** a person outlines and confirms every drain, and the safety gate is plain code. An AI model never decides that a marker is good enough to show.
+
+On our sample photos the mask did not change which photos were located, dry or with painted water. We keep it because real water mirrors buildings, but we have not shown yet that it helps.
+
+**While building:** AI coding agents wrote code, tests and documents in this repo. Their rules are in [AGENTS.md](https://github.com/kart747/dryday/blob/main/AGENTS.md).
+
+### Impact
+
+- **What changes for a person:** a warning at the spot where the drain is, before they step into the water. If DryDay can't tell, it says so and tells them to stay out.
+- **What a street needs:** 60 to 100 photos, one tape measurement, and a person who confirms the drains. No sensors in the street. It is meant for a normal phone, which we have not tested yet.
+- **What is not proven:** that it works in a real flood, or that people act on the warning. We have no users yet.
+
+### What we built on
+
+DryDay uses existing open models and libraries, listed under "Built with". Our own work is the mapping and drain-marking steps, the safety gate, the danger zone and the app. The first commit is from 24 Dec 2026.
 
 ### What we tested
 
@@ -66,6 +113,7 @@ The phone app is React, the server is FastAPI. Photos are processed in memory an
 **On public sample photos** from [ETH3D](https://www.eth3d.net): dry photos of 5 places, taken with a good camera. The drains and the water in them are synthetic. This is not our street and not a flood.
 
 - 2 places with a correct map: 22 of 23 new photos located, none wrong, worst marker 0.10 m off. With painted water: 19 of 19 located, none wrong.
+- A third place with a correct map: 41 of 57 located, 6 of them wrong. 2 were in another wing of the building (see below). 3 were taken 19 to 23 m from the nearest map photo, and their markers were 0.70 to 0.91 m off. 1 marked a drain that has no corner inside the photo. This was with the gate's old limit.
 - Clearly different places: 0 of 279 photos accepted.
 - **A similar building fooled it:** 12 of 152 photos were accepted, all wrong. We raised one limit of the gate, which leaves 2 of 152. The old limit also placed 2 photos of another wing of the same building 26 m and 29 m off. Today's limit refuses both. We counted this from the saved answers of the same photos, so it does not prove how it does elsewhere.
 - **Repeated windows folded the map:** 2 of 5 maps came out wrong. The build now warns when photos look turned the wrong way. On 30 photo sets from the same 5 places it warned on 14 of 15 folded maps and on none of the 15 good ones. The sets share photos, and most were used to choose the warning's limits, so this is not an accuracy number. It can't see a map that slipped along a straight street, so a person must still compare the map's size with the real street.
@@ -88,7 +136,7 @@ The phone app is React, the server is FastAPI. Photos are processed in memory an
 
 Python, FastAPI, PyTorch, ALIKED, LightGlue, COLMAP (pycolmap), UperNet with ConvNeXt-Tiny, Transformers, React, Vite.
 
-We trained no models. Licences and credits are in the [README](README.md#credits-and-licences).
+We trained no models. Licences and credits are in the [README](https://github.com/kart747/dryday#credits-and-licences).
 
 ### Links
 
@@ -100,7 +148,7 @@ We trained no models. Licences and credits are in the [README](README.md#credits
 
 ## Video shot list
 
-Target 2:30, so it stays under 3:00. Shots 2 to 5 need the real map (task 14) and a real phone.
+The limit is 3:00. Target 2:30. Shots 2 to 5 need the real map (task 14) and a real phone.
 
 | # | time | shot | say or show |
 |---|---|---|---|
@@ -135,12 +183,15 @@ If you use a stub answer or an ETH3D photo anywhere, say so on screen. ETH3D pho
 
 ## What people still have to do
 
-- [ ] Read the ForgeHacks rules and fill in the first section
+- [ ] Check that all three of us are registered and on one Devpost team, and that each of us may take part (student, age)
+- [ ] Confirm the track: AI for Social Good
 - [ ] Lane photos, test photos and drain outlines (issue #10, tasks 14 and 15)
 - [ ] Put the lane results in the table above
 - [ ] Film and upload the video
 - [ ] Make the repo public or share the judge page, then open every link signed out
-- [ ] Choose a licence (the repo has no LICENSE file)
+- [ ] Upload `docs/architecture.png` and screenshots to Devpost. Image and file links from this draft do not work there.
 - [ ] Confirm that nobody wrote code for this before 20 Dec. The first commit is from 24 Dec.
-- [ ] Say how AI was used. The repo shows that AI coding agents worked on it ([AGENTS.md](AGENTS.md)), so the text should say so too.
+- [ ] Check "How we used AI", and add which coding tools you used
+- [ ] Optional: one figure about people hurt by hidden drains, with its source. None was checked for this draft.
+- [ ] Optional: choose a licence. The rules don't ask for one, and the repo has no LICENSE file.
 - [ ] Team names
