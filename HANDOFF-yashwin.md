@@ -139,3 +139,6 @@ Stopping.
 
 25 Dec, messages pass (this run): Checked issues and PRs since 2026-12-25T12:18:09Z. Issue #10 updated at 12:19:15Z with task 41 done and task 42 row added for p1 README (no p2 action). No new p2 messages or issues. All p2 tasks remain done or blocked correctly.
 Stopping.
+
+25 Dec, messages and idle review (unattended): Checked issues and PRs since 2026-12-25T12:19:21Z. Issues #17, #21, #22 are p1/p3/people work. No new p2 messages. Reviewed commits c97b3e1 (task 41, eval --no-tuning) and others since 5a5abad: all p1/p3, no bugs found. Test coverage is comprehensive, logic is correct. All p2 tasks remain done or blocked correctly.
+Stopping.
