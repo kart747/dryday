@@ -45,7 +45,9 @@ export function readRoute(found) {
     const [lon, lat] = step.maneuver.location
     from = closest(line, { lat, lon }, from - 5, from + step.distance + 400)?.along ?? from
     const text = turnText(step)
-    if (text) turns.push({ along: from, text })
+    const { type, modifier, exit } = step.maneuver
+    const round = type === 'roundabout' || type === 'rotary'
+    if (text) turns.push({ along: from, text, go: round ? 'roundabout' : modifier, ...(round && exit && { exit }) })
   }
   return { points, turns, metres: found.distance, seconds: found.duration }
 }

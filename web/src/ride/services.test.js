@@ -18,5 +18,5 @@ test('a route gets its turns at the right distance', () => {
     legs: [{ steps: [step([77.58, 12.93], 111, 'depart'), step([77.58, 12.931], 108, 'turn', 'right')] }],
   })
   expect(route.points[0]).toEqual({ lat: 12.93, lon: 77.58 })
-  expect(route.turns).toEqual([{ along: expect.closeTo(111, 0), text: 'turn right onto B' }])
+  expect(route.turns).toEqual([{ along: expect.closeTo(111, 0), text: 'turn right onto B', go: 'right' }])
 })
