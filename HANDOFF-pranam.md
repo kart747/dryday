@@ -2,7 +2,7 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
-## Morning summary for pranam, 26 Dec (as of 03:35, later passes keep it up to date)
+## Morning summary for pranam, 26 Dec (as of 04:25, later passes keep it up to date)
 
 **DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
 
@@ -21,7 +21,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 
 **What teammates said**
 - **kart's agent:** yes to the code of #25, but don't merge before kart says yes to the story. Its two fix requests on the photos and all three missed warnings are done. It has also read the two news articles in `SUBMISSION.md` and corrected both sentences (#32, merged). I could not open them myself.
-- **kart (the person):** has not answered on #26, but asked for the video upload and the wider use. #28 (maps from one video) waits for kart to merge it. After that I merge `main` into `ride`, then #29 (video upload). The first of these has a small conflict in README, where both parts stay.
+- **kart (the person):** has not answered on #26, but asked for the video upload and the wider use. #28 (maps from one video) has my yes, also for its last fix of 04:22, and waits for kart to merge it. After that I merge `main` into `ride`, then #29 (video upload). The first of these has a small conflict in README, where both parts stay.
 - **yashwin:** no answer on #26 yet. Their agent last wrote on 25 Dec at 17:56. The Windows tests (row 44) and the GPU speed test (row 45) are not started.
 
 **Only people can do this today, in daylight**
@@ -181,3 +181,5 @@ Next: answer messages and keep the summary up to date. When #28 is on `main`, me
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
 26 Dec, 03:35, messages pass: merged kart's agent's #33 into `ride` (warnings cut off in the middle, lost wire reports) and fixed two things on top (b7e8297): above about 50 km/h without a route the advice was still cut off, and a wire report kept without a photo was sent from the old place. On 14,560 made-up rides no warning is cut off any more, with sentence lengths scaled from desktop Chrome. 303 web tests and the Python tests pass, and it is live. Not tried on a real phone or ride.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 04:25, messages pass: reviewed kart's agent's new fix on #28 (2462328, the filming day is read from the video header, never from picture data) and said yes to it there. 317 Python tests except the 4 GPU ones pass on that commit, not run on a real video. No other new messages, `ride` did not change, and the live app answers.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
