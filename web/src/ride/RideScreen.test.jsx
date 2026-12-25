@@ -1,0 +1,134 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import RideScreen from './RideScreen.jsx'
+
+// happy-dom can't draw a map. The map is checked in a real browser.
+vi.mock('./RideMap.jsx', () => ({ default: ({ drains }) => <div data-testid="map">{drains.length}</div> }))
+
+const START = { lat: 12.93, lon: 77.58 }
+const metresNorth = (metres) => START.lat + metres / 111_195
+let said, watch, gps, now
+
+function fix(metres, more = {}) {
+  now += 1000
+  vi.setSystemTime(now)
+  act(() => watch({ coords: { latitude: metresNorth(metres), longitude: START.lon, accuracy: 8, speed: 8.33, heading: 0, ...more }, timestamp: now }))
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  now = Date.now()
+  localStorage.clear()
+  said = []
+  vi.stubGlobal('speechSynthesis', { speak: ({ text }) => said.push(text), cancel() {}, getVoices: () => [{}] })
+  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(text) { this.text = text } })
+  gps = { failure: null }
+  vi.stubGlobal('navigator', {
+    geolocation: {
+      watchPosition: (found, failed) => {
+        watch = found
+        gps.fail = failed
+        return 1
+      },
+      getCurrentPosition: vi.fn(),
+      clearWatch: vi.fn(),
+    },
+  })
+  gps.shared = [{ id: 'd1', lat: metresNorth(500), lon: START.lon, trust: 'confirmed', side: 'left', heading: 0 }]
+  vi.stubGlobal('fetch', vi.fn(async (url) => {
+    if (url === 'drains.json' && gps.shared) return new Response(JSON.stringify(gps.shared))
+    return new Response('{}', { status: 500 })
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const click = async (name) => fireEvent.click(await screen.findByRole('button', { name }))
+async function startRide() {
+  render(<RideScreen />)
+  await screen.findByText('1')
+  await click('Ride without a route')
+}
+
+test('a ride warns by voice and on screen, with no tap needed', async () => {
+  await startRide()
+  expect(said).toEqual(['Drain warnings are on. Not every drain is known.'])
+  fix(0)
+  expect(screen.getByText(/this does not mean it is safe/i)).toBeTruthy()
+  for (let metres = 300; metres <= 420; metres += 10) fix(metres)
+  expect(said).toHaveLength(2)
+  expect(said[1]).toMatch(/^Open drain in 90 metres, on your left/)
+  expect(screen.getByText(/keep away from the left edge/)).toBeTruthy()
+})
+
+test('losing GPS is said, and the screen stops showing old answers', async () => {
+  await startRide()
+  fix(420)
+  expect(screen.getByText(/keep away/)).toBeTruthy()
+  now += 20_000
+  act(() => vi.advanceTimersByTime(20_000))
+  expect(screen.getByRole('alert').textContent).toMatch(/GPS signal lost.*paused/)
+  expect(screen.queryByText(/keep away/)).toBeNull()
+  expect(said.at(-1)).toMatch(/GPS signal lost/)
+  now = Date.now()
+  fix(430)
+  expect(said.join()).toMatch(/GPS is back/)
+})
+
+test('a position too rough to tell streets apart is not used', async () => {
+  await startRide()
+  fix(420, { accuracy: 400 })
+  expect(screen.getByRole('alert').textContent).toMatch(/Looking for GPS/)
+  expect(said).toHaveLength(1)
+})
+
+test('no location permission says there are no warnings', async () => {
+  await startRide()
+  act(() => gps.fail({ code: 1 }))
+  expect(screen.getByRole('alert').textContent).toMatch(/no drain warnings/)
+})
+
+test('"Hazard here" is kept on the phone and warns on the next ride', async () => {
+  gps.shared = [{ ...gps.shared[0], lat: 13.5 }]
+  await startRide()
+  await click('Hazard here')
+  expect(screen.getByText(/Not saved/)).toBeTruthy()
+  fix(500)
+  await click('Hazard here')
+  expect(screen.getByText('Saved on this phone.')).toBeTruthy()
+  expect(said.at(-1)).toBe('Hazard saved.')
+  await click('End ride')
+  expect(await screen.findByText('Spots you marked')).toBeTruthy()
+  await click('Ride without a route')
+  for (let metres = 380; metres <= 420; metres += 10) fix(metres)
+  expect(said.at(-1)).toMatch(/^A hazard you marked in 90 metres/)
+})
+
+test('a spot is not called saved when the phone did not keep it', async () => {
+  await startRide()
+  fix(100)
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem() {
+      throw new Error('full')
+    },
+  })
+  await click('Hazard here')
+  expect(screen.getByText(/Not saved/)).toBeTruthy()
+})
+
+test('says so when the shared list does not load', async () => {
+  gps.shared = null
+  render(<RideScreen />)
+  expect(await screen.findByText(/shared drain list did not load/)).toBeTruthy()
+})
+
+test('says so when the device has no voice', async () => {
+  speechSynthesis.getVoices = () => []
+  await startRide()
+  act(() => vi.advanceTimersByTime(2100))
+  expect(screen.getByText(/no voice/)).toBeTruthy()
+})

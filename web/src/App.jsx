@@ -52,7 +52,8 @@ export default function App() {
         <>
           <p className="lead">Stay on dry ground and take the photo from here.</p>
           <p>DryDay marks open drains hidden under flood water, on streets mapped on a dry day.</p>
-          <button className="primary" onClick={() => setStep('street')}>Check my street</button>
+          <a className="button primary" href="#ride">Ride with drain warnings</a>
+          <button onClick={() => setStep('street')}>Check my street</button>
           <a href="#saved">See saved results</a>
         </>
       )}

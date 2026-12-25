@@ -1,0 +1,171 @@
+import { describe, expect, test } from 'vitest'
+import { closest, distance, measure, pointAt, turnBetween } from './geo.js'
+import { createGuide, drainsOnRoute, sideFor, warningDistance, warningText } from './guide.js'
+import { SPEED, fakeFix } from './simulate.js'
+import sample from './sample.json'
+
+const HOME = { lat: 12.93, lon: 77.58 }
+/** A point some metres east and north of HOME. */
+const at = (east, north) => ({
+  lat: HOME.lat + north / 111_195,
+  lon: HOME.lon + east / (111_195 * Math.cos((HOME.lat * Math.PI) / 180)),
+})
+const drain = (id, east, north, more = {}) => ({ id, ...at(east, north), trust: 'confirmed', side: 'left', heading: 0, ...more })
+const north = { points: [at(0, 0), at(0, 1000)], turns: [] }
+
+/** Rides from one place to another and returns everything that was said, with where. */
+function ride(guide, from, to, { speed = SPEED, accuracy = 8, start = 0, bare = false } = {}) {
+  const [a, b] = [at(...from), at(...to)]
+  const line = measure([a, b])
+  const said = []
+  let state
+  let time = start
+  for (let along = 0; along <= line.length; along += speed, time += 1000) {
+    const { lat, lon, heading } = pointAt(line, along)
+    state = guide.update({ lat, lon, accuracy, time, speed: bare ? null : speed, heading: bare ? null : heading })
+    state.say.forEach((words) => said.push({ ...words, along }))
+  }
+  return { said, state, time }
+}
+const urgent = ({ said }) => said.filter((words) => words.urgent)
+
+describe('distances', () => {
+  test('are right to within a metre', () => {
+    expect(distance(at(0, 0), at(30, 40))).toBeCloseTo(50, 1)
+    const line = measure([at(0, 0), at(0, 100), at(100, 100)])
+    expect(line.length).toBeCloseTo(200, 0)
+    expect(closest(line, at(50, 90))).toMatchObject({ along: expect.closeTo(150, 0), off: expect.closeTo(10, 0) })
+    expect(pointAt(line, 150).heading).toBeCloseTo(90, 0)
+  })
+  test('turns go the short way round', () => {
+    expect(turnBetween(350, 10)).toBe(20)
+    expect(turnBetween(10, 350)).toBe(-20)
+  })
+})
+
+describe('the side of the road', () => {
+  test('flips for someone who comes the other way', () => {
+    expect(sideFor({ side: 'left', heading: 0 }, 5)).toBe('left')
+    expect(sideFor({ side: 'left', heading: 0 }, 180)).toBe('right')
+  })
+  test('is not guessed', () => {
+    expect(sideFor({ side: 'left', heading: 0 }, 90)).toBeNull()
+    expect(sideFor({ side: null, heading: 0 }, 0)).toBeNull()
+    expect(sideFor({ side: 'left', heading: 0 }, null)).toBeNull()
+  })
+})
+
+describe('the words', () => {
+  const left = { trust: 'confirmed', onSide: 'left' }
+  test.each([
+    [[left], 98, 'Open drain in 100 metres, on your left. Slow down, and keep away from the left edge.'],
+    [[left, { ...left, onSide: 'right' }], 60, '2 open drains in 60 metres, on both sides. Slow down.'],
+    [[{ ...left, onSide: null }], 60, 'Open drain in 60 metres. Slow down.'],
+    [[left, { ...left, onSide: null }], 60, '2 open drains in 60 metres. Slow down.'],
+    [[left], 4, 'Open drain right ahead, on your left. Slow down, and keep away from the left edge.'],
+    [[{ trust: 'own', onSide: null }], 52, 'A hazard you marked in 50 metres. Slow down.'],
+  ])('%j at %i m', (drains, metres, text) => expect(warningText(drains, metres)).toBe(text))
+})
+
+test('warns about 100 m ahead at 30 km/h, and earlier when faster', () => {
+  expect(warningDistance(30 / 3.6)).toBeCloseTo(100)
+  expect(warningDistance(60 / 3.6)).toBeCloseTo(200)
+  expect(warningDistance(0)).toBe(50)
+  expect(warningDistance(100)).toBe(250)
+})
+
+describe.each([['with a route', north], ['without a route', null]])('%s', (_, route) => {
+  test('a drain is said once, in time, with its side', () => {
+    const warnings = urgent(ride(createGuide(route, [drain('a', -4, 500)]), [0, 0], [0, 900]))
+    expect(warnings).toHaveLength(1)
+    expect(500 - warnings[0].along).toBeGreaterThan(85)
+    expect(500 - warnings[0].along).toBeLessThanOrEqual(101)
+    expect(warnings[0].text).toContain('on your left')
+  })
+  test('works when the phone gives no speed or direction', () => {
+    const warnings = urgent(ride(createGuide(route, [drain('a', -4, 500)]), [0, 0], [0, 900], { bare: true }))
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0].text).toContain('on your left')
+  })
+  test('a drain on the next road is not said', () => {
+    expect(urgent(ride(createGuide(route, [drain('a', 60, 500)]), [0, 0], [0, 900]))).toEqual([])
+  })
+  test('a reported drain is shown and not said', () => {
+    const guide = createGuide(route, [drain('a', -4, 500, { trust: 'reported' })])
+    const { said, state } = ride(guide, [0, 0], [0, 450])
+    expect(said.filter((words) => words.urgent)).toEqual([])
+    expect(state.next.id).toBe('a')
+    expect(state.warning).toBeNull()
+  })
+  test('drains close together get one warning', () => {
+    const drains = [drain('a', -4, 500), drain('b', 4, 520, { side: 'right' })]
+    const warnings = urgent(ride(createGuide(route, drains), [0, 0], [0, 900]))
+    expect(warnings.map(({ text }) => text)).toEqual([expect.stringMatching(/^2 open drains .* both sides/)])
+    const { state } = ride(createGuide(route, drains), [0, 0], [0, 450])
+    expect(state.warning.drains.map(({ id }) => id)).toEqual(['a', 'b'])
+  })
+  test('the warning stays on screen until the drain is passed', () => {
+    const guide = createGuide(route, [drain('a', -4, 500)])
+    expect(ride(guide, [0, 0], [0, 495]).state.warning.drains).toMatchObject([{ id: 'a' }])
+    expect(ride(guide, [0, 495], [0, 560], { start: 1e6 }).state.warning).toBeNull()
+  })
+})
+
+test('riding back against the route still warns, and asks for a new route', () => {
+  const guide = createGuide(north, [drain('a', -4, 200)])
+  const out = ride(guide, [0, 250], [0, 700])
+  expect(urgent(out)).toEqual([])
+  const back = ride(guide, [0, 700], [0, 0], { start: out.time })
+  expect(urgent(back).map(({ text }) => text)).toEqual([expect.stringContaining('on your right')])
+  expect(back.state.offRoute).toBe(true)
+})
+
+test('coming back later in the ride says the drain again, on the other side', () => {
+  const guide = createGuide(null, [drain('a', -4, 500)])
+  const out = ride(guide, [0, 0], [0, 900])
+  const back = ride(guide, [0, 900], [0, 0], { start: out.time })
+  expect(urgent(back)).toHaveLength(1)
+  expect(urgent(back)[0].text).toContain('on your right')
+})
+
+test('a spot just marked is not said at once', () => {
+  const guide = createGuide(null, [])
+  const spot = { id: 'mine', ...at(0, 100), trust: 'own' }
+  ride(guide, [0, 0], [0, 100])
+  guide.setDrains([spot])
+  guide.markWarned('mine')
+  expect(urgent(ride(guide, [0, 100], [0, 200], { start: 1e6 }))).toEqual([])
+})
+
+test('off the route it says so, and still warns', () => {
+  const guide = createGuide(north, [drain('a', 300, 500, { heading: 0 })])
+  const { said, state } = ride(guide, [300, 100], [300, 600])
+  expect(state.offRoute).toBe(true)
+  expect(said.filter((words) => words.urgent)).toHaveLength(1)
+})
+
+test('a road passed twice does not jump to the second time', () => {
+  // Up, across and back down 15 m to the side.
+  const loop = { points: [at(0, 0), at(0, 500), at(15, 500), at(15, 0)], turns: [{ along: 500, text: 'turn right' }] }
+  const { state } = ride(createGuide(loop, []), [0, 0], [6, 200])
+  expect(state.turn.metres).toBeGreaterThan(280)
+})
+
+test('the sample ride says the right things in order', () => {
+  const { route, drains } = sample
+  const line = measure(route.points)
+  const guide = createGuide(route, drains)
+  const said = []
+  for (let along = 0; along < line.length + SPEED; along += SPEED) {
+    guide.update(fakeFix(line, Math.min(along, line.length), along * 120)).say.forEach((words) => said.push({ ...words, along }))
+  }
+  const warnings = said.filter((words) => words.urgent)
+  expect(warnings).toHaveLength(3)
+  expect(warnings[0]).toMatchObject({ text: expect.stringContaining('on your left') })
+  expect(warnings[1]).toMatchObject({ text: expect.stringMatching(/2 open drains.*both sides/) })
+  expect(warnings[2]).toMatchObject({ text: expect.stringContaining('on your left') })
+  ;[300, 600, 1350].forEach((place, i) => expect(place - warnings[i].along).toBeGreaterThan(80))
+  expect(said.some(({ text }) => /turn right onto Aurobindo Marg/.test(text))).toBe(true)
+  expect(said.at(-1).text).toMatch(/arrived/)
+  expect(drainsOnRoute(route, drains)).toHaveLength(5)
+})

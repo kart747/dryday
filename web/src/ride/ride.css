@@ -1,0 +1,37 @@
+.ride-map { isolation: isolate; width: 100%; min-height: 15rem; border-radius: 0.5rem; background: #e6e3dc; }
+/* Grey, so the map's own red signs don't look like drains and its green parks don't look safe. */
+.ride-map .leaflet-tile-pane { filter: grayscale(1); }
+.ride-setup .ride-map { height: 18rem; }
+.ride-map .leaflet-control-attribution a { padding: 0; }
+.ride-setup h1 a { padding: 0; text-decoration: none; }
+.ride-setup form { display: flex; gap: 0.5rem; }
+.ride-setup input {
+  flex: 1; min-width: 0; min-height: 3.75rem; padding: 0 1rem;
+  border: 2px solid var(--ink); border-radius: 0.5rem; background: var(--paper); color: var(--ink); font: inherit;
+}
+.ride-setup input:focus-visible { outline: 4px solid #1f5fd0; outline-offset: 3px; }
+button.small { width: auto; min-height: 3rem; padding: 0.5rem 1rem; }
+button.place { align-items: flex-start; text-align: left; }
+.ride-summary { display: grid; gap: 0.5rem; }
+.hint { text-align: center; }
+.spot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* Read at arm's length on a moving bike: one big thing at the top, one big button at the bottom. */
+main.ride { height: 100dvh; min-height: 0; gap: 0; padding: 0; max-width: 40rem; }
+.ride .ride-map { flex: 1; min-height: 8rem; border-radius: 0; }
+.ride-turn, .ride-alert { display: grid; gap: 0.25rem; padding: 1rem 1.25rem; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.ride-turn { background: var(--ink); color: #fff; }
+.ride-alert { background: var(--danger); color: #fff; }
+.ride-alert.blind { background: var(--sign); color: var(--ink); }
+.ride-turn strong { font-size: 2.25rem; }
+.ride-alert strong { font-size: 4rem; line-height: 1; }
+.ride-panel { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem 1.25rem 1rem; }
+.sample-strip { padding: 0.35rem 1.25rem; background: var(--sign); font-weight: 700; text-align: center; }
+
+.drain-pin { display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--danger); color: #fff; font: 700 1rem system-ui; box-shadow: 0 0 0 1px var(--ink); }
+.drain-pin.reported { background: var(--paper); color: var(--danger); border-color: var(--danger); }
+.target-pin { border: 5px solid var(--ink); border-radius: 50%; background: #fff; }
+.rider-pin { display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; background: #1f5fd0; box-shadow: 0 0 0 1px var(--ink); }
+.rider-pin i { border: 7px solid transparent; border-top: 0; border-bottom: 14px solid #fff; }
+.rider-pin i[hidden] { display: none; }
+@media (max-height: 40rem) { .ride-alert strong { font-size: 2.75rem; } .ride-turn strong { font-size: 1.75rem; } }

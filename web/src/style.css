@@ -61,6 +61,7 @@ button, .button {
   text-align: center;
   cursor: pointer;
 }
+a.button { text-decoration: none; }
 .primary { background: var(--sign); font-weight: 700; }
 button strong { font-size: 1.3rem; }
 .near { min-height: 1lh; }
