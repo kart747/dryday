@@ -92,7 +92,7 @@ On our sample photos the mask did not change which photos were located, dry or w
 ### Impact
 
 - **What changes for a person:** a warning at the spot where the drain is, before they step into the water. If DryDay can't tell, it says so and tells them to stay out.
-- **What a street needs:** 60 to 100 photos, one tape measurement, and a person who confirms the drains. No sensors in the street. It is meant for a normal phone, which we have not tested yet.
+- **What a street needs:** 60 to 100 photos, one tape measurement, and a person who confirms the drains. No sensors in the street. It is meant for a normal phone. So far the app was tried on one phone with made-up answers, not with a real map.
 - **What is not proven:** that it works in a real flood, or that people act on the warning. We have no users yet.
 
 ### What we built on
