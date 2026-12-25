@@ -114,6 +114,17 @@ def test_build_warns_about_a_folded_map_and_records_it(lane, lane_photos, tmp_pa
     assert stats["photos_against_map"] == lane.names
 
 
+def test_neighbours_only_matches_photos_close_in_order(monkeypatch):
+    asked = []
+    monkeypatch.setattr(
+        reconstruct.local_features, "match", lambda a, b: asked.append((a, b)) or np.zeros((20, 2), int)
+    )
+    photos = {name: name for name in "abcd"}
+    assert list(reconstruct.match_all(photos, quiet, neighbours=1)) == [("a", "b"), ("b", "c"), ("c", "d")]
+    assert asked == [("a", "b"), ("b", "c"), ("c", "d")]
+    assert len(reconstruct.match_all(photos, quiet)) == 6
+
+
 def test_existing_map_is_never_overwritten(lane_photos, tmp_path):
     out = tmp_path / "synthetic" / "v1"
     out.mkdir(parents=True)

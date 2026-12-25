@@ -34,9 +34,20 @@ SEED = 0
 Log = Callable[[str], None]
 
 
-def match_all(features: dict[str, Features], log: Log = print) -> dict[tuple[str, str], np.ndarray]:
-    """Match every photo with every other. One lane is small enough for that."""
-    pairs = list(combinations(features, 2))
+def match_all(
+    features: dict[str, Features], log: Log = print, neighbours: int | None = None
+) -> dict[tuple[str, str], np.ndarray]:
+    """Match every photo with every other. One lane is small enough for that.
+
+    With `neighbours`, only photos at most that many places apart. For pictures from one video, where
+    two that look alike but are far apart in time are often two different walls, which folds the map.
+    """
+    order = {name: place for place, name in enumerate(features)}
+    pairs = [
+        (a, b)
+        for a, b in combinations(features, 2)
+        if neighbours is None or order[b] - order[a] <= neighbours
+    ]
     matches = {}
     for done, (a, b) in enumerate(pairs, 1):
         found = local_features.match(features[a], features[b])
@@ -176,11 +187,15 @@ def walk_size(centres: np.ndarray) -> tuple[float, float]:
 
 
 def build_map(
-    photos_dir: Path, out_dir: Path, captured_on: str | None = None, log: Log = print
+    photos_dir: Path,
+    out_dir: Path,
+    captured_on: str | None = None,
+    log: Log = print,
+    neighbours: int | None = None,
 ) -> Path:
     """Photos plus marks.json in, map bundle out. Writes no hazards.json: a person confirms those.
 
-    captured_on is only needed when the photos lost their EXIF date.
+    captured_on is only needed when the photos lost their EXIF date. neighbours: see match_all.
     """
     import pycolmap
 
@@ -207,7 +222,7 @@ def build_map(
             features[name] = local_features.extract(capture.load_photo(path))
     log(f"features from {len(features)} photos")
 
-    rec, turns = reconstruct(features, match_all(features, log), infos, log)
+    rec, turns = reconstruct(features, match_all(features, log, neighbours), infos, log)
     against = photos_against_map(rec, turns)
     in_map = {image.name for image in rec.images.values() if image.has_pose}
     outside = sorted(features.keys() - in_map)
@@ -285,8 +300,15 @@ def main() -> None:
     parser.add_argument("photos_dir", type=Path, help="folder with the photos and marks.json")
     parser.add_argument("out_dir", type=Path, help="maps/<map_id>/v<n>")
     parser.add_argument("--captured-on", help="YYYY-MM-DD, if the photos have no EXIF date")
+    parser.add_argument(
+        "--neighbours",
+        type=int,
+        help="for pictures from one video: match each only with this many before and after it",
+    )
     args = parser.parse_args()
-    build_map(args.photos_dir, args.out_dir, args.captured_on)
+    if args.neighbours is not None and args.neighbours < 1:
+        parser.error("--neighbours must be 1 or more")
+    build_map(args.photos_dir, args.out_dir, args.captured_on, neighbours=args.neighbours)
 
 
 if __name__ == "__main__":
