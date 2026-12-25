@@ -78,6 +78,36 @@ test('drains that arrive after the start are still warned about', async () => {
   expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
 })
 
+test('a slow drain list is said out loud, and so is its arrival', async () => {
+  let arrive
+  const list = new Response(JSON.stringify(gps.shared))
+  fetch.mockImplementation(() => new Promise((resolve) => (arrive = () => resolve(list))))
+  render(<RideScreen />)
+  await click('Ride without a route')
+  expect(said).toHaveLength(1)
+  await act(() => vi.advanceTimersByTimeAsync(8100))
+  expect(said.at(-1)).toMatch(/still loading/)
+  await act(async () => arrive())
+  expect(said.at(-1)).toBe('The drain list has loaded.')
+})
+
+test('a server restart in the middle of a ride loses no warning', async () => {
+  const shared = gps.shared
+  await startRide()
+  fix(100)
+  gps.shared = null
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000 + 100)) // the next refresh fails
+  now = Date.now()
+  expect(screen.getByText(/last drain list that loaded/)).toBeTruthy()
+  fix(420)
+  expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
+  gps.shared = [...shared, { ...shared[0], id: 'd2', lat: metresNorth(900) }]
+  await act(() => vi.advanceTimersByTimeAsync(20_100))
+  now = Date.now()
+  fix(820)
+  expect(said.at(-1)).toMatch(/^Open drain in 80 metres/)
+})
+
 test('a missing drain list is said out loud, and it is tried again', async () => {
   const shared = gps.shared
   gps.shared = null

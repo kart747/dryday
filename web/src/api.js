@@ -9,12 +9,13 @@ export const MESSAGES = {
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const LIST_TIMEOUT_MS = 10_000
+const DRAINS_TIMEOUT_MS = 45_000 // the list of a big city on a slow mobile network
 const LOCALIZE_TIMEOUT_MS = 60_000 // a full-size photo on a slow mobile network
 // /v1/maps/near has no distance limit, so a street in another city would be suggested.
 const NEAR_LIMIT_M = 300
 
-async function getJson(path) {
-  const response = await fetch(API_URL + path, { signal: AbortSignal.timeout(LIST_TIMEOUT_MS) })
+async function getJson(path, timeout = LIST_TIMEOUT_MS) {
+  const response = await fetch(API_URL + path, { signal: AbortSignal.timeout(timeout) })
   if (!response.ok) throw Object.assign(new Error(`${path} answered ${response.status}`), { status: response.status })
   return response.json()
 }
@@ -104,7 +105,7 @@ const isDrain = (drain) =>
 
 /** Every drain that people reported, or those in some squares. Throws if it can't be loaded, with status 413 if there are too many for one list. */
 export async function getDrains(cells) {
-  const drains = await getJson(cells ? `/v1/drains?cells=${cells.join()}` : '/v1/drains')
+  const drains = await getJson(cells ? `/v1/drains?cells=${cells.join()}` : '/v1/drains', DRAINS_TIMEOUT_MS)
   if (!Array.isArray(drains) || !drains.every(isDrain)) throw new Error('/v1/drains did not answer with drains')
   return drains
 }

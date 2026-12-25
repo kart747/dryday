@@ -9,6 +9,7 @@ import { distance } from './geo.js'
 
 const REROUTE_MS = 20_000
 const NOTE_MS = 5000
+const SLOW_LIST_MS = 8000
 const SAME_SPOT_M = 15
 const BENGALURU = { lat: 12.9716, lon: 77.5946 }
 const LOST = 'GPS signal lost. Drain warnings are paused.'
@@ -79,9 +80,17 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
   // Silence must never mean "the list is missing".
   const said = useRef('ok')
   useEffect(() => {
+    if (list === 'loading') {
+      const timer = setTimeout(() => {
+        said.current = 'failed'
+        voice.say({ text: 'The drain list is still loading. You will only hear spots you marked yourself.', urgent: true })
+      }, SLOW_LIST_MS)
+      return () => clearTimeout(timer)
+    }
     if (list === 'failed' || list === 'none') voice.say({ text: `${list === 'none' ? 'This copy has no drain list.' : 'The drain list did not load.'} You will only hear spots you marked yourself.`, urgent: true })
-    if (list === 'ok' && said.current === 'failed') voice.say({ text: 'The drain list has loaded.', urgent: false })
-    if (list !== 'loading') said.current = list
+    if (said.current === 'failed' && list === 'ok') voice.say({ text: 'The drain list has loaded.', urgent: false })
+    if (said.current === 'failed' && list === 'old') voice.say({ text: 'Drain warnings are on, from the last list that loaded.', urgent: false })
+    said.current = list
   }, [list, voice])
 
   useEffect(() => {

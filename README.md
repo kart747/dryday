@@ -29,7 +29,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 
 1. **Report, on a dry day.** One photo, the place on a map, and the side of the road.
 2. **Confirm.** A reviewer looks at it, or phones on 3 different networks report the same drain. Until then it is shown on the map as "reported" and not spoken.
-3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m if the drain is known by then. It names the side only when it is known.
+3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m on a route if the drain is known by then. It names the side only when it is known.
 
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
 - **Silence should not look like "no drains here":** lost GPS, a refused location and a missing drain list are all spoken.
@@ -136,7 +136,9 @@ Nobody needs an account to report a drain, so one person could try to act as man
 - **Only what is reported:** no warning does not mean there is no drain. The app says so.
 - **The screen must stay on with DryDay open.** A web app gets no GPS when the phone is locked or another app is in front.
 - **GPS can be many metres off,** so a warning can come early or late. A drain on a road right beside yours can be spoken too.
-- **Turning round soon after a drain:** if you turn back less than 300 m past it, it is not spoken again on the way back. We are fixing this.
+- **Turning round right after a drain:** if you turn back less than about 40 m past it, it is not spoken again. Nearer than that, the app can't tell a turn from GPS noise while you stand still.
+- **Round a corner without a route:** a drain just past a corner is only spoken once you have turned, so it can be much closer than 50 m. With a route it is spoken before the turn.
+- **Standing still:** a phone that gives no speed can repeat a warning now and then.
 
 **The flood photo check**
 
