@@ -13,6 +13,38 @@ It never says a road or a path is safe.
 
 When the photo check is not sure where a photo was taken, it refuses, because a confident wrong marker is worse than no marker.
 
+![Three phone screens. 1: a simulated ride, "90 m, open drain, on your left, slow down". 2: a flooded street drawn by a computer, with the hidden drain marked in red. 3: the same view without the water, and the drain is inside the marker.](docs/screens.png)
+
+*Left: a simulated ride with made-up drains. Middle and right: a street drawn by a computer. The marker was computed from the flooded picture only, then the water was taken away.*
+
+## Check it yourself
+
+**No GPU, account or key needed.** Tried in a fresh clone on Linux, with Node 22.12 or newer and [uv](https://docs.astral.sh/uv/):
+
+```bash
+npm --prefix web ci
+
+# 1. Test the warning rules and the safety gate, without installing PyTorch
+npm --prefix web test
+uv run --no-project --python 3.11 --with pytest --with numpy --with pydantic --with pillow python -m pytest tests/core
+
+# 2. Try the app without our server: report a made-up drain, confirm it, then hear it on a simulated ride
+VITE_NO_SERVER=1 npm --prefix web run build
+python3 -m http.server 8032 --bind 127.0.0.1 -d web/dist      # http://localhost:8032
+```
+
+**On 26 December 2026,** 383 Python tests and 327 web tests passed on a Linux laptop. The 4 tests that load the real models were not run that day. The full Python suite needs the [setup](#set-up) below.
+
+| what to judge | what we did | where to check it |
+|---|---|---|
+| **Impact** | A rider hears about a hidden drain before reaching it. No sensors, only phones and a reviewer. No users yet | [the problem](SUBMISSION.md#the-problem), [what is not proven](SUBMISSION.md#impact-and-what-is-not-proven) |
+| **AI and technical work** | Three pretrained models and a 3D map find the camera's position, with water masked out. Plain code then decides whether to trust it | [pipeline.py](locate/pipeline.py), [pose.py](locate/pose.py), [gate.py](core/gate.py), [the models](#credits-and-licences) |
+| **Innovation** | It marks a drain nobody can see, and refuses when it is not sure. A lookalike street and wrong matches each have a test | [test_pipeline.py](tests/locate/test_pipeline.py), [similar work](SUBMISSION.md#similar-work) |
+| **Completeness** | Report, review, ride and photo check work in one app. After one visit, warnings also work without a connection, from the last list | [guide.test.js](web/src/ride/guide.test.js), [test_drains.py](tests/api/test_drains.py) |
+| **Honest results** | We publish the failures too: 12 of 152 photos of a similar building were wrongly accepted at first. We made the gate stricter, and 2 of all 14 lookalikes still get through | [Measured so far](#measured-so-far), [rehearsal.md](eval/rehearsal.md), [Limits](#limits) |
+
+**Where we chose not to use AI:** a rider warning must be predictable, so it is plain rules with tests. A person confirms every drain in a 3D map.
+
 ## Status on 26 December 2026
 
 - **Warnings for riders work in the app, tried on a computer only,** with made-up drains and simulated GPS. No real ride yet, and no real drain has been reported yet.
@@ -25,7 +57,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 
 ## How it works
 
-![DryDay architecture](docs/architecture.png)
+![Diagram of both features. Riders: report a drain, a reviewer or 3 networks confirm it, the phone warns by voice. Photo check: dry photos become a 3D map with outlined drains, then a flood photo is masked, matched, located, and either marked or refused by the safety gate.](docs/architecture.png)
 
 ### Warnings for riders
 
