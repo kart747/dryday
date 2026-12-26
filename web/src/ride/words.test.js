@@ -7,11 +7,12 @@ const drain = (more) => ({ kind: 'drain', trust: 'confirmed', onSide: 'left', ..
 const pothole = drain({ kind: 'pothole' })
 const underpass = drain({ kind: 'underpass', onSide: null })
 const wire = drain({ kind: 'wire' })
+const trench = drain({ kind: 'trench' })
 const own = drain({ kind: undefined, trust: 'own', onSide: null })
 const SCRIPTS = { kn: /\p{Script=Kannada}/u, hi: /\p{Script=Devanagari}/u }
 
 /** Every group of hazards, distance and turn the guide can hand over. */
-const groups = [[drain()], [pothole], [own], [drain(), drain({ onSide: 'right' })], [pothole, pothole], [drain(), pothole], [own, own], [drain({ kind: undefined, onSide: null })], [underpass], [underpass, underpass], [wire], [wire, wire], [wire, pothole]]
+const groups = [[drain()], [pothole], [own], [drain(), drain({ onSide: 'right' })], [pothole, pothole], [drain(), pothole], [own, own], [drain({ kind: undefined, onSide: null })], [underpass], [underpass, underpass], [wire], [wire, wire], [wire, pothole], [trench], [trench, trench]]
 const warnings = groups.flatMap((group) => [4, 80].flatMap((metres) => [false, true].map((another) => line('warning', true, group, metres, another))))
 const ways = ['left', 'right', 'slight left', 'slight right', 'sharp left', 'sharp right', 'uturn']
 const turns = [...ways.map((go) => ({ go })), { go: 'roundabout', exit: 2 }, { go: 'roundabout' }]
@@ -149,6 +150,12 @@ describe('the voice', () => {
     spoken[0].onerror({ error: 'interrupted' })
     expect(spoken).toHaveLength(1)
   })
+})
+
+test('a trench is not called a drain, in any language', () => {
+  const text = (language, kind) => textIn(language, line('warning', true, [drain({ kind })], 80))
+  expect(text('en', 'trench')).toBe('Open trench in 80 metres, on your left. Slow down, and keep away from the left edge.')
+  for (const language of ['kn', 'hi']) expect(text(language, 'trench')).not.toBe(text(language, 'drain'))
 })
 
 test('an underpass and a live wire say what to do, in each language', () => {

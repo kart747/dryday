@@ -325,6 +325,6 @@ def test_reports_from_before_there_were_kinds_are_drains(client, folder):
     assert (old["id"], old["kind"], old["trust"]) == ("d-old", "drain", "confirmed")
 
 
-@pytest.mark.parametrize("kind", ["underpass", "wire"])
+@pytest.mark.parametrize("kind", ["underpass", "wire", "trench"])
 def test_other_dangers_of_rain_can_be_reported(client, kind):
     assert report(client, 1, kind=kind).json()["kind"] == kind

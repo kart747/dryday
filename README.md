@@ -32,7 +32,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 2. **Confirm.** A reviewer looks at it, or phones on 3 different networks report the same drain. Until then it is shown on the map as "reported" and not spoken.
 3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m on a route if the drain is known by then. It names the side only when it is known.
 
-- **Four kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
+- **Five kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an open trench where the road is dug up, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
 - **On foot** it speaks from about 25 m. GPS can be 10 m off or more, so it can't say exactly where to step. After a stop, or when someone turns back, it says the danger again, without a side.
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
 - **Silence should not look like "no drains here":** lost GPS, a refused location, a missing drain list and a locked phone are all spoken.

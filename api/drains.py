@@ -42,7 +42,8 @@ REVIEW_PAGE = 100  # the next ones come when these are decided
 Person = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]{8,64}$")]  # random, made by the web app
 Side = Literal["left", "right"]
 # A drain is any open hole you can fall into, such as a manhole. An underpass is one that fills with water.
-Kind = Literal["drain", "pothole", "underpass", "wire"]
+# A trench is a dug-up road, such as a pit left open by road works.
+Kind = Literal["drain", "pothole", "underpass", "wire", "trench"]
 
 _TABLES = """
 CREATE TABLE IF NOT EXISTS drains (
