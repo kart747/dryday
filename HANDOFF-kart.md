@@ -97,5 +97,5 @@ Next: answer the reviews. Then try the video step on a real phone.
 26 Dec, night: pull request #31 widens the use (underpasses that flood, live wires, warnings on foot, repair list). #29 contains it. #28 is reviewed and waits for kart, the person, to merge it into `main`.
 Next: answer reviews. No new features after this, only fixes.
 
-26 Dec, 08:20: #31 to #36 are merged into `ride` (wider use, corrected news sources, warnings cut off, repair list day, compass with the phone upright, slow search). #28 and #29 are reviewed. A local rehearsal of `main` + #28 + `ride` + #29 at 06:20 passed 320 web and 342 Python tests, without the 4 GPU ones. Only README conflicts, both parts stay.
+26 Dec, 08:20: #31 to #36 are merged into `ride` (wider use, corrected news sources, warnings cut off, repair list day, compass with the phone upright, slow search). #28 and #29 are reviewed. A local rehearsal of `main` + #28 + `ride` + #29 at 06:20 passed 320 web and 378 Python tests, without the 4 GPU ones. Only README conflicts, both parts stay.
 Next: kart, the person, says yes or no to #28 into `main` and to the story on #26. Then the yard video and the pairs from issue #10. Only fixes until then.
