@@ -58,7 +58,7 @@ function useScreenOn() {
   }, [])
 }
 
-/** The screen during a ride. Everything on it can be missed, because it is also said. */
+/** The screen during a ride. Everything on it can be missed, because it is also said. `simulated` is a scenario, see scenarios.js. */
 export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', listAt, voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
@@ -66,6 +66,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
   const [gps, setGps] = useState(simulated ? 'ok' : 'waiting')
   const [note, setNote] = useState(null)
   const [wasHidden, setWasHidden] = useState(false)
+  const [over, setOver] = useState(false) // the made-up way is done
   const player = useRef(null)
   // Made once. Drains can arrive or change during the ride, without forgetting what was said.
   const [guide] = useState(() => createGuide(firstRoute, drains, { walking }))
@@ -106,14 +107,14 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       setState(found)
       if (!simulated) onMove(next)
       found.say.forEach(voice.say)
-      if (found.offRoute && target && !simulated && Date.now() - lastRoute > REROUTE_MS) {
+      if (found.offRoute && target && (!simulated || simulated.detour) && Date.now() - lastRoute > REROUTE_MS) {
         lastRoute = Date.now()
-        getRoute(next, target)
+        ;(simulated ? Promise.resolve(simulated.detour) : getRoute(next, target))
           .then((better) => {
             if (!open) return
             guide.setRoute(better)
             setRoute(better)
-            onDetour(better)
+            if (!simulated) onDetour(better)
             voice.say(line('newRoute', false))
           })
           .catch(() => {}) // drain warnings go on without a route, and it is tried again
@@ -132,7 +133,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       lost = next !== 'ok'
     }
 
-    player.current = simulated ? simulate(firstRoute, onFix) : followGps(onFix, onState)
+    player.current = simulated ? simulate(simulated.path, onFix, { ...simulated, onState, onEnd: () => setOver(true) }) : followGps(onFix, onState)
     return () => {
       open = false
       player.current.stop()
@@ -152,9 +153,10 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
   }
 
   function skip() {
-    const along = drainsOnRoute(route, drains).filter(({ trust }) => trust === 'confirmed').map((drain) => drain.along)
-    const next = along.find((place) => place - 130 > state.along)
-    player.current.skipTo(next ? next - 130 : Infinity)
+    const before = walking ? 45 : 130 // a little earlier than it speaks
+    const along = drainsOnRoute(simulated.path, drains).filter(({ trust }) => trust === 'confirmed').map((drain) => drain.along)
+    const next = along.find((place) => place - before > player.current.along())
+    player.current.skipTo(next ? next - before : Infinity)
   }
 
   const blind = gps !== 'ok'
@@ -164,7 +166,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
 
   return (
     <main className="ride">
-      {simulated && <p className="sample-strip">Simulated ride. Made-up drains.</p>}
+      {simulated && <p className="sample-strip">{simulated.title ? `Simulated: ${simulated.title}. Nothing here is real.` : 'Simulated ride. Made-up drains.'}</p>}
       {warning ? (
         <div className="ride-alert">
           <strong>{metresText(warning.metres)}</strong>
@@ -180,7 +182,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       ) : (
         <div className="ride-turn">
           {turn ? <><strong>{metresText(turn.metres)}</strong><span>{capital(turn.text)}</span></> : (
-            <span>{state?.arrived ? 'You have arrived' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known dangers'}</span>
+            <span>{state?.arrived ? 'You have arrived' : over ? 'The simulation is over' : state?.offRoute ? 'Off the route' : route ? 'Go on to the end of the route' : 'Watching for known dangers'}</span>
           )}
         </div>
       )}
@@ -201,7 +203,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
         {note && <p role="status">{note}</p>}
         <button className="primary" onClick={markHere}><strong>Hazard here</strong></button>
         <div className="ride-more">
-          {simulated && !state?.arrived && <button onClick={skip}>Next drain</button>}
+          {simulated?.canSkip && !state?.arrived && !over && <button onClick={skip}>{simulated.title ? 'Next danger' : 'Next drain'}</button>}
           <button onClick={onEnd}>End ride</button>
         </div>
       </div>

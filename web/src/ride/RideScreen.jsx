@@ -12,6 +12,7 @@ import { whereAmI } from './gps.js'
 import { drainsOnRoute } from './guide.js'
 import { oldListText, useDrains } from './nearby.js'
 import sample from './sample.json'
+import { SCENARIOS } from './scenarios.js'
 import { nameOf } from './kinds.js'
 import { findPlaces, getRoute } from './services.js'
 import { getHome, getLanguage, getSpots, removeSpot, setHome, setLanguage } from './store.js'
@@ -143,6 +144,11 @@ export default function RideScreen() {
     open('riding')
   }
 
+  function play(scenario) {
+    const { route, path, drains, walking, list = 'ok' } = scenario
+    start({ route, target: path.points.at(-1), drains, walking, list, simulated: scenario })
+  }
+
   function chooseLanguage(next) {
     pickLanguage(next)
     setLanguage(next)
@@ -166,7 +172,12 @@ export default function RideScreen() {
     <section>
       <h2>Try it from here</h2>
       <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.{noServer() && ' Drains that you reported and confirmed in this copy are in it too.'}</p>
-      <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: noServer() ? practiceDrains() : sample.drains, list: 'ok', simulated: true })}>Play a simulated ride</button>
+      <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: noServer() ? practiceDrains() : sample.drains, list: 'ok', simulated: { path: sample.route, canSkip: true } })}>Play a simulated ride</button>
+      <h3>Or try one situation</h3>
+      <p>Each takes one to three minutes. Everything in them is made up.</p>
+      {SCENARIOS.map((scenario) => (
+        <button key={scenario.id} className="scenario" onClick={() => play(scenario)}><strong>{scenario.title}</strong><span>{scenario.about}</span></button>
+      ))}
     </section>
   )
 
