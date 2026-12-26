@@ -8,6 +8,9 @@ is written. A refusal by the safety checks is a real answer and is saved like th
 Photos made by someone else need `--credit "Who, and what we changed"`, and `--credit-link NAME URL`
 for the source and the licence. The page shows them next to every photo.
 
+`--dry FLOODED DRY` adds a picture from the same spot without the water. The page can then take the
+water away under the marker. Only the flooded one is sent to the API.
+
 The saved photos are public. They are small and hold no EXIF, so no GPS, but look at each one
 for faces and number plates. This script does not hide them.
 """
@@ -52,6 +55,11 @@ def _public_name(path: Path, taken: set[str]) -> str:
     return name
 
 
+def _files(entries: list[dict]) -> list[str]:
+    """Every picture the entries use, each photo followed by its dry view."""
+    return [entry[key] for entry in entries for key in ("photo", "dry") if key in entry]
+
+
 def _ask(client: httpx.Client, map_id: str, path: Path, data: bytes) -> dict:
     """The API's answer about the original file, which still has its focal length."""
     response = client.post("/v1/localize", files={"photo": data}, data={"map_id": map_id})
@@ -72,11 +80,16 @@ def save_results(
     photos: list[tuple[Path, str]],
     out: Path,
     credit: dict | None = None,
+    dry: dict[Path, Path] | None = None,
 ) -> list[dict]:
     """Replace the page in `out` with these (photo, caption) pairs. Returns its entries.
 
     `credit` is `{text, links: [{text, url}]}`, for photos that are not ours.
+    `dry` has the same view without water for some of the photos.
     """
+    dry = dry or {}
+    if unknown := dry.keys() - {path for path, _ in photos}:
+        raise NotSaved(f"--dry names a photo that is not given with --photo: {sorted(map(str, unknown))}")
     if not client.get("/healthz").raise_for_status().json()["models_loaded"]:
         raise NotSaved("the API has no models loaded, or runs with DRYDAY_STUB=1 (stub answers)")
 
@@ -84,7 +97,7 @@ def save_results(
     listing = out / "results.json"
     old = json.loads(listing.read_text(encoding="utf-8")) if listing.exists() else []
     # New photos never reuse a name, so the old page stays whole until results.json is replaced.
-    taken = {name.lower() for name in [*os.listdir(out), *(entry["photo"] for entry in old)]}
+    taken = {name.lower() for name in [*os.listdir(out), *_files(old)]}
 
     entries, pictures = [], []
     for path, caption in photos:
@@ -101,9 +114,18 @@ def save_results(
         width, height = picture.size
         picture.thumbnail((LONG_SIDE_PX, LONG_SIDE_PX), Image.Resampling.LANCZOS)
         pictures.append(picture)
+        entry = {"photo": _public_name(path, taken)}
+        if path in dry:
+            pixels, _ = read_photo(dry[path].read_bytes())
+            same_view = Image.fromarray(pixels)
+            if same_view.size != (width, height):
+                raise NotSaved(f"{dry[path]}: not the same size as {path}, so the marker would be off")
+            same_view.thumbnail((LONG_SIDE_PX, LONG_SIDE_PX), Image.Resampling.LANCZOS)
+            entry["dry"] = _public_name(dry[path], taken)
+            pictures.append(same_view)
         entries.append(
             {
-                "photo": _public_name(path, taken),
+                **entry,
                 "width": width,
                 "height": height,
                 "caption": caption,
@@ -114,17 +136,17 @@ def save_results(
 
     partial = out / ".results.json.partial"
     try:
-        for entry, picture in zip(entries, pictures, strict=True):
-            picture.save(out / entry["photo"], "JPEG", quality=85)
+        for name, picture in zip(_files(entries), pictures, strict=True):
+            picture.save(out / name, "JPEG", quality=85)
         text = json.dumps(entries, indent=2, ensure_ascii=False) + "\n"
         partial.write_text(text, encoding="utf-8")
         os.replace(partial, listing)
     except BaseException:  # also Ctrl+C
-        for name in [partial.name, *(entry["photo"] for entry in entries)]:
+        for name in [partial.name, *_files(entries)]:
             (out / name).unlink(missing_ok=True)
         raise
-    for entry in old:
-        (out / Path(entry["photo"]).name).unlink(missing_ok=True)
+    for name in _files(old):
+        (out / Path(name).name).unlink(missing_ok=True)
     return entries
 
 
@@ -135,6 +157,9 @@ def main() -> None:
     parser.add_argument("map_id")
     parser.add_argument(
         "--photo", nargs=2, action="append", required=True, metavar=("FILE", "CAPTION")
+    )
+    parser.add_argument(
+        "--dry", nargs=2, type=Path, action="append", default=[], metavar=("FLOODED", "DRY")
     )
     parser.add_argument("--credit", help="who made the photos, and what we changed")
     parser.add_argument(
@@ -152,7 +177,7 @@ def main() -> None:
     credit = {"text": args.credit, "links": links} if args.credit else None
     try:
         with httpx.Client(base_url=args.api, timeout=TIMEOUT_S) as client:
-            entries = save_results(client, args.map_id, photos, args.out, credit)
+            entries = save_results(client, args.map_id, photos, args.out, credit, dict(args.dry))
     except (NotSaved, httpx.HTTPError, OSError, ValueError) as error:
         raise SystemExit(f"Not saved: {error}") from error
     for entry in entries:
