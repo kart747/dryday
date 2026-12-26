@@ -1,6 +1,7 @@
 import { measure, pointAt } from './geo.js'
 
 export const SPEED = 30 / 3.6
+const LAST_SECONDS = 5 // a jump lands this far before the end, because a rider who stands still has no direction
 
 /** A made-up GPS fix for a rider this far along the route, a few metres off like a real one. */
 export function fakeFix(line, along, time) {
@@ -29,7 +30,7 @@ export function simulate(route, onFix) {
   return {
     stop: () => clearInterval(timer),
     skipTo: (metres) => {
-      along = Math.min(line.length, Math.max(along, metres))
+      along = Math.max(along, Math.min(metres, line.length - LAST_SECONDS * SPEED))
     },
   }
 }

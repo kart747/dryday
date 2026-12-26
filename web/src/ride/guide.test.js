@@ -255,7 +255,7 @@ test('skipping past the last drain stops at the end of the ride', () => {
   const fixes = []
   const player = simulate(sample.route, (fix) => fixes.push(fix))
   player.skipTo(Infinity)
-  vi.advanceTimersByTime(2000)
+  vi.advanceTimersByTime(7000)
   player.stop()
   vi.useRealTimers()
   expect(Number.isFinite(fixes.at(-1).lat)).toBe(true)
@@ -356,4 +356,29 @@ test.each([10, 14, 17, 20])('at %i m/s without a route, the advice about a wire 
   }
   expect(said).toHaveLength(1)
   expect(said[0]).toMatch(/^2 hazards/)
+})
+
+describe('the end of the simulated ride', () => {
+  /** Plays the sample ride with the clock moved by hand. `skipAt`: seconds after which to jump to the end. */
+  function play(skipAt) {
+    vi.useFakeTimers()
+    const guide = createGuide(sample.route, sample.drains)
+    let state
+    const player = simulate(sample.route, (fix) => (state = guide.update(fix)))
+    const seconds = Math.ceil(measure(sample.route.points).length / SPEED) + 5
+    for (let i = 0; i < seconds && !state.arrived; i++) {
+      if (i === skipAt) player.skipTo(Infinity)
+      vi.advanceTimersByTime(1000)
+    }
+    player.stop()
+    vi.useRealTimers()
+    return state
+  }
+  test('is reached without skipping', () => {
+    expect(play()).toMatchObject({ arrived: true, offRoute: false })
+  })
+  test('is reached after a jump from any place, and never shown as off the route', () => {
+    const seconds = Math.floor(measure(sample.route.points).length / SPEED)
+    for (let at = 0; at < seconds; at += 10) expect(play(at), `jump after ${at} s`).toMatchObject({ arrived: true, offRoute: false })
+  })
 })
