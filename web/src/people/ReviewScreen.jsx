@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { deleteVideo, getReviewPhoto, getReviews, sendDecision } from '../api.js'
+import { noServer } from '../copy.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
+import Practice from '../Practice.jsx'
 import { kindOf } from '../ride/kinds.js'
 import RideMap from '../ride/RideMap.jsx'
 import '../ride/ride.css'
@@ -61,6 +63,12 @@ export default function ReviewScreen() {
     }
   }
 
+  useEffect(() => {
+    if (noServer()) load() // nothing private in it, so no key
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function decide(id, decision) {
     setProblem(null)
     try {
@@ -86,7 +94,8 @@ export default function ReviewScreen() {
       <Header />
       <h2 ref={startHere} tabIndex={-1}>Review reports</h2>
       {problem && <p role="alert"><strong>{problem}</strong></p>}
-      {!items && (
+      <Practice>Confirm a report, then <a href="#ride">play the simulated ride</a> to hear it.</Practice>
+      {!items && !noServer() && (
         <form onSubmit={load} style={{ display: 'grid', gap: '1rem' }}>
           <input type="password" aria-label="Review key" placeholder="Review key" value={key} autoComplete="off" onChange={(event) => setKey(event.target.value)} />
           <button className="primary">Open the reports</button>

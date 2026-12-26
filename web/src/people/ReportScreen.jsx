@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { sendReport } from '../api.js'
+import { noServer } from '../copy.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
 import { checkPhoto } from '../photoCheck.js'
+import Practice from '../Practice.jsx'
+import { START } from '../practice.js'
 import RideMap from '../ride/RideMap.jsx'
 import { cellOf, cellsAround } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
@@ -104,10 +107,12 @@ function Sent({ drain, onMore }) {
       ) : (
         <p>It is on the map as &ldquo;reported&rdquo;. Riders hear it once a reviewer confirms it, or phones on 3 different networks have reported it. So far: {drain.people} phone{drain.people === 1 ? '' : 's'}.</p>
       )}
-      <a className="button primary" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+      {noServer()
+        ? <a className="button primary" href="#review">Now confirm it as the reviewer</a>
+        : <a className="button primary" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>}
       <a className="button" href={`#map/${drain.id}`}>See it on the map</a>
       <button onClick={onMore}>Report another one</button>
-      {isDrain && <AddVideo drainId={drain.id} />}
+      {isDrain && !noServer() && <AddVideo drainId={drain.id} />}
     </main>
   )
 }
@@ -117,8 +122,8 @@ export default function ReportScreen({ spotId }) {
   const [spot, setSpot] = useState(() => getSpots().find(({ id }) => id === spotId) ?? null)
   const [kept] = useState(() => (spot ? null : draft))
   const [photo, setPhoto] = useState(kept?.photo ?? null)
-  const [view, setView] = useState(spot ?? kept?.place ?? BENGALURU) // where the map starts
-  const [place, setPlace] = useState(spot ?? kept?.place ?? null) // null until GPS or a person sets it
+  const [view, setView] = useState(spot ?? kept?.place ?? (noServer() ? START : BENGALURU)) // where the map starts
+  const [place, setPlace] = useState(spot ?? kept?.place ?? (noServer() ? START : null)) // null until GPS or a person sets it
   const byHand = useRef(Boolean(kept?.place)) // then a late GPS answer must not move it
   const [accuracy, setAccuracy] = useState(spot?.accuracy ?? null)
   const [gpsFailed, setGpsFailed] = useState(false)
@@ -146,7 +151,7 @@ export default function ReportScreen({ spotId }) {
   }
 
   useEffect(() => {
-    if (!spot && !kept?.place) locate()
+    if (!spot && !kept?.place && !noServer()) locate()
     // Once, when the screen opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -186,7 +191,7 @@ export default function ReportScreen({ spotId }) {
     : []
   const [closest] = near
   const answered = !closest || same === 'new' || same === closest.id
-  const missing = !photo && !spot && kind !== 'wire' ? 'Add a photo first.' : !place ? 'Set the place on the map.' : !answered ? 'Say if it is the same drain.' : null
+  const missing = !photo && !spot && kind !== 'wire' && !noServer() ? 'Add a photo first.' : !place ? 'Set the place on the map.' : !answered ? 'Say if it is the same drain.' : null
 
   async function submit() {
     if (missing || state === 'sending') return
@@ -221,7 +226,8 @@ export default function ReportScreen({ spotId }) {
     setSide(null)
     setSame(null)
     setAsked(asked + 1)
-    locate()
+    if (noServer()) setPlace(START)
+    else locate()
   }
 
   if (sent) return <Sent drain={sent} onMore={again} />
@@ -230,6 +236,7 @@ export default function ReportScreen({ spotId }) {
     <main className="people">
       <Header />
       <h2 ref={startHere} tabIndex={-1}>Report a danger on the road</h2>
+      <Practice>You can leave the photo out. The cross starts on the road of the simulated ride.</Practice>
       <p><strong>Only on a dry day, and not while riding.</strong> Stand well back from the edge and out of the traffic.</p>
       <fieldset className="step">
         <legend>What is it?</legend>

@@ -1,6 +1,6 @@
 import Credit from './Credit.jsx'
 import Header from './Header.jsx'
-import { noServer } from './NoServer.jsx'
+import { noServer } from './copy.js'
 import ResultCard from './ResultCard.jsx'
 import { useSaved } from './saved.js'
 
@@ -13,6 +13,7 @@ export default function SavedResults() {
       <Header />
       <h2>Saved results</h2>
       <p>This is not a live check. These are answers DryDay gave earlier, saved with their photos.</p>
+      {noServer() && <p>Checking a new photo needs our server, which is not part of this copy.</p>}
       {saved === null && <p role="status">Loading the saved results</p>}
       {saved === 'failed' && <p role="alert">The saved results did not load. Reload the page.</p>}
       {saved?.length === 0 && <p>No saved results yet.</p>}

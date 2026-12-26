@@ -1,4 +1,7 @@
-// Talks to the DryDay API. Routes and shapes are in CONTRACT.md.
+// Talks to the DryDay API. Routes and shapes are in CONTRACT.md. The copy for judges has no server, then practice.js answers.
+
+import { noServer } from './copy.js'
+import * as practice from './practice.js'
 
 export const REFUSED_MESSAGE = "Can't locate this street. Don't walk through the water."
 export const MESSAGES = {
@@ -106,12 +109,14 @@ const isDrain = (drain) =>
 
 /** Every drain that people reported, or those in some squares. Throws if it can't be loaded, with status 413 if there are too many for one list. */
 export async function getDrains(cells) {
+  if (noServer()) return practice.list()
   const drains = await getJson(cells ? `/v1/drains?cells=${cells.join()}` : '/v1/drains', DRAINS_TIMEOUT_MS)
   if (!Array.isArray(drains) || !drains.every(isDrain)) throw new Error('/v1/drains did not answer with drains')
   return drains
 }
 
 export async function getDrain(id) {
+  if (noServer()) return practice.one(id)
   const drain = await getJson(`/v1/drains/${encodeURIComponent(id)}`)
   if (!isDrain(drain)) throw new Error('/v1/drains did not answer with a drain')
   return drain
@@ -132,7 +137,8 @@ const asJson = (body, headers) => ({
 })
 
 /** Sends a report: { photo, lat, lon, side, heading, same_as, person }. Throws if it didn't arrive, with status 429 when this network sent too many. */
-export function sendReport(report) {
+export async function sendReport(report) {
+  if (noServer()) return practice.report(report)
   const body = new FormData()
   for (const [name, value] of Object.entries(report)) if (value != null) body.append(name, value)
   return send('/v1/drains', { method: 'POST', body })
@@ -146,16 +152,17 @@ export function sendVideo(id, about, pictures) {
   return send(`/v1/drains/${id}/video`, { method: 'POST', body }, VIDEO_TIMEOUT_MS)
 }
 
-export const sendSeen = (id, person, open) => send(`/v1/drains/${id}/seen`, asJson({ person, open }))
+export const sendSeen = async (id, person, open) => (noServer() ? practice.seen(id, person, open) : send(`/v1/drains/${id}/seen`, asJson({ person, open })))
 
 const withKey = (key) => ({ 'X-Review-Key': key })
-export const getReviews = (key) => send('/v1/review', { headers: withKey(key) })
-export const sendDecision = (key, id, decision) => send(`/v1/review/${id}`, asJson({ decision }, withKey(key)))
+export const getReviews = async (key) => (noServer() ? practice.reviews() : send('/v1/review', { headers: withKey(key) }))
+export const sendDecision = async (key, id, decision) => (noServer() ? practice.decide(id, decision) : send(`/v1/review/${id}`, asJson({ decision }, withKey(key))))
 
 export const deleteVideo = (key, id) => send(`/v1/review/videos/${id}/delete`, asJson({}, withKey(key)))
 
 /** A picture as an address for <img>, such as photos/<name> or videos/<id>/<number>. The key can't go in a plain image link. */
 export async function getReviewPhoto(key, path) {
+  if (noServer()) return practice.photo(path)
   const response = await fetch(`${API_URL}/v1/review/${path}`, { headers: withKey(key) })
   if (!response.ok) throw new Error(`photo answered ${response.status}`)
   return URL.createObjectURL(await response.blob())

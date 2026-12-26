@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
-import { noServer } from '../NoServer.jsx'
+import { noServer } from '../copy.js'
+import { list as practiceDrains } from '../practice.js'
 import { useSteps } from '../steps.js'
 import LiveRide from './LiveRide.jsx'
 import RideMap from './RideMap.jsx'
@@ -164,8 +165,8 @@ export default function RideScreen() {
   const tryIt = (
     <section>
       <h2>Try it from here</h2>
-      <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.</p>
-      <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: sample.drains, list: 'ok', simulated: true })}>Play a simulated ride</button>
+      <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.{noServer() && ' Drains that you reported and confirmed in this copy are in it too.'}</p>
+      <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: noServer() ? practiceDrains() : sample.drains, list: 'ok', simulated: true })}>Play a simulated ride</button>
     </section>
   )
 
