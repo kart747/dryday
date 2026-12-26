@@ -8,6 +8,7 @@ It never says a road or a path is safe.
 | **Ride with warnings** | riders | Speaks before each confirmed drain: "Open drain in 80 metres, on your left. Slow down, and keep away from the left edge." |
 | Report a danger, drain map | anyone who passes one on a dry day | A photo, a place and a side of the road. A reviewer confirms it |
 | Repair list | the people who repair the road, such as a ward office | The reported places as a table, with a map link for each. Confirmed ones first |
+| Map file | other map programs, such as a city's or a delivery company's | The same places as GeoJSON. Each one says if it is confirmed |
 | Check a flood photo | someone on foot, on a street that was mapped in 3D | Marks the hidden drains on one photo, or refuses. This is the part with the AI models |
 
 When the photo check is not sure where a photo was taken, it refuses, because a confident wrong marker is worse than no marker.

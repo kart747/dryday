@@ -1,4 +1,6 @@
 import { kindOf } from '../ride/kinds.js'
+import { mapFile } from './mapFile.js'
+import { saveFile } from './saveFile.js'
 
 const COLUMNS = ['What', 'Confirmed', 'Phones that reported it', 'Phones that say it is gone', 'Last reported', 'Latitude', 'Longitude', 'Map', 'Id']
 // Quoted, and never starting like a formula, which a spreadsheet would run.
@@ -18,10 +20,7 @@ export function repairList(drains) {
 }
 
 /** Opens in any spreadsheet. The mark at the start tells Excel that it is UTF-8. */
-export function saveList(drains) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob(['\ufeff', repairList(drains)], { type: 'text/csv' }))
-  link.download = `dryday-repair-list-${localDay(new Date())}.csv`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-}
+export const saveList = (drains) => saveFile(`dryday-repair-list-${localDay(new Date())}.csv`, 'text/csv', '\ufeff', repairList(drains))
+
+/** The same places for a map program. */
+export const saveMapFile = (drains) => saveFile(`dryday-places-${localDay(new Date())}.geojson`, 'application/geo+json', mapFile(drains))
