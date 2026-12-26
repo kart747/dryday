@@ -10,7 +10,7 @@ import json
 import shutil
 import tempfile
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import date
 from itertools import combinations
 from pathlib import Path
@@ -25,6 +25,7 @@ from mapping.capture import PhotoInfo
 MIN_PHOTOS = 3
 MIN_MATCHES = 15  # COLMAP ignores photo pairs with fewer
 MIN_SHARE_IN_MAP = 0.5
+MIN_VIDEO_PART = 10  # pictures. A fast turn splits a video, and each part is a map of its own
 # Signs of a folded map, chosen on public sample photos: see "Folded maps" in eval/rehearsal.md.
 FOLD_MIN_MATCHES = 100
 FOLD_MIN_TURN_DEG = 20.0
@@ -34,9 +35,20 @@ SEED = 0
 Log = Callable[[str], None]
 
 
-def match_all(features: dict[str, Features], log: Log = print) -> dict[tuple[str, str], np.ndarray]:
-    """Match every photo with every other. One lane is small enough for that."""
-    pairs = list(combinations(features, 2))
+def match_all(
+    features: dict[str, Features], log: Log = print, neighbours: int | None = None
+) -> dict[tuple[str, str], np.ndarray]:
+    """Match every photo with every other. One lane is small enough for that.
+
+    With `neighbours`, only photos at most that many places apart. For pictures from one video, where
+    two that look alike but are far apart in time are often two different walls, which folds the map.
+    """
+    order = {name: place for place, name in enumerate(features)}
+    pairs = [
+        (a, b)
+        for a, b in combinations(features, 2)
+        if neighbours is None or order[b] - order[a] <= neighbours
+    ]
     matches = {}
     for done, (a, b) in enumerate(pairs, 1):
         found = local_features.match(features[a], features[b])
@@ -114,10 +126,12 @@ def photos_against_map(rec, turns: dict[tuple[str, str], tuple[int, np.ndarray]]
     return sorted(name for name in total if against[name] >= FOLD_MIN_SHARE * total[name])
 
 
-def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print):
+def reconstruct(
+    features, matches, infos: dict[str, PhotoInfo], log: Log = print, marked: Collection[str] = ()
+):
     """Camera positions and 3D points, in arbitrary units.
 
-    Returns the largest model, and the turns between photo pairs for `photos_against_map`.
+    Returns the model with the most `marked` photos, or else the largest, and the turns between photo pairs for `photos_against_map`.
     """
     import pycolmap
 
@@ -142,9 +156,14 @@ def reconstruct(features, matches, infos: dict[str, PhotoInfo], log: Log = print
         models = pycolmap.incremental_mapping(work / "database.db", work, work / "sfm", options)
     if not models:
         raise ValueError("no 3D map could be built. Add photos with more overlap and texture")
-    best = max(models.values(), key=lambda m: m.num_reg_images())
+
+    def rank(model):
+        names = {image.name for image in model.images.values() if image.has_pose}
+        return len(names & set(marked)), len(names)
+
+    best = max(models.values(), key=rank)
     log(
-        f"{len(models)} model(s), largest has {best.num_reg_images()} of {len(features)} photos, "
+        f"{len(models)} model(s), the one kept has {best.num_reg_images()} of {len(features)} photos, "
         f"{best.num_points3D()} points, {best.compute_mean_reprojection_error():.2f} px error"
     )
     return best, turns
@@ -176,11 +195,15 @@ def walk_size(centres: np.ndarray) -> tuple[float, float]:
 
 
 def build_map(
-    photos_dir: Path, out_dir: Path, captured_on: str | None = None, log: Log = print
+    photos_dir: Path,
+    out_dir: Path,
+    captured_on: str | None = None,
+    log: Log = print,
+    neighbours: int | None = None,
 ) -> Path:
     """Photos plus marks.json in, map bundle out. Writes no hazards.json: a person confirms those.
 
-    captured_on is only needed when the photos lost their EXIF date.
+    captured_on is only needed when the photos lost their EXIF date. neighbours: see match_all.
     """
     import pycolmap
 
@@ -207,11 +230,20 @@ def build_map(
             features[name] = local_features.extract(capture.load_photo(path))
     log(f"features from {len(features)} photos")
 
-    rec, turns = reconstruct(features, match_all(features, log), infos, log)
+    # A video can fall apart into good maps of its parts. Then the part with the marks is the right one.
+    is_video = neighbours is not None
+    rec, turns = reconstruct(
+        features,
+        match_all(features, log, neighbours),
+        infos,
+        log,
+        marked=marked.photos() if is_video else (),
+    )
     against = photos_against_map(rec, turns)
     in_map = {image.name for image in rec.images.values() if image.has_pose}
     outside = sorted(features.keys() - in_map)
-    if len(in_map) < MIN_SHARE_IN_MAP * len(features):
+    needed = MIN_VIDEO_PART if is_video else MIN_SHARE_IN_MAP * len(features)
+    if len(in_map) < needed:
         raise ValueError(
             f"only {len(in_map)} of {len(features)} photos fit together. Missing: {outside}"
         )
@@ -248,6 +280,7 @@ def build_map(
             "camera_height_m": [round(float(v), 2) for v in (min(heights), max(heights))],
             "walk_m": [round(v, 1) for v in walk],
             "photos_against_map": against,
+            "neighbours": neighbours,  # then only pictures close in time could speak against the map
         },
     }
 
@@ -285,8 +318,15 @@ def main() -> None:
     parser.add_argument("photos_dir", type=Path, help="folder with the photos and marks.json")
     parser.add_argument("out_dir", type=Path, help="maps/<map_id>/v<n>")
     parser.add_argument("--captured-on", help="YYYY-MM-DD, if the photos have no EXIF date")
+    parser.add_argument(
+        "--neighbours",
+        type=int,
+        help="for pictures from one video: match each only with this many before and after it",
+    )
     args = parser.parse_args()
-    build_map(args.photos_dir, args.out_dir, args.captured_on)
+    if args.neighbours is not None and args.neighbours < 1:
+        parser.error("--neighbours must be 1 or more")
+    build_map(args.photos_dir, args.out_dir, args.captured_on, neighbours=args.neighbours)
 
 
 if __name__ == "__main__":

@@ -90,3 +90,6 @@ Next: when the new video and pairs exist, build on kart's laptop (proposed, so t
 
 26 Dec, task 43: reviewed pull request #25 at eb1fd7e. Tests pass, but three cases give a rider no warning (service road beside the route, same road twice, location denied). Failing tests are on the pull request.
 Next: look again when pranam's agent has fixed them. The yes on the direction (#26) is for kart, the person.
+
+26 Dec, night: kart asked for video instead of many photos, and for another use of the idea. Pull requests: #28 (map from one video, needs p3 review), #27 (deep potholes, merged into `ride`), and the video step on the report page (into `ride`). Second look at #25: the code is a yes, the direction waits for kart.
+Next: answer the reviews. Then try the video step on a real phone.

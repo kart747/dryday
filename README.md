@@ -210,6 +210,29 @@ Use JPEG or PNG photos that still have their EXIF data. Keep the photos outside 
    ```
 4. **Restart the API.** It reads maps only when it starts.
 
+### From one video, instead of many photos
+
+1. **Film for 20 to 60 seconds** on a dry day. Walk slowly around the drain, turn slowly, and keep the drain and the walls behind it in the picture. Put something of a known length on the ground, the longer the better.
+2. **Turn the video into pictures:** the sharpest of each half second.
+   ```bash
+   uv run python -m tools.video_frames <video> <map photos folder>
+   ```
+3. **Go on with step 1 of "Map a street".** In step 2 there, add `--neighbours 6`, so each picture is only matched with the ones up to 3 seconds before and after it:
+   ```bash
+   uv run python -m mapping.reconstruct <map photos folder> maps/lane01/v1 --neighbours 6
+   ```
+   A fast turn splits the video into two maps. The one with your marks is kept, so mark the scale and the road in the part that shows the drain.
+
+**Tried on one real yard video** (27 seconds, 55 pictures, no flood, a board as stand-in drain):
+
+| Matching | Result |
+|---|---|
+| Within 3 s, 2 pictures a second | 2 parts, split at a turn. All 55 pictures used, no fold warning, under 1 px error |
+| Within 10 s, or all with all | 1 map with all 55 pictures, but with a fold warning. An earlier all-with-all map of this video was folded |
+| Within 3 s, 1 picture a second | 2 parts, no warning. Within 5 s: fold warning |
+
+**With `--neighbours`, "no fold warning" is weaker proof.** Pictures far apart in time are never matched, so they can't speak against the map. We checked the two parts above against all pairs afterwards. The house side held up (113 strong pairs more than 3 s apart, none against it). The garden side has one picture that disagrees, at 5.05 s, which the build did not report. So always compare the printed size with the real one. One video is also no proof for other streets.
+
 ## Measure the accuracy of the photo check
 
 Test photos must not be in the map. Keep them all in one folder.

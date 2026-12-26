@@ -114,6 +114,50 @@ def test_build_warns_about_a_folded_map_and_records_it(lane, lane_photos, tmp_pa
     assert stats["photos_against_map"] == lane.names
 
 
+def test_neighbours_only_matches_photos_close_in_order(monkeypatch):
+    asked = []
+    monkeypatch.setattr(
+        reconstruct.local_features, "match", lambda a, b: asked.append((a, b)) or np.zeros((20, 2), int)
+    )
+    photos = {name: name for name in "abcd"}
+    assert list(reconstruct.match_all(photos, quiet, neighbours=1)) == [("a", "b"), ("b", "c"), ("c", "d")]
+    assert asked == [("a", "b"), ("b", "c"), ("c", "d")]
+    assert len(reconstruct.match_all(photos, quiet)) == 6
+
+
+def test_a_split_video_keeps_the_part_with_the_marks_not_the_biggest(
+    lane, lane_photos, tmp_path, monkeypatch
+):
+    first, last = lane.names[:7], lane.names[7:]
+    part = {name: name in last for name in lane.names}
+    match = reconstruct.match_all
+    monkeypatch.setattr(
+        reconstruct,
+        "match_all",
+        lambda *a: {(x, y): m for (x, y), m in match(*a).items() if part[x] == part[y]},
+    )
+    seen = [i for i, name in enumerate(lane.names) if name in last]
+    marks = {
+        "scale": {
+            "distance_m": 3.0,
+            "a": lane.spot((-1.0, 0, 9), seen[:3]),
+            "b": lane.spot((-1.0, 0, 12), seen[:3]),
+        },
+        "road_points": [
+            lane.spot(p, seen[:3]) for p in [(-1.2, 0, 9), (1.1, 0, 9.5), (-1.0, 0, 11), (1.3, 0, 12)]
+        ],
+    }
+    (lane_photos / "marks.json").write_text(json.dumps(marks))
+    monkeypatch.setattr(reconstruct, "MIN_VIDEO_PART", 6)
+    with pytest.raises(ValueError, match="only 5 of 12"):
+        build_map(lane_photos, tmp_path / "lane" / "v1", captured_on=DAY, log=quiet, neighbours=12)
+    monkeypatch.setattr(reconstruct, "MIN_VIDEO_PART", 5)
+    out = build_map(lane_photos, tmp_path / "lane" / "v1", captured_on=DAY, log=quiet, neighbours=12)
+    stats = json.loads((out / "manifest.json").read_text())["stats"]
+    assert stats["photos_not_in_map"] == first
+    assert stats["neighbours"] == 12
+
+
 def test_existing_map_is_never_overwritten(lane_photos, tmp_path):
     out = tmp_path / "synthetic" / "v1"
     out.mkdir(parents=True)
