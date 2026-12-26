@@ -10,6 +10,7 @@ export const MESSAGES = {
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 const LIST_TIMEOUT_MS = 10_000
 const DRAINS_TIMEOUT_MS = 45_000 // the list of a big city on a slow mobile network
+const VIDEO_TIMEOUT_MS = 5 * 60_000 // about 15 MB of pictures
 const LOCALIZE_TIMEOUT_MS = 60_000 // a full-size photo on a slow mobile network
 // /v1/maps/near has no distance limit, so a street in another city would be suggested.
 const NEAR_LIMIT_M = 300
@@ -119,8 +120,8 @@ export async function getDrain(id) {
 /** { drains, confirmed }: how many there are. */
 export const countDrains = () => getJson('/v1/drains/count')
 
-async function send(path, options) {
-  const response = await fetch(API_URL + path, { ...options, signal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS) })
+async function send(path, options, timeout = LOCALIZE_TIMEOUT_MS) {
+  const response = await fetch(API_URL + path, { ...options, signal: AbortSignal.timeout(timeout) })
   if (!response.ok) throw Object.assign(new Error(`${path} answered ${response.status}`), { status: response.status })
   return response.json()
 }
@@ -137,15 +138,25 @@ export function sendReport(report) {
   return send('/v1/drains', { method: 'POST', body })
 }
 
+/** Pictures picked out of a video, for the drain that was just reported. Throws like sendReport. */
+export function sendVideo(id, about, pictures) {
+  const body = new FormData()
+  for (const [name, value] of Object.entries(about)) if (value != null) body.append(name, value)
+  for (const picture of pictures) body.append('pictures', picture)
+  return send(`/v1/drains/${id}/video`, { method: 'POST', body }, VIDEO_TIMEOUT_MS)
+}
+
 export const sendSeen = (id, person, open) => send(`/v1/drains/${id}/seen`, asJson({ person, open }))
 
 const withKey = (key) => ({ 'X-Review-Key': key })
 export const getReviews = (key) => send('/v1/review', { headers: withKey(key) })
 export const sendDecision = (key, id, decision) => send(`/v1/review/${id}`, asJson({ decision }, withKey(key)))
 
-/** A report's photo as an address for <img>. The key can't go in a plain image link. */
-export async function getReviewPhoto(key, name) {
-  const response = await fetch(`${API_URL}/v1/review/photos/${name}`, { headers: withKey(key) })
+export const deleteVideo = (key, id) => send(`/v1/review/videos/${id}/delete`, asJson({}, withKey(key)))
+
+/** A picture as an address for <img>, such as photos/<name> or videos/<id>/<number>. The key can't go in a plain image link. */
+export async function getReviewPhoto(key, path) {
+  const response = await fetch(`${API_URL}/v1/review/${path}`, { headers: withKey(key) })
   if (!response.ok) throw new Error(`photo answered ${response.status}`)
   return URL.createObjectURL(await response.blob())
 }

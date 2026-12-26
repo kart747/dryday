@@ -76,7 +76,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 | no mapped drain in view or nearby | No mapped drain in this view. This does not mean it is safe. |
 | refused | Can't locate this street. Don't walk through the water. |
 
-Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data. They are deleted when the same phone sends a newer one, or when the reviewer removes the drain.
+Flood photos are processed in memory and never stored. Photos sent with a drain report are kept for the reviewer, smaller and without their EXIF data. They are deleted when the same phone sends a newer one, or when the reviewer removes the drain. A video of a drain stays on the phone: the app sends about 2 pictures per second from it, without sound or location, and the same rules apply to them.
 
 ## Measured so far
 
