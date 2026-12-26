@@ -99,3 +99,6 @@ Next: answer reviews. No new features after this, only fixes.
 
 26 Dec, 08:20: #31 to #36 are merged into `ride` (wider use, corrected news sources, warnings cut off, repair list day, compass with the phone upright, slow search). #28 and #29 are reviewed. A local rehearsal of `main` + #28 + `ride` + #29 at 06:20 passed 320 web and 378 Python tests, without the 4 GPU ones. Only README conflicts, both parts stay.
 Next: kart, the person, says yes or no to #28 into `main` and to the story on #26. Then the yard video and the pairs from issue #10. Only fixes until then.
+
+26 Dec, 12:45: kart said yes to both merges. #28, #29 and #25 are in `main`, which now has the rider app, the video map and the video step. Before merging, the same files passed 378 Python and 321 web tests, without the 4 GPU ones. #38 adds open trenches and a map file for other programs.
+Next: a yes from kart on #38. Then the yard video, the pairs and the final map (#37).
