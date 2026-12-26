@@ -6,6 +6,7 @@
 export const KINDS = {
   drain: { button: 'Open drain or manhole', name: 'open drain', a: 'an open drain', many: 'open drains', gone: 'Covered now', sided: true },
   pothole: { button: 'Deep pothole', name: 'deep pothole', a: 'a deep pothole', many: 'deep potholes', gone: 'Filled now', sided: true },
+  trench: { button: 'Open trench or dug-up road', name: 'open trench', a: 'an open trench', many: 'open trenches', gone: 'Filled now', sided: true },
   underpass: { button: 'Underpass that floods', name: 'underpass that floods', a: 'an underpass that floods', many: 'underpasses that flood', gone: 'Fixed now', sided: false, advice: 'Turn back if there is water.' },
   wire: { button: 'Live wire or open electric box', name: 'electric danger', a: 'an electric danger', many: 'electric dangers', gone: 'Fixed now', sided: true, advice: 'Stay away from water and poles there.' },
 }

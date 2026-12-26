@@ -9,7 +9,7 @@ import { whereAmI } from '../ride/gps.js'
 import { kindOf } from '../ride/kinds.js'
 import { loadDrains, merge } from '../ride/nearby.js'
 import { getPerson } from '../ride/store.js'
-import { saveList } from './repairList.js'
+import { saveList, saveMapFile } from './repairList.js'
 import { whatsAppLink } from './share.js'
 import '../ride/ride.css'
 
@@ -122,7 +122,8 @@ export default function DrainMap({ drainId }) {
       }} />}
       <a className="button primary" href="#report">Report a danger</a>
       {list.length > 0 && <button onClick={() => saveList(list)}>Save these as a repair list</button>}
-      {list.length > 0 && <p>A table for the people who repair the road, with a map link for each place. It has what is loaded on this map, not the photos.</p>}
+      {list.length > 0 && <button onClick={() => saveMapFile(list)}>Save these as a map file</button>}
+      {list.length > 0 && <p>The repair list is a table for the people who repair the road, with a map link for each place. The map file (GeoJSON) is for map programs. Both have what is loaded on this map, not the photos.</p>}
       {nearest.length > 0 && (
         <section className="drain-list">
           <h2>{here ? 'Nearest to you' : 'Reported dangers'}</h2>

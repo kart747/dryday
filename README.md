@@ -8,6 +8,7 @@ It never says a road or a path is safe.
 | **Ride with warnings** | riders | Speaks before each confirmed drain: "Open drain in 80 metres, on your left. Slow down, and keep away from the left edge." |
 | Report a danger, drain map | anyone who passes one on a dry day | A photo, a place and a side of the road. A reviewer confirms it |
 | Repair list | the people who repair the road, such as a ward office | The reported places as a table, with a map link for each. Confirmed ones first |
+| Map file | other map programs, such as a city's or a delivery company's | The same places as GeoJSON. Each one says if it is confirmed |
 | Check a flood photo | someone on foot, on a street that was mapped in 3D | Marks the hidden drains on one photo, or refuses. This is the part with the AI models |
 
 When the photo check is not sure where a photo was taken, it refuses, because a confident wrong marker is worse than no marker.
@@ -32,7 +33,7 @@ When the photo check is not sure where a photo was taken, it refuses, because a 
 2. **Confirm.** A reviewer looks at it, or phones on 3 different networks report the same drain. Until then it is shown on the map as "reported" and not spoken.
 3. **Ride.** The phone follows its own GPS, with or without a route, and speaks about 12 seconds before a drain: 100 m at 30 km/h, never less than 50 m on a route if the drain is known by then. It names the side only when it is known.
 
-- **Four kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
+- **Five kinds of danger that rain hides or makes:** an open drain or manhole, a deep pothole, an open trench where the road is dug up, an underpass that floods ("Turn back if there is water") and a live wire or open electric box ("Stay away from water and poles there"). All go through the same report, review and voice.
 - **On foot** it speaks from about 25 m. GPS can be 10 m off or more, so it can't say exactly where to step. After a stop, or when someone turns back, it says the danger again, without a side.
 - These are plain rules on the phone, with no AI ([web/src/ride/guide.js](web/src/ride/guide.js)).
 - **Silence should not look like "no drains here":** lost GPS, a refused location, a missing drain list and a locked phone are all spoken.
