@@ -4,6 +4,18 @@ Dec 24, 2026 · @S
 
 DryDay maps a street on a dry day, then marks its hidden drains on a photo taken during a flood. It only ever says “don’t step here”. It never says a path is safe.
 
+> **Changed on 26 Dec, proposed on [issue #26](https://github.com/kart747/dryday/issues/26).** This is the plan from 24 Dec. Everything below is about the flood photo check, which is now the second feature.
+>
+> | Then | Now | Why |
+> | --- | --- | --- |
+> | Main user: a commuter on foot | Riders, warned by voice before they reach a drain. Someone on foot can still check a photo | A rider can't stop in traffic to take a photo and wait |
+> | Drains come from the 3D map of one street | People report drains anywhere, with a photo and a place. A reviewer, or phones on 3 networks, confirm them. The photo check keeps its own exact outlines | A 3D map needs 60 to 100 photos per street, a report needs one |
+> | Resident reports: later. Route guidance: out of scope | Both built. The route only helps to find the drains ahead, and it is never called safe | The warnings need them |
+> | No database | Reports are in one SQLite file. 3D maps are still plain folders | Reports come in while the server runs |
+> | Must work: one mapped lane, tarp reveal, refusal, measured accuracy | The same, plus: report a drain, confirm it, and hear it on a real ride | |
+>
+> Unchanged: never say a path is safe, refuse when unsure, people confirm drains, still no user accounts and no native app. Current routes and rules are in [CONTRACT.md](CONTRACT.md).
+
 ## Key decisions
 
 | Decision | Choice | Why |

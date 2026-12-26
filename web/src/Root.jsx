@@ -1,8 +1,28 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import App from './App.jsx'
+import Home from './Home.jsx'
+import NoServer, { noServer } from './NoServer.jsx'
 import SavedResults from './SavedResults.jsx'
 
-/** The app, or the saved results at #saved. A hash works on any static host, in any folder. */
+// The map library is only loaded on the screens with a map.
+const RideScreen = lazy(() => import('./ride/RideScreen.jsx'))
+const ReportScreen = lazy(() => import('./people/ReportScreen.jsx'))
+const DrainMap = lazy(() => import('./people/DrainMap.jsx'))
+const ReviewScreen = lazy(() => import('./people/ReviewScreen.jsx'))
+
+function pick(hash) {
+  const [page, id] = hash.slice(1).split('/')
+  if (page === 'saved') return <SavedResults />
+  if (page === 'ride') return <RideScreen />
+  if (noServer() && ['report', 'map', 'check', 'review'].includes(page)) return <NoServer page={page} />
+  if (page === 'report') return <ReportScreen key={hash} spotId={id} />
+  if (page === 'map') return <DrainMap key={hash} drainId={id} />
+  if (page === 'review') return <ReviewScreen />
+  if (page === 'check') return <App />
+  return <Home />
+}
+
+/** One screen per address, such as #ride or #map/<drain>. A hash works on any static host, in any folder. */
 export default function Root() {
   const [hash, setHash] = useState(window.location.hash)
 
@@ -12,5 +32,5 @@ export default function Root() {
     return () => window.removeEventListener('hashchange', update)
   }, [])
 
-  return hash === '#saved' ? <SavedResults /> : <App />
+  return <Suspense fallback={<main><p role="status">Loading</p></main>}>{pick(hash)}</Suspense>
 }

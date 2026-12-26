@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
-from api import locating, stub
+from api import drains, locating, stub
 from api.maps import load_maps, nearest
 from api.photo import UnreadablePhoto, read_photo
 from api.schemas import Feedback, Health, Ok
@@ -87,7 +87,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=[o.strip().rstrip("/") for o in origins.split(",") if o.strip()],
         allow_methods=["GET", "POST"],
-        allow_headers=["content-type"],
+        allow_headers=["content-type", "x-review-key"],
     )
 
     @app.get("/healthz")
@@ -128,6 +128,9 @@ def create_app() -> FastAPI:
         log.info("Feedback: result %s %s", body.result_id, body.kind)
         return Ok()
 
+    app.include_router(
+        drains.make_router(drains.Store(Path(os.environ.get("DRYDAY_REPORTS_DIR") or "./data/reports")))
+    )
     return app
 
 

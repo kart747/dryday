@@ -1,34 +1,16 @@
-import { Fragment, useEffect, useState } from 'react'
+import Credit from './Credit.jsx'
+import Header from './Header.jsx'
+import { noServer } from './NoServer.jsx'
 import ResultCard from './ResultCard.jsx'
-
-/** Who made a photo that is not ours, with links to the source and the licence. */
-function Credit({ text, links }) {
-  return (
-    <p className="credit">
-      {text}
-      {links.map((link) => <Fragment key={link.url}> <a href={link.url}>{link.text}</a></Fragment>)}
-    </p>
-  )
-}
+import { useSaved } from './saved.js'
 
 /** Answers saved earlier, for when the server is off. The files are in web/public/saved. */
 export default function SavedResults() {
-  const [saved, setSaved] = useState(null) // null while loading, or 'failed'
-
-  useEffect(() => {
-    let open = true
-    fetch('saved/results.json')
-      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-      .then((list) => open && setSaved(list))
-      .catch(() => open && setSaved('failed'))
-    return () => {
-      open = false
-    }
-  }, [])
+  const saved = useSaved()
 
   return (
     <main>
-      <h1>DryDay</h1>
+      <Header />
       <h2>Saved results</h2>
       <p>This is not a live check. These are answers DryDay gave earlier, saved with their photos.</p>
       {saved === null && <p role="status">Loading the saved results</p>}
@@ -41,7 +23,7 @@ export default function SavedResults() {
           {credit && <Credit {...credit} />}
         </section>
       ))}
-      <a href="#">Check a street now</a>
+      {noServer() ? <a href="#ride">Play a simulated ride</a> : <a href="#check">Check a street now</a>}
     </main>
   )
 }

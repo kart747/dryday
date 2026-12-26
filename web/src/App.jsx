@@ -2,82 +2,110 @@ import { useEffect, useRef, useState } from 'react'
 import { REFUSED_MESSAGE, localize } from './api.js'
 import { startHere } from './focus.js'
 import { checkPhoto } from './photoCheck.js'
+import { useSteps } from './steps.js'
 import CameraGuide from './CameraGuide.jsx'
+import Credit from './Credit.jsx'
+import Header from './Header.jsx'
 import LiveResult from './LiveResult.jsx'
+import Samples, { getSampleFile } from './Samples.jsx'
 import StreetCheck from './StreetCheck.jsx'
 
-/** One screen at a time: home, street, unlisted, guide, working, result. */
+/** Checking a flood photo. One screen at a time: street, unlisted, guide or samples, working, result. */
 export default function App() {
-  const [step, setStep] = useState('home')
   const [street, setStreet] = useState(null)
   const [problem, setProblem] = useState(null) // why the last photo was turned away
   const [answer, setAnswer] = useState(null) // { file, result }, always from the same photo
   const [checked, setChecked] = useState(false)
+  const [sample, setSample] = useState(null) // the sample photo that is being checked, or null for a real one
   const run = useRef(null)
+  const { step: wanted, open, swap, back } = useSteps('street', () => stop())
+  // The browser's Forward button can ask for an answer that is already thrown away.
+  const source = sample ? 'samples' : 'guide' // where a photo comes from, and where Back goes
+  const gone = (wanted === 'result' && !answer) || (wanted === 'working' && (!run.current || run.current.signal.aborted))
+  const asked = gone ? source : wanted
+  const step = asked === 'guide' && !street ? 'street' : asked
 
   useEffect(() => () => run.current?.abort(), [])
 
-  function openGuide(reason = null) {
+  function stop(reason = null) {
     run.current?.abort()
     setProblem(reason)
     setAnswer(null)
-    setStep('guide')
   }
 
-  async function usePhoto(file) {
+  function backToSource(reason = null) {
+    stop(reason)
+    back(source)
+  }
+
+  /** `load` gives the photo, `mapId` is its street, and `from` the screen to go back to if it can't be used. */
+  async function check(load, mapId, from) {
     const current = new AbortController()
     run.current = current
     setChecked(false)
-    setStep('working')
-    const verdict = await checkPhoto(file)
+    open('working')
+    const file = await load().catch(() => null)
+    const verdict = file ? await checkPhoto(file) : 'missing'
     // A late answer must never appear next to a newer photo.
     if (current.signal.aborted) return
-    if (verdict !== 'ok') return openGuide(verdict)
+    if (verdict !== 'ok') {
+      stop(verdict)
+      return back(from)
+    }
     setChecked(true)
-    const result = await localize(file, street.id, current.signal)
+    const result = await localize(file, mapId, current.signal)
     if (current.signal.aborted) return
     setAnswer({ file, result })
-    setStep('result')
+    swap('result') // so Back goes to the guide, not to a photo that is done
+  }
+
+  function useSample(next) {
+    setSample(next)
+    check(() => getSampleFile(next), next.map_id, 'samples')
   }
 
   function chooseStreet(map) {
     setStreet(map)
-    openGuide()
+    setSample(null)
+    stop()
+    open('guide')
   }
+
+  const toStreets = () => {
+    stop()
+    back('street')
+  }
+  const goBack = { street: undefined, unlisted: toStreets, guide: toStreets, samples: toStreets, working: () => backToSource(), result: () => backToSource() }[step]
 
   return (
     <main>
-      <h1>DryDay</h1>
-      {step === 'home' && (
-        <>
-          <p className="lead">Stay on dry ground and take the photo from here.</p>
-          <p>DryDay marks open drains hidden under flood water, on streets mapped on a dry day.</p>
-          <button className="primary" onClick={() => setStep('street')}>Check my street</button>
-          <a href="#saved">See saved results</a>
-        </>
-      )}
-      {step === 'street' && <StreetCheck onChoose={chooseStreet} onUnlisted={() => setStep('unlisted')} />}
+      <Header onBack={goBack} />
+      {step === 'street' && <StreetCheck onChoose={chooseStreet} onUnlisted={() => open('unlisted')} onSamples={() => { stop(); open('samples') }} />}
+      {step === 'samples' && <Samples failed={Boolean(problem)} onChoose={useSample} />}
       {step === 'unlisted' && (
         <>
           <p ref={startHere} tabIndex={-1} role="alert" className="warning">{REFUSED_MESSAGE}</p>
           <p>DryDay only works on streets it has mapped.</p>
-          <button onClick={() => setStep('street')}>Back to the streets</button>
+          <button onClick={toStreets}>Back to the streets</button>
         </>
       )}
-      {step === 'guide' && (
-        <CameraGuide street={street} problem={problem} onPhoto={usePhoto} onChangeStreet={() => setStep('street')} />
+      {step === 'guide' && street && (
+        <CameraGuide street={street} problem={problem} onPhoto={(file) => check(async () => file, street.id, 'guide')} onChangeStreet={toStreets} />
       )}
       {step === 'working' && (
         <>
           <p ref={startHere} tabIndex={-1} role="status" className="lead">{checked ? 'Finding your position' : 'Checking the photo'}</p>
-          <p>Stay where you are.</p>
-          <button onClick={() => openGuide()}>Cancel</button>
+          <div className="wave" aria-hidden="true" />
+          {!sample && <p>Stay where you are.</p>}
+          <button onClick={() => backToSource()}>Cancel</button>
         </>
       )}
       {step === 'result' && (
         <>
+          {sample && <p className="notice"><strong>Simulation.</strong> {sample.title}</p>}
           <LiveResult file={answer.file} result={answer.result} />
-          <button className="primary" onClick={() => openGuide()}>Check another view</button>
+          {sample?.credit && <Credit {...sample.credit} />}
+          <button className="primary" onClick={() => backToSource()}>{sample ? 'Try another sample' : 'Check another view'}</button>
         </>
       )}
     </main>

@@ -25,6 +25,13 @@ The shared agreement between slices. Source: PLAN.md. Change only with a commit 
 | `GET /v1/maps` | none | list of `MapInfo` | p1 |
 | `POST /v1/localize` | multipart: `photo`, `map_id` | `LocalizeResult` (always 200, refusal is `status: "refused"`) | p1 |
 | `POST /v1/feedback` | `{result_id, kind: "looks_wrong"}` | `{ok: true}`. No photo stored. | p1 |
+| `GET /v1/drains` | none, or `cells=1293_7758,1293_7759` | list of `Drain` (`api/drains.py`): `{id, kind, lat, lon, side, heading, trust, people, covered, last_seen}`. `kind` is `drain` (any open hole you can fall into, such as a manhole), `pothole` (a deep one), `underpass` (one that floods) or `wire` (a live wire or open electric box). Paths and field names say drain for all of them. `trust` is `reported`, or `confirmed` once a reviewer says so or phones on 3 different networks reported it. Only confirmed ones are spoken to riders. Without `cells` it is every drain, or 413 when there are more than 2000: a list is never cut short silently. A cell is a square of 0.01 degrees, `floor(lat * 100)_floor(lon * 100)`, at most 200 in one request | p1 |
+| `GET /v1/drains/count`, `GET /v1/drains/{id}` | none | `{drains, confirmed}`, one `Drain` or 404 | p1 |
+| `POST /v1/drains` | multipart: `lat`, `lon`, `person` (random name of the phone), optional `photo`, `side` with `heading`, `same_as` (id of a drain that is already there), optional `kind` (`drain` if left out) | the `Drain`. The photo is stored, smaller and without EXIF. A newer photo from the same phone replaces it. 422 if `same_as` is more than 50 m from `lat`, `lon` | p1 |
+| `POST /v1/drains/{id}/seen` | `{person, open}` | the `Drain`. `open: false` never removes a warning, only a reviewer does. This and `POST /v1/drains` answer 429 after 40 in one hour from one network, and nothing is stored then. The web app must say so and keep the report | p1 |
+| `POST /v1/drains/{id}/video` | multipart: `pictures` (10 to 130 JPEGs, named by second, such as `video-0001.50s.jpg`), `person`, `filmed_on`, optional `note` with a known size | `{pictures}`. The web app picks them out of a video on the phone, so the video itself is never sent. Private, for the reviewer only. Nothing is mapped by itself: a person builds the map from the folder. Counts as 10 reports in the hourly limit | p1 |
+| `GET /v1/review/videos/{id}/{number}`, `POST /v1/review/videos/{id}/delete` | header `X-Review-Key` | one of those pictures, `{ok: true}`. Removing the drain deletes them too | p1 |
+| `GET /v1/review`, `POST /v1/review/{id}` with `{decision: "confirmed" or "removed"}`, `GET /v1/review/photos/{name}` | header `X-Review-Key` | reports to check, `{ok: true}`, a JPEG. 403 without the right key. `removed` also deletes the drain's photos | p1 |
 | `GET /healthz` | none | `{models_loaded, maps_loaded}` | p1 |
 | `locate.pipeline.localize(image, map_bundle, focal_px=None, use_mask=True) -> LocalizeResult` | decoded image, loaded `MapBundle` | `LocalizeResult` | p2 |
 | `locate.features.extract(image, mask=None) -> Features` | RGB image, optional keep-mask | keypoints in original pixels, descriptors. Used by both p2 and p3 | p2 (first version in task 1) |
@@ -192,5 +199,8 @@ Never commit real values. List only; use `.env.example`.
 | `DRYDAY_MAPS_DIR` | folder holding map bundles | `./maps` |
 | `DRYDAY_DEVICE` | `cuda` or `cpu` | `cuda` |
 | `DRYDAY_STUB` | `1` makes the API return the example response, no models | `0` |
+| `DRYDAY_REPORTS_DIR` | reported drains (SQLite) and their photos. Private, never in git | `./data/reports` |
+| `DRYDAY_REVIEW_KEY` | password for reviewing reports. Reviewing is off while it is empty | empty |
+| `DRYDAY_SAMPLES_DIR` | folder with `samples.json` and its photos, served by `tools.demo` at `/samples` | none, no sample button |
 | `DRYDAY_CORS_ORIGINS` | allowed web origins, comma separated | `http://localhost:5173` |
 | `VITE_API_URL` | API base URL used by the web app | `http://localhost:8000` |

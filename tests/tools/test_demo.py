@@ -25,6 +25,18 @@ def test_one_address_serves_the_app_and_the_api(web, monkeypatch):
         assert answer.json()["status"] == "located"
 
 
+def test_sample_photos_come_from_their_own_folder(web, tmp_path, monkeypatch):
+    monkeypatch.setenv("DRYDAY_STUB", "1")
+    with TestClient(demo.demo_app(web)) as client:
+        assert client.get("/samples/samples.json").status_code == 404
+    folder = tmp_path / "samples_elsewhere"
+    folder.mkdir()
+    (folder / "samples.json").write_text("[]")
+    monkeypatch.setenv("DRYDAY_SAMPLES_DIR", str(folder))
+    with TestClient(demo.demo_app(web)) as client:
+        assert client.get("/samples/samples.json").json() == []
+
+
 def test_scripts_run_even_if_the_computer_calls_them_plain_text(web, monkeypatch):
     # Some Windows registries do this, and then the browser shows a blank page.
     monkeypatch.setenv("DRYDAY_STUB", "1")
@@ -65,6 +77,19 @@ def test_the_built_app_calls_the_address_it_was_opened_from(monkeypatch, tmp_pat
     assert [command[1] for command, _ in calls] == ["ci", "run"]  # nothing installed yet
     assert calls[-1][1]["env"]["VITE_API_URL"] == "/"
     assert all(options["check"] for _, options in calls)
+
+
+def test_only_the_copy_for_judges_is_built_without_a_server(monkeypatch, tmp_path):
+    (tmp_path / "node_modules").mkdir()
+    built = []
+    monkeypatch.setattr(demo, "WEB", tmp_path)
+    monkeypatch.setattr(demo, "need", lambda program: program)
+    monkeypatch.setattr(subprocess, "run", lambda _, env, **__: built.append(env["VITE_NO_SERVER"]))
+    monkeypatch.setenv("VITE_NO_SERVER", "1")
+    demo.build_web()
+    monkeypatch.setattr("sys.argv", ["demo", "--build"])
+    demo.main()
+    assert built == ["", "1"]
 
 
 def test_a_missing_program_is_named(monkeypatch):

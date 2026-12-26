@@ -1,0 +1,91 @@
+/* The street map, on every screen that has one. */
+.ride-map { position: relative; isolation: isolate; width: 100%; min-height: 15rem; border-radius: 1rem; background: var(--card); }
+.ride-tiles { width: 100%; height: 100%; border-radius: inherit; background: inherit; }
+/* Grey, so the map's own red signs don't look like drains and its green parks don't look safe. */
+.ride-map .leaflet-tile-pane { filter: var(--tiles); }
+.ride-map .leaflet-control-attribution { background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--fg); }
+.ride-map .leaflet-control-attribution a { color: inherit; }
+.ride-setup .ride-map { height: 18rem; }
+.people .ride-map { height: min(24rem, 52dvh); }
+
+/* Pins look the same in both themes, so nobody has to learn them twice. */
+.drain-pin { display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--danger); color: #fff; font: 700 1rem system-ui; box-shadow: 0 0 0 1px var(--ink); }
+.drain-pin.reported { border-color: var(--danger); background: #fff; color: var(--danger); }
+.drain-pin.selected { outline: 4px solid var(--focus); }
+.target-pin { border: 5px solid var(--ink); border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #fff; }
+.rider-pin { display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; background: #1f5fd0; box-shadow: 0 0 0 1px var(--ink); }
+.rider-pin i { border: 7px solid transparent; border-top: 0; border-bottom: 14px solid #fff; }
+.rider-pin i[hidden] { display: none; }
+/* Marks the middle of the map, where a report goes. */
+.cross { position: absolute; z-index: 1000; left: 50%; top: 50%; width: 3rem; height: 3rem; translate: -50% -50%; pointer-events: none; border: 4px solid var(--danger); border-radius: 50%; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; }
+.cross::before, .cross::after { content: ''; position: absolute; left: 50%; top: 50%; translate: -50% -50%; background: var(--danger); box-shadow: 0 0 0 1px #fff; }
+.cross::before { width: 3px; height: 1.6rem; }
+.cross::after { width: 1.6rem; height: 3px; }
+
+/* Setting up a ride */
+.ride-setup form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ride-setup form input { flex-basis: 8rem; }
+.ride-summary { display: grid; gap: 0.5rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }
+.hint { text-align: center; }
+.spot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+
+/* Read at arm's length on a moving bike: one big thing at the top, one big button at the bottom. */
+main.ride { height: 100dvh; min-height: 0; max-width: 40rem; gap: 0; padding: 0; }
+.ride .ride-map { flex: 1; min-height: 8rem; border-radius: 0; }
+.ride-turn, .ride-alert { display: grid; gap: 0.25rem; padding: 1rem 1.25rem; font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+.ride-turn strong { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.04em; }
+.ride-alert { grid-template-columns: 1fr auto; align-items: center; column-gap: 1rem; background: var(--danger); color: #fff; }
+.ride-alert strong { font-size: min(4.25rem, 18vw); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.ride-alert > span { grid-column: 1 / -1; }
+main .ride-alert.blind { display: block; background: var(--sign); color: var(--ink); }
+.ride-panel { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1.25rem 1rem; }
+main .ride-panel p { color: var(--fg); }
+.ride-more { display: flex; gap: 0.6rem; }
+main .sample-strip { padding: 0.35rem 1.25rem; background: var(--sign); color: var(--ink); font-weight: 600; text-align: center; }
+/* A glance is enough: the road from above, you, and the side the drain is on. */
+.road-side { grid-row: 1; grid-column: 2; width: min(5.5rem, 23vw); height: min(5.5rem, 23vw); }
+.road-side .lane { fill: var(--ink); }
+.road-side .middle { stroke: #fff; stroke-width: 3; stroke-dasharray: 9 8; }
+.road-side .you { fill: #fff; stroke: #1f5fd0; stroke-width: 5; }
+.road-side .hole { fill: var(--sign); }
+.road-side .bang { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+
+/* Reporting, the drain map and reviewing */
+.people fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.people .step { margin-top: 0.25rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+/* Floated, because a legend otherwise sits on the border line. */
+.people legend { float: left; display: flex; align-items: center; gap: 0.75rem; width: 100%; min-width: 0; padding: 0; overflow-wrap: anywhere; font-size: 1.35rem; font-weight: 560; line-height: 1.2; letter-spacing: -0.025em; }
+.number { display: grid; flex: none; place-items: center; width: 2.1rem; height: 2.1rem; border: 1.5px solid var(--edge); border-radius: 50%; font-size: 1.05rem; line-height: 1; letter-spacing: 0; }
+.number.done { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.row > * { flex: 1 1 8rem; width: auto; min-width: 0; padding-inline: 0.6rem; }
+/* A computer ignores "open the camera" and shows its files, so it only gets the other button. */
+@media (hover: hover) and (pointer: fine) { .camera { display: none; } }
+:is(.people, .ride-setup) button[aria-pressed='true'] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+:is(.people, .ride-setup) button[aria-pressed='true'] > span { color: inherit; }
+.preview { width: 100%; max-height: 18rem; object-fit: contain; border-radius: 1rem; background: var(--ink); }
+/* Always in reach, with the reason when it can't be used yet. */
+.send { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 0.5rem; margin: 0 calc(-1 * var(--side)); padding: 0.75rem var(--side) 1rem; border-top: 1px solid var(--line); background: var(--bg); }
+.legend { display: grid; gap: 0.5rem; }
+main .legend p { display: flex; align-items: center; gap: 0.6rem; color: var(--fg); }
+.legend .drain-pin { flex: none; width: 1.9rem; height: 1.9rem; }
+
+@media (max-height: 40rem) {
+  .ride .ride-map { min-height: 5rem; }
+  .ride-turn, .ride-alert { padding: 0.6rem 1rem; font-size: 1.2rem; }
+  .ride-panel { gap: 0.4rem; padding: 0.5rem 1rem; font-size: 1rem; line-height: 1.3; }
+  .ride-panel button { min-height: 3rem; padding: 0.4rem; }
+  .ride-alert strong { font-size: 2.75rem; }
+  .ride-turn strong { font-size: 1.75rem; }
+  .road-side { width: 4rem; height: 4rem; }
+}
+/* A phone held sideways in a bike mount: words and buttons on the left, the map on the right. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  main.ride { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); max-width: none; }
+  .ride .sample-strip { grid-area: 1 / 1; }
+  .ride-turn, .ride-alert { grid-area: 2 / 1; align-content: center; }
+  .ride-panel { grid-area: 3 / 1; }
+  .ride .ride-map { grid-area: 1 / 2 / 4 / 3; height: 100%; }
+}
+
+.film { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }

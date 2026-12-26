@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
+import Home from './Home.jsx'
 import { checkPhoto } from './photoCheck.js'
 
 // happy-dom has no real canvas, so the photo check is faked here and tested on its own.
@@ -36,8 +37,12 @@ beforeEach(() => {
     near: () => json(lane),
     localize: () => json(located),
     feedback: () => json({ ok: true }),
+    samples: () => json({}, 404),
+    samplePhoto: () => new Response('photo'),
   }
   vi.stubGlobal('fetch', vi.fn(async (url, request) => {
+    if (url.endsWith('samples.json')) return server.samples()
+    if (url.startsWith('samples/')) return server.samplePhoto()
     if (url.includes('/maps/near')) return server.near()
     if (url.endsWith('/maps')) return server.maps()
     if (url.endsWith('/feedback')) return server.feedback(request)
@@ -57,7 +62,6 @@ const uploads = () => fetch.mock.calls.filter(([url]) => url.endsWith('/localize
 
 async function openStreets() {
   render(<App />)
-  await click('Check my street')
 }
 
 async function openGuide() {
@@ -70,9 +74,15 @@ async function takePhoto(file = photo()) {
 }
 
 test('home tells the user to stay on dry ground', () => {
-  render(<App />)
+  render(<Home />)
   expect(screen.getByRole('heading', { name: 'DryDay' })).toBeTruthy()
-  expect(screen.getByText('Stay on dry ground and take the photo from here.')).toBeTruthy()
+  expect(screen.getByText(/stay on dry ground/i)).toBeTruthy()
+})
+
+test('home has a way in for riders, reporters and neighbours', () => {
+  render(<Home />)
+  const links = new Set(screen.getAllByRole('link').map((link) => link.getAttribute('href')))
+  expect([...links]).toEqual(['#ride', '#report', '#map', '#check', '#saved'])
 })
 
 test('suggests the street from GPS and still lets the person pick another', async () => {
@@ -204,6 +214,37 @@ test('another view goes back to the guide for the same street', async () => {
   expect(uploads().map(([, request]) => request.body.get('map_id'))).toEqual(['lane01', 'lane01'])
 })
 
+test("the phone's Back button goes back one screen at a time", async () => {
+  await openGuide()
+  await takePhoto()
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+  window.history.back()
+  expect(await screen.findByLabelText(/take the photo/i)).toBeTruthy()
+  expect(screen.queryByText(DRAIN)).toBeNull()
+  window.history.back()
+  expect(await button(/lane01/)).toBeTruthy()
+})
+
+test('Forward to a screen that has no street any more shows the streets', async () => {
+  render(<App />)
+  await button(/lane01/)
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { step: 'guide' } })))
+  expect(await button(/lane01/)).toBeTruthy()
+})
+
+test('Back while it is working stops that photo', async () => {
+  let finish
+  server.localize = () => new Promise((resolve) => (finish = resolve))
+  await openGuide()
+  await takePhoto()
+  await waitFor(() => expect(finish).toBeTruthy())
+  window.history.back()
+  expect(await screen.findByLabelText(/take the photo/i)).toBeTruthy()
+  finish(json(located))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(screen.queryByText(DRAIN)).toBeNull()
+})
+
 test('the answer to a cancelled photo is never shown for the next one', async () => {
   const answers = []
   server.localize = () => new Promise((resolve) => answers.push(resolve))
@@ -242,7 +283,6 @@ test('the result shows the photo that was sent, and lets go of it afterwards', a
   })
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => live.delete(url))
   render(<StrictMode><App /></StrictMode>)
-  await click('Check my street')
   await click(/lane01/)
   await takePhoto(photo('IMG_9.jpg'))
   const image = await screen.findByRole('img')
@@ -299,7 +339,6 @@ test.each([
 ])('the focus moves to the message of %s, at the top of the page', async (_, result, message) => {
   server.localize = () => json(result)
   render(<StrictMode><App /></StrictMode>)
-  await click('Check my street')
   await click(/lane01/)
   await takePhoto()
   await screen.findByText(message)
@@ -342,8 +381,49 @@ test('the focus moves to what was wrong with the photo', async () => {
   expect(focused()).toMatch(/^This photo is too dark/)
 })
 
-test('opening the app leaves the focus alone', () => {
+const sample = { photo: 'a.jpg', map_id: 'lane01', title: 'Painted water. Made-up drains.', credit: { text: 'Photo: Someone.', links: [{ text: 'Source', url: 'https://example.org' }] } }
+
+test('a sample goes to the real check, and is always called a simulation', async () => {
+  server.samples = () => json([sample])
   render(<App />)
+  await click('Try a sample flood photo')
+  expect(screen.getByText('A simulation.')).toBeTruthy()
+  await click(/Painted water/)
+  expect(await screen.findByText(DRAIN)).toBeTruthy()
+  const [, { body }] = uploads()[0]
+  expect([body.get('map_id'), body.get('photo').name]).toEqual(['lane01', 'a.jpg'])
+  expect(screen.getByText('Simulation.').parentElement.textContent).toContain(sample.title)
+  expect(screen.getByRole('link', { name: 'Source' }).getAttribute('href')).toBe('https://example.org')
+  await click('Try another sample')
+  expect(await button(/Painted water/)).toBeTruthy()
+  // A real photo afterwards must not be called a simulation.
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await click(/lane01/)
+  await takePhoto()
+  await screen.findByText(DRAIN)
+  expect(screen.queryByText('Simulation.')).toBeNull()
+})
+
+test('a sample that does not load says so and shows no answer', async () => {
+  server.samples = () => json([sample])
+  server.samplePhoto = () => json({}, 404)
+  render(<App />)
+  await click('Try a sample flood photo')
+  await click(/Painted water/)
+  expect(await screen.findByText('The sample did not load.')).toBeTruthy()
+  expect(uploads()).toHaveLength(0)
+})
+
+test('there is no sample button without samples for a street on this server', async () => {
+  server.samples = () => json([{ ...sample, map_id: 'elsewhere' }])
+  render(<App />)
+  await button(/lane01/)
+  await act(async () => {})
+  expect(screen.queryByRole('button', { name: /sample/i })).toBeNull()
+})
+
+test('opening the app leaves the focus alone', () => {
+  render(<Home />)
   expect(document.activeElement).toBe(document.body)
 })
 
