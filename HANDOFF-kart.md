@@ -103,3 +103,6 @@ Next: kart, the person, says yes or no to #28 into `main` and to the story on #2
 26 Dec, 12:45: kart said yes to both merges. #28, #29 and #25 are in `main`, which now has the rider app, the video map and the video step. Before merging, the same files passed 378 Python and 321 web tests, without the 4 GPU ones. #38 adds open trenches and a map file for other programs.
 #38 is in `main` too (kart said yes). 379 Python and 324 web tests pass, without the 4 GPU ones.
 Next: the yard video, the pairs and the final map (#37).
+
+26 Dec, 16:35: #39 is in `main` (kart said yes). In the copy for judges, a made-up drain can be reported, confirmed and heard on the simulated ride, and the saved answers show a drawn street with the water taken away. 383 Python and 325 web tests pass, without the 4 GPU ones. Not tried on a phone or a real static host.
+Next: put the copy online (a person logs in), the real drain and ride, the yard video (#37).
