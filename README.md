@@ -91,6 +91,7 @@ Flood photos are processed in memory and never stored. Photos sent with a drain 
 |---|---|
 | New photos of 2 places with a correct map | 22 of 23 located, none wrong, worst marker 0.10 m off |
 | The same photos with painted water | 19 of 19 located, none wrong |
+| **New photos of a third place with a correct map** | **41 of 57 located, 6 of them wrong:** 2 in the other wing of the building, 3 taken 19 to 23 m from the nearest map photo with markers 0.70 to 0.91 m off, 1 with a drain that has no corner in the photo |
 | Photos of clearly different places | 0 of 279 accepted |
 | **Photos of a similar building** | **12 of 152 accepted, all wrong** |
 | **The other wing of the same building** | **2 photos placed 26 m and 29 m off** |
