@@ -308,3 +308,27 @@ test('a language this version does not know becomes English', async () => {
   await startRide()
   expect(said).toEqual(['Drain warnings are on. Not every drain is known.'])
 })
+
+test('a slow search changes nothing once a place is chosen, or a newer search was made', async () => {
+  localStorage.setItem('dryday.home', JSON.stringify({ lat: 12.94, lon: 77.58 }))
+  const answers = []
+  fetch.mockImplementation((url) => (url.includes('nominatim') ? new Promise((resolve) => answers.push(resolve)) : Promise.resolve(new Response('[]'))))
+  const found = (name) => new Response(JSON.stringify(name ? [{ lat: '12.95', lon: '77.6', display_name: name }] : []))
+  const search = (text) => {
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } })
+    fireEvent.submit(screen.getByRole('search'))
+  }
+  render(<RideScreen />)
+  search('old')
+  search('new')
+  await act(async () => answers[1](found('New place')))
+  await act(async () => answers[0](found('Old place')))
+  expect(screen.queryByText('Old place')).toBeNull()
+  expect(screen.getByText('New place')).toBeTruthy()
+
+  search('nowhere')
+  await click('Home')
+  await act(async () => answers[2](found(null)))
+  expect(screen.getByText('Finding the way')).toBeTruthy()
+  expect(screen.queryByText(/Nothing found/)).toBeNull()
+})
