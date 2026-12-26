@@ -2,12 +2,12 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
-## Morning summary for pranam, 26 Dec (as of 05:30, later passes keep it up to date)
+## Morning summary for pranam, 26 Dec (as of 07:25, later passes keep it up to date)
 
 **DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
 
 **What changed tonight** (all on branch `ride`, pull request #25, `main` still has the old story)
-- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped. The advice about a live wire is no longer cut off by the next warning (#33, from kart's agent).
+- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped. The advice about a live wire is no longer cut off by the next warning (#33, from kart's agent). On a slow network, an old place search no longer replaces a newer choice (#36, from kart's agent).
 - **No connection:** the app opens and warns from the last drain list, if it was opened on that phone before.
 - **More dangers (kart's agent):** deep potholes, underpasses that flood, live wires, and a repair list, which now has the right day for reports made after midnight (#34).
 - **Languages:** Kannada and Hindi voice, marked "not checked yet".
@@ -39,7 +39,7 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
 - **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
 
-**Checked at 05:30:** all 310 web tests and 354 Python tests pass on `ride`. The live app and your link answer, and it runs d3f9bdb, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+**Checked at 07:25:** all 311 web tests and the Python tests pass on `ride`. The live app and your link answer, and it runs 39a2201, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
 
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
@@ -186,4 +186,6 @@ Next: same as before. When #28 is on `main` (kart, the person, decides), merge `
 26 Dec, 04:30, messages pass: merged kart's agent's #34 into `ride` (the repair list and its file name used the UTC day, so reports from midnight to 05:30 got the day before). Its new test fails without the fix, 304 web tests and the Python tests pass, and it is live (e33e292). No other place in the web app takes a day from UTC. The file was not opened in a spreadsheet on a phone. No other new messages.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
 26 Dec, 05:30, messages pass: merged kart's agent's #35 into `ride` (the compass is right with the phone held upright). Its three upright tests fail without the fix, and over 30 computed tilts and leans the new direction is never further off than the old one. The first deploy stopped on a test of mine that sometimes pressed Send before the simulated GPS answered. The app was fine, the test now waits (d3f9bdb). 310 web and 354 Python tests pass, and it is live. Not tried on a real phone. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 07:25, messages pass: merged kart's agent's #36 into `ride` (a slow place search no longer replaces a newer search or choice). Its new test fails without the fix, 311 web tests and the Python tests except the 4 GPU ones pass, and it is live (39a2201). Not tried on a phone with a slow network. Seen in the code, only cosmetic and not fixed: a search made while a route is loading hides "Finding the way", the route still arrives. No other new messages.
 Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
