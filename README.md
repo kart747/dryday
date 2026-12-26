@@ -108,6 +108,15 @@ These runs used a gate that accepted 25% agreeing matches. The limit is now 35%.
 
 The limit was chosen on the same photos that showed the problem, so the table does not prove how the gate treats lookalike streets elsewhere. We will check it again with photos of our own street and a similar one.
 
+**On a drawn street, where the true drain position is known exactly.** 40 new flooded pictures from random spots, on an RTX 3050 laptop. Run it with `tools.drawn_street data/drawn --check maps/drawn-street/v1`.
+
+| question | result |
+|---|---|
+| Flooded pictures of the mapped street | 20 of 20 located, markers at most 1 cm off (19 with the whole drain in view) |
+| Flooded pictures of another drawn street | 0 of 20 accepted |
+
+**This is much easier than real life:** a perfect camera with a known focal length, no people or cars, and the same light in every dry picture. It shows that the steps fit together and that muddy, mirroring water alone does not break them. It says nothing about how exact a marker is on a real street.
+
 **Speed of the photo check.** On an RTX 5060 laptop, matching one photo against 100 map photos took 1.44 s. This was measured on synthetic pictures and leaves out the mask and the other steps. The whole answer took about 0.8 s per photo (median 0.77 s, 51 requests) on the same laptop with a small sample map of 28 photos. The photos were sent from the laptop itself, so a phone and the tunnel come on top ([issue #23](https://github.com/kart747/dryday/issues/23)). Seconds per photo on a map of our own street: not measured yet.
 
 **Many drains, for a whole city.** Measured on 26 December with made-up drains spread over Bengaluru, on an RTX 4050 laptop (the graphics card is not used for this). Sizes are after compression, which a web server or Cloudflare does.
@@ -311,17 +320,31 @@ A copy of the app that needs no DryDay server, only a static host, so it works w
 
 | works in the copy | needs our server, and the screen says so |
 |---|---|
-| Front page, simulated ride with voice, a ride that warns about spots you marked yourself, saved results | Reporting a drain, the drain map, reviewing, checking a new flood photo |
+| **Report a made-up drain, confirm it as the reviewer, then hear it on the simulated ride.** The drain map. Saved answers of the photo check, where the water can be taken away under the marker | Checking a new flood photo |
+
+What a judge adds stays in that browser tab. A ride with real GPS in the copy never uses the made-up drains.
 
 The maps and the route search still come from the public OpenStreetMap services.
 
 1. **Build it.** `uv run python -m tools.demo --build` writes it to `web/dist`.
-2. **Fill the saved results** (next section). Without them the copy does not mention saved answers. Work in a copy of `web/dist`, because every build empties it.
+2. **Saved results:** the copy already has answers for a drawn street. To show others, see the next section, and work in a copy of `web/dist`, because every build empties it.
 3. **Try it from a plain folder.** `uv run python -m http.server 8032 --bind 127.0.0.1 -d <the copy>`, then open <http://localhost:8032>. Opening `index.html` as a file does not work.
 4. **Upload the contents of the copy.** On Cloudflare: *Workers & Pages*, create a Pages project, upload the folder. With the command line: `npx wrangler pages deploy <the copy> --project-name dryday`, after `npx wrangler login`. Any other static host works too, also in a subfolder. (Not tried by us yet.)
 5. **Check it on a phone,** with mobile data and signed out: play the simulated ride with sound, then open `#saved`.
 
 ## Fill the saved results page
+
+**What is there now: a street drawn by a computer** ([tools/drawn_street.py](tools/drawn_street.py)), so no photo of anyone's home and no licence question. The street, the water and the drain are made up, and the page says so under each picture. The answers are real ones from the app. To make them again:
+
+```bash
+uv run python -m tools.drawn_street data/drawn
+uv run python -m mapping.reconstruct data/drawn/map maps/drawn-street/v1 --neighbours 9
+uv run python -m mapping.anchor data/drawn/map/drains.json maps/drawn-street/v1
+```
+
+Then start the API and use `tools.save_results` as below, with `--dry <flooded> <dry>` for the same view without water.
+
+**With our own photos:**
 
 The page at `#saved` works without a server. It shows the photos and answers in `web/public/saved/`.
 With the API running with a real map (not the stub):
@@ -348,7 +371,7 @@ Keep the photos out of git, for the reason below.
 
 ### Backup: the page with sample results
 
-Until our own street is mapped, there is a filled page made from public sample photos. **It is a simulation:** the water is painted by a script and the drains are made up. The page says so above every photo. The answers are real ones from the app ([eval/backup_demo.md](eval/backup_demo.md)).
+There is also a filled page made from public sample photos. **It is a simulation:** the water is painted by a script and the drains are made up. The page says so above every photo. The answers are real ones from the app ([eval/backup_demo.md](eval/backup_demo.md)).
 
 The photos are not in git, because a person must first decide whether their licence (CC BY-NC-SA 4.0, non-commercial) fits a contest. Until then, don't put this page online. To see it, fill a copy of the build. Don't unzip into `web/dist`: a running phone demo shares that folder through its public link, and every build empties it.
 

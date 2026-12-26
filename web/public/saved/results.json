@@ -1,1 +1,348 @@
-[]
+[
+  {
+    "photo": "flood-1.jpg",
+    "dry": "dry-1.jpg",
+    "width": 1600,
+    "height": 1200,
+    "caption": "Drawn street, flooded: the drain is under the water",
+    "result": {
+      "status": "located",
+      "result_id": "r_b640d081",
+      "map": {
+        "id": "drawn-street",
+        "version": 1,
+        "captured_on": "2026-12-26"
+      },
+      "hazards": [
+        {
+          "id": "drawn-01",
+          "outline_px": [
+            [
+              655.3,
+              793.2
+            ],
+            [
+              885.1,
+              787.9
+            ],
+            [
+              848.9,
+              702.9
+            ],
+            [
+              668.0,
+              706.1
+            ]
+          ],
+          "danger_zone_px": [
+            [
+              650.6,
+              667.8
+            ],
+            [
+              664.6,
+              606.8
+            ],
+            [
+              664.7,
+              606.7
+            ],
+            [
+              665.1,
+              606.6
+            ],
+            [
+              665.6,
+              606.5
+            ],
+            [
+              666.2,
+              606.5
+            ],
+            [
+              849.5,
+              604.3
+            ],
+            [
+              850.1,
+              604.3
+            ],
+            [
+              850.6,
+              604.4
+            ],
+            [
+              851.0,
+              604.4
+            ],
+            [
+              851.2,
+              604.5
+            ],
+            [
+              888.7,
+              664.1
+            ],
+            [
+              887.0,
+              787.9
+            ],
+            [
+              886.9,
+              788.1
+            ],
+            [
+              886.6,
+              788.3
+            ],
+            [
+              886.1,
+              788.5
+            ],
+            [
+              885.4,
+              788.5
+            ],
+            [
+              655.2,
+              793.8
+            ],
+            [
+              654.4,
+              793.8
+            ],
+            [
+              653.8,
+              793.6
+            ],
+            [
+              653.5,
+              793.4
+            ],
+            [
+              653.4,
+              793.2
+            ]
+          ],
+          "direction": "About 4 m ahead"
+        }
+      ],
+      "nearby_hazards": [],
+      "quality": {
+        "inliers": 1296,
+        "inlier_ratio": 0.9722430607651913,
+        "cells": 10,
+        "uncertainty_m": 0.001129147516735999,
+        "camera_height_m": 1.5533922763178099
+      },
+      "message": "Open drain here. Don't step here.",
+      "timing_ms": {
+        "mask": 157.17424800095614,
+        "match": 1489.1462499945192,
+        "pose": 816.2703920024796
+      }
+    },
+    "credit": {
+      "text": "Drawn by a computer, not a photo. The street, the water and the drain are made up. The answers are real ones from the same models and safety checks as for a photo.",
+      "links": [
+        {
+          "text": "How it is drawn",
+          "url": "https://github.com/kart747/dryday/blob/main/tools/drawn_street.py"
+        }
+      ]
+    }
+  },
+  {
+    "photo": "flood-2.jpg",
+    "dry": "dry-2.jpg",
+    "width": 1600,
+    "height": 1200,
+    "caption": "The same drawn street from another spot",
+    "result": {
+      "status": "located",
+      "result_id": "r_14233083",
+      "map": {
+        "id": "drawn-street",
+        "version": 1,
+        "captured_on": "2026-12-26"
+      },
+      "hazards": [
+        {
+          "id": "drawn-01",
+          "outline_px": [
+            [
+              428.0,
+              802.5
+            ],
+            [
+              717.6,
+              821.3
+            ],
+            [
+              790.6,
+              690.3
+            ],
+            [
+              572.9,
+              679.9
+            ]
+          ],
+          "danger_zone_px": [
+            [
+              413.5,
+              643.7
+            ],
+            [
+              413.8,
+              643.4
+            ],
+            [
+              565.7,
+              559.5
+            ],
+            [
+              566.1,
+              559.4
+            ],
+            [
+              566.7,
+              559.3
+            ],
+            [
+              567.5,
+              559.2
+            ],
+            [
+              568.2,
+              559.2
+            ],
+            [
+              790.7,
+              566.3
+            ],
+            [
+              791.4,
+              566.3
+            ],
+            [
+              792.0,
+              566.4
+            ],
+            [
+              792.3,
+              566.6
+            ],
+            [
+              792.3,
+              566.7
+            ],
+            [
+              792.5,
+              690.4
+            ],
+            [
+              720.2,
+              821.5
+            ],
+            [
+              719.8,
+              821.9
+            ],
+            [
+              719.0,
+              822.2
+            ],
+            [
+              718.1,
+              822.3
+            ],
+            [
+              717.1,
+              822.3
+            ],
+            [
+              426.9,
+              803.5
+            ],
+            [
+              426.0,
+              803.3
+            ],
+            [
+              425.5,
+              803.1
+            ],
+            [
+              425.4,
+              802.7
+            ]
+          ],
+          "direction": "About 3 m ahead"
+        }
+      ],
+      "nearby_hazards": [],
+      "quality": {
+        "inliers": 1173,
+        "inlier_ratio": 0.972636815920398,
+        "cells": 9,
+        "uncertainty_m": 0.0013375018373208676,
+        "camera_height_m": 1.4222060051647147
+      },
+      "message": "Open drain here. Don't step here.",
+      "timing_ms": {
+        "mask": 145.7177300035255,
+        "match": 1343.8503419965855,
+        "pose": 541.5669180001714
+      }
+    },
+    "credit": {
+      "text": "Drawn by a computer, not a photo. The street, the water and the drain are made up. The answers are real ones from the same models and safety checks as for a photo.",
+      "links": [
+        {
+          "text": "How it is drawn",
+          "url": "https://github.com/kart747/dryday/blob/main/tools/drawn_street.py"
+        }
+      ]
+    }
+  },
+  {
+    "photo": "other-street.jpg",
+    "width": 1600,
+    "height": 1200,
+    "caption": "Another drawn street, which is not mapped: DryDay refuses",
+    "result": {
+      "status": "refused",
+      "result_id": "r_d1ddb6d6",
+      "reason": "too_few_inliers",
+      "map": {
+        "id": "drawn-street",
+        "version": 1,
+        "captured_on": "2026-12-26"
+      },
+      "hazards": [],
+      "nearby_hazards": [],
+      "quality": {
+        "inliers": 27,
+        "inlier_ratio": 0.03354037267080745,
+        "cells": 4,
+        "uncertainty_m": 1.4629213874454834,
+        "camera_height_m": 1.3237754050751216
+      },
+      "message": "Can't locate this street. Don't walk through the water.",
+      "timing_ms": {
+        "mask": 146.52332800324075,
+        "match": 1517.7579589944798,
+        "pose": 1022.5485770060914
+      }
+    },
+    "credit": {
+      "text": "Drawn by a computer, not a photo. The street, the water and the drain are made up. The answers are real ones from the same models and safety checks as for a photo.",
+      "links": [
+        {
+          "text": "How it is drawn",
+          "url": "https://github.com/kart747/dryday/blob/main/tools/drawn_street.py"
+        }
+      ]
+    }
+  }
+]

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getDrain, sendSeen } from '../api.js'
+import { noServer } from '../copy.js'
 import { startHere } from '../focus.js'
 import Header from '../Header.jsx'
+import Practice from '../Practice.jsx'
+import { START } from '../practice.js'
 import RideMap from '../ride/RideMap.jsx'
 import { cellsAround, cellsIn } from '../ride/cells.js'
 import { distance } from '../ride/geo.js'
@@ -51,7 +54,7 @@ function DrainCard({ drain, onChange }) {
         <button onClick={() => say(true)}>Still there</button>
         <button onClick={() => say(false)}>{kindOf(drain).gone}</button>
       </div>
-      <a className="button" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+      {!noServer() && <a className="button" href={whatsAppLink(drain)} target="_blank" rel="noreferrer">Share on WhatsApp</a>}
     </section>
   )
 }
@@ -73,7 +76,7 @@ export default function DrainMap({ drainId }) {
       if (open) setDrains(area.current.drains)
     }
     load().catch(() => open && setDrains('failed'))
-    if (!drainId) whereAmI().then(({ lat, lon }) => open && setHere({ lat, lon })).catch(() => {}) // the map still works
+    if (!drainId && !noServer()) whereAmI().then(({ lat, lon }) => open && setHere({ lat, lon })).catch(() => {}) // the map still works
     return () => {
       open = false
     }
@@ -99,13 +102,14 @@ export default function DrainMap({ drainId }) {
   const failed = drains === 'failed'
   const list = failed ? [] : drains
   const drain = list.find(({ id }) => id === chosen)
-  const from = here ?? list[0] ?? BENGALURU
+  const from = here ?? (noServer() ? START : list[0]) ?? BENGALURU
   const nearest = list.map((one) => ({ ...one, metres: distance(from, one) })).sort((a, b) => a.metres - b.metres).slice(0, LISTED)
 
   return (
     <main className="people">
       <Header />
       <h2 ref={drain ? undefined : startHere} tabIndex={-1}>Drain map</h2>
+      <Practice />
       {failed && <p role="alert"><strong>The drains did not load.</strong> There may be drains here that you can&rsquo;t see.</p>}
       {!failed && !list.length && <p>Nobody has reported a drain yet.</p>}
       {drainId && !drain && !failed && <p role="alert">That drain is no longer on the map. It may have been covered or filled.</p>}
@@ -121,9 +125,9 @@ export default function DrainMap({ drainId }) {
         setDrains(area.current.drains)
       }} />}
       <a className="button primary" href="#report">Report a danger</a>
-      {list.length > 0 && <button onClick={() => saveList(list)}>Save these as a repair list</button>}
-      {list.length > 0 && <button onClick={() => saveMapFile(list)}>Save these as a map file</button>}
-      {list.length > 0 && <p>The repair list is a table for the people who repair the road, with a map link for each place. The map file (GeoJSON) is for map programs. Both have what is loaded on this map, not the photos.</p>}
+      {list.length > 0 && !noServer() && <button onClick={() => saveList(list)}>Save these as a repair list</button>}
+      {list.length > 0 && !noServer() && <button onClick={() => saveMapFile(list)}>Save these as a map file</button>}
+      {list.length > 0 && !noServer() && <p>The repair list is a table for the people who repair the road, with a map link for each place. The map file (GeoJSON) is for map programs. Both have what is loaded on this map, not the photos.</p>}
       {nearest.length > 0 && (
         <section className="drain-list">
           <h2>{here ? 'Nearest to you' : 'Reported dangers'}</h2>

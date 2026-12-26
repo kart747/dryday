@@ -12,29 +12,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test.each(['report', 'map', 'check', 'review'])('the copy for judges says that #%s needs the server', async (page) => {
-  vi.stubEnv('VITE_NO_SERVER', '1')
-  window.location.hash = page
-  render(<Root />)
-  expect(await screen.findByText(/This needs our server/)).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Play a simulated ride' }).getAttribute('href')).toBe('#ride')
-  expect(fetch.mock.calls).toEqual([['saved/results.json']])
-})
-
-test.each(['', 'check'])('the copy for judges offers saved answers on "%s" only when it has some', async (page) => {
-  vi.stubEnv('VITE_NO_SERVER', '1')
-  window.location.hash = page
-  render(<Root />)
-  await screen.findByRole('link', { name: /simulated ride/i })
-  await act(async () => {})
-  expect(document.querySelector('a[href="#saved"]')).toBeNull()
-  cleanup()
-
-  fetch.mockImplementation(async () => new Response('[{}]'))
-  render(<Root />)
-  expect(await screen.findByRole('link', { name: /saved answers/i })).toBeTruthy()
-})
-
 test('the empty saved page of the copy leads to the simulated ride, not to a screen without a server', async () => {
   vi.stubEnv('VITE_NO_SERVER', '1')
   window.location.hash = 'saved'

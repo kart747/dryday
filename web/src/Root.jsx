@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import App from './App.jsx'
 import Home from './Home.jsx'
-import NoServer, { noServer } from './NoServer.jsx'
+import { noServer } from './copy.js'
 import SavedResults from './SavedResults.jsx'
 
 // The map library is only loaded on the screens with a map.
@@ -12,9 +12,8 @@ const ReviewScreen = lazy(() => import('./people/ReviewScreen.jsx'))
 
 function pick(hash) {
   const [page, id] = hash.slice(1).split('/')
-  if (page === 'saved') return <SavedResults />
+  if (page === 'saved' || (page === 'check' && noServer())) return <SavedResults />
   if (page === 'ride') return <RideScreen />
-  if (noServer() && ['report', 'map', 'check', 'review'].includes(page)) return <NoServer page={page} />
   if (page === 'report') return <ReportScreen key={hash} spotId={id} />
   if (page === 'map') return <DrainMap key={hash} drainId={id} />
   if (page === 'review') return <ReviewScreen />

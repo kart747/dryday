@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { MESSAGES, REFUSED_MESSAGE } from './api.js'
 import Root from './Root.jsx'
@@ -81,4 +81,17 @@ test('shows the credit with its links next to a photo that needs one', async () 
   const link = within(section).getByRole('link', { name: 'CC BY-NC-SA 4.0' })
   expect(link.getAttribute('href')).toBe('https://creativecommons.org/licenses/by-nc-sa/4.0/')
   expect(document.querySelectorAll('.credit')).toHaveLength(1)
+})
+
+test('takes the water away under the same marker, where there is a dry picture', async () => {
+  fetch.mockResolvedValue(reply([{ ...saved[0], dry: 'dry.jpg' }, saved[1]]))
+  const { container } = render(<Root />)
+  const button = await screen.findByRole('button', { name: 'Take the water away' }) // only one of the two has it
+  fireEvent.load(container.querySelector('img'))
+  const marker = container.querySelector('.outline').getAttribute('points')
+  fireEvent.click(button)
+  expect(container.querySelector('img').getAttribute('src')).toBe('saved/dry.jpg')
+  expect(container.querySelector('.outline').getAttribute('points')).toBe(marker)
+  fireEvent.click(screen.getByRole('button', { name: 'Put the water back' }))
+  expect(container.querySelector('img').getAttribute('src')).toBe('saved/tarp.jpg')
 })

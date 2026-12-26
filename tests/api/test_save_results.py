@@ -249,3 +249,22 @@ def test_a_link_needs_a_credit_and_a_web_address(extra, problem, monkeypatch, ca
     with pytest.raises(SystemExit) as stopped:
         tool.main()
     assert stopped.value.code == 2 and problem in capsys.readouterr().err
+
+
+def test_saves_the_same_view_without_water_next_to_its_photo(client, out, tmp_path):
+    flooded, dry = write_photo(tmp_path / "flood.jpg"), write_photo(tmp_path / "dry.jpg")
+    tool.save_results(client, "lane01", [(flooded, "A")], out, dry={flooded: dry})
+    [entry] = listed(out)
+    assert (entry["photo"], entry["dry"]) == ("flood.jpg", "dry.jpg")
+    assert b"secret" not in files(out)["dry.jpg"] and b"GPS" not in files(out)["dry.jpg"]
+    tool.save_results(client, "lane01", [(flooded, "B")], out)
+    assert "dry.jpg" not in files(out)  # the old page's pictures go
+
+
+def test_a_dry_view_of_another_size_or_photo_saves_nothing(client, out, tmp_path):
+    before = files(out)
+    flooded, small = write_photo(tmp_path / "f.jpg"), write_photo(tmp_path / "s.jpg", (300, 200))
+    for dry in ({flooded: small}, {small: flooded}):
+        with pytest.raises(tool.NotSaved):
+            tool.save_results(client, "lane01", [(flooded, "A")], out, dry=dry)
+    assert files(out) == before

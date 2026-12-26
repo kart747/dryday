@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { countDrains } from './api.js'
 import Icon from './icons.jsx'
-import { noServer } from './NoServer.jsx'
+import { noServer } from './copy.js'
 import { hasSaved, useSaved } from './saved.js'
 import ThemeToggle from './ThemeToggle.jsx'
 import Waterline from './Waterline.jsx'
@@ -40,7 +40,7 @@ function ForJudges() {
   const more = hasSaved(useSaved())
   return (
     <p className="notice">
-      <strong>Copy for judges.</strong> It works without our server: try the <a href="#ride">simulated ride</a>{more && <> and the <a href="#saved">saved answers</a></>}.
+      <strong>Copy for judges, with made-up drains.</strong> Everything runs in your browser. <a href="#report">Report a drain</a>, <a href="#review">confirm it as the reviewer</a>, then hear it on the <a href="#ride">simulated ride</a>.{more && <> See also the <a href="#saved">saved photo answers</a>.</>}
     </p>
   )
 }
