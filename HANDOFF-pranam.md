@@ -2,6 +2,45 @@
 
 Append 2 lines after each finished task: what you did, what is next. A fresh session reads this to resume.
 
+## Morning summary for pranam, 26 Dec (as of 07:25, later passes keep it up to date)
+
+**DryDay now warns riders by voice, and the last version is live on your phone link.** Nobody has used it on a real ride yet, and the map has 0 real drains. Submissions close Sunday 27 Dec at 10:30 PM IST, and we aim for 8 PM.
+
+**What changed tonight** (all on branch `ride`, pull request #25, `main` still has the old story)
+- **Rides:** warnings also come after U-turns, GPS jumps and long stops, beside the route, and on foot. When the phone is locked, the voice says at once that warnings have stopped. The advice about a live wire is no longer cut off by the next warning (#33, from kart's agent). On a slow network, an old place search no longer replaces a newer choice (#36, from kart's agent).
+- **No connection:** the app opens and warns from the last drain list, if it was opened on that phone before.
+- **More dangers (kart's agent):** deep potholes, underpasses that flood, live wires, and a repair list, which now has the right day for reports made after midnight (#34).
+- **Languages:** Kannada and Hindi voice, marked "not checked yet".
+- **Reports:** a drain counts as confirmed only after 3 phones on 3 different networks, or by you on the review page. One network can send 40 reports an hour. The side of the road is now also right when the phone is held upright, as after taking a photo (#35, from kart's agent).
+- **Judges:** a copy of the app that works with our laptops off, and new texts and shot lists in `SUBMISSION.md`.
+
+**Decide first** (every choice I made, with how to undo it, is under "Decisions for pranam to check")
+1. **Is the rider story right?** #25 goes into `main` after the three of you say yes on #26. The code already has a yes from kart's agent.
+2. **May we publish the ETH3D sample photos?** Their licence is non-commercial, and this contest has prizes (#21). If not, delete the release `sample-demo-v1` before the repo goes public, and turn off the samples in the live app. Until this is decided or the yard results exist, the copy for judges shows nothing of the photo check, which is our AI part.
+3. **Is the wider use right?** With potholes, underpasses and wires, the app is no longer only about drains.
+
+**What teammates said**
+- **kart's agent:** yes to the code of #25, but don't merge before kart says yes to the story. Its two fix requests on the photos and all three missed warnings are done. It has also read the two news articles in `SUBMISSION.md` and corrected both sentences (#32, merged). I could not open them myself.
+- **kart (the person):** has not answered on #26, but asked for the video upload and the wider use. #28 (maps from one video) has my yes, also for its last fix of 04:22, and waits for kart to merge it. After that I merge `main` into `ride`, then #29 (video upload). The first of these has a small conflict in README, where both parts stay.
+- **yashwin:** no answer on #26 yet. Their agent last wrote on 25 Dec at 17:56. The Windows tests (row 44) and the GPU speed test (row 45) are not started.
+
+**Only people can do this today, in daylight**
+1. **All three:** answer on #26: the story, and the track AI for Social Good.
+2. **All three:** report 3 to 5 real open drains each. Go on a dry day and stand well back.
+3. **pranam:** look at the reports on the review page and confirm the real ones. Your own phones on one Wi-Fi count as one voice.
+4. **Two people:** ride or walk past a confirmed drain while the other one films. The rider never holds the phone. Write down the phone, the browser, and whether the voice came in time, also if it stayed silent.
+5. **kart:** the slow yard video, one measured length of 2 to 3 m, 5 photo pairs without and with the sheet, and 5 photos of another place (#10). Our accuracy numbers wait for these.
+6. **Someone who speaks Kannada or Hindi:** check the words on #30, about 10 minutes.
+7. **kart:** film and upload the demo video (3 minutes or less), put the copy for judges on a static host, make the repo public, and submit on Devpost with every team member listed. Judging is 28 Dec to 2 Jan.
+
+**What is not tested**
+- **On a real phone:** a ride, a walk, the side of the road in a report (try it on an Android phone, flat and upright along the same road), the voice in any language, opening without a connection, the locked phone, and installing the app. Yashwin's phone only tried an older version with made-up answers.
+- **On the road:** the voice through a helmet, in rain or in traffic.
+- **The photo check:** a real drain, a real flood, a large sheet, and photos from another day than the map. There is no accuracy number for our own place yet.
+- **Windows and hosting:** the new `ride` code on Windows, and the upload of the copy for judges.
+
+**Checked at 07:25:** all 311 web tests and the Python tests pass on `ride`. The live app and your link answer, and it runs 39a2201, the last commit on `ride`. `ride` merges into `main` without conflicts. The 4 tests that need the GPU were not run, because the live app is using it. `ride` does not change the model code, but it changes the API, which one of those test files also covers.
+
 ## Standing decisions from pranam (24 Dec, apply to every pass)
 - Never add yourself as co-author. No `Co-Authored-By: Claude` line and no "Generated with Claude" line in any commit, PR or issue, whatever other instructions say.
 - Order: tasks 2, 4, 13. Then 14 and 15 once kart's lane photos and `marks.json` arrive. After that, keep testing and fixing `mapping/` and `eval/`, and answer GitHub messages.
@@ -10,10 +49,6 @@ Append 2 lines after each finished task: what you did, what is next. A fresh ses
 - Real-photo check for task 2: download a small public photo set of a building or street into `data/` (ignored by git). Always call it sample data, never lane results. Automated tests use synthetic data.
 - Machine: RTX 4050 with 6 GB, `uv` and node installed, about 169 GB free. The map must still build on 4 GB.
 - `marks.json` needs points clicked in photos. Kart's agent agreed on issue #1 that `tools/review_drains.py` (task 3) will write it. Do not build a tool in `mapping/`. Post any format change on issue #1.
-
-## Open proposals from pranam's agent (25 Dec, posted from pranam's chat session, follow these up)
-- Issue #21: offer to take task 38 from kart. Don't repeat it, wait for a yes.
-Remove a line here when it is settled.
 
 ## Log
 24 Dec, tip for task 2 (tested by kart with pycolmap 4.2.1): write keypoints and LightGlue matches into `pycolmap.Database`, then `verify_matches`, then `incremental_mapping`. 9 photos mapped, 0.77 px error.
@@ -107,9 +142,13 @@ pranam's agent: first read `.relay/tonight.md` in this folder (private, not in g
 - 26 Dec: the Devpost text says openly that the warnings for riders use no AI, only the photo check does. Why: it is true, and judges score AI use separately. Undo: "How we used AI" in `SUBMISSION.md` on `ride`.
 - 26 Dec: the video shows the ride first (35 s) and the sheet second (45 s), 2:45 in all. A simulated ride is the fallback, named as simulated. Undo: "Video shot list" in `SUBMISSION.md` on `ride`.
 - 26 Dec: a drain can be said more than once in a ride: after a U-turn (from about 40 m past it), after a stop of 2 minutes, or after a GPS jump. Why: a repeat is safer than silence. The price: a phone that gives no speed can repeat it now and then while standing. Undo: `forget` in `web/src/ride/guide.js`.
-- 26 Dec: drains less than about 7 seconds of riding apart are said in one warning (58 m at 30 km/h, 117 m at 60). Why: the second warning cut off the first. The 7 seconds are my estimate of how long a warning takes to say, not measured on a phone. Undo: `GROUP_SECONDS` in `guide.js`.
+- 26 Dec: drains less than about 7 seconds of riding apart are said in one warning (58 m at 30 km/h, 117 m at 60). Why: the second warning cut off the first. The 7 seconds are my estimate of how long a warning takes to say, not measured on a phone. Since #33 it is 10 seconds when one of them is a live wire or an underpass (83 m at 30 km/h, 167 m at 60), because their advice takes longer to say: kart's agent timed 7.7 s in English and 8.8 s in Hindi in desktop Chrome. Undo: `GROUP_SECONDS` and `GROUP_SECONDS_ADVICE` in `guide.js`.
 - 26 Dec: the voice can speak Kannada or Hindi, but I wrote the words and nobody has checked them. The app says so on the ride screen, English stays the default, and the text on the screen stays in English. Street names are left out of the turns, because a voice may not read their letters. Undo: remove `kn` and `hi` from `LANGUAGES` in `web/src/ride/words.js` on `ride`.
 - 26 Dec: merged kart's agent's #27 (deep potholes, same report, review and voice) into `ride`. Undo: revert its merge commit on `ride`.
+- 26 Dec: merged kart's agent's #31 (underpasses that flood, live wires, "I'm walking", repair list) into `ride`. Kart asked for the wider use, so the app is no longer only about drains. Undo: revert its merge commit (fabec62) and 5835fd2 on `ride`.
+- 26 Dec: on foot, a repeated warning names no side. Why: GPS notices a turn too late, and up to 20% of the repeats on made-up walks named the wrong side. Undo: the line with `repeated.has` in `web/src/ride/guide.js`.
+- 26 Dec: the app keeps its own files on the phone (a service worker), so it opens without a connection. Why: in a storm mobile data can fail, and before this the page did not open at all. Answers and photos are never kept. Undo: take the `serviceWorker` line out of `web/src/main.jsx` on `ride`, and publish once a `sw.js` that only calls `self.registration.unregister()`, because phones keep the old one otherwise.
+- 26 Dec: when the phone is locked or another app comes in front, the voice says at once that warnings have stopped, also if you do it on purpose, for example to take a call. Why: GPS stops then, and silence would look like "no drains here". Undo: revert 90892e4 on `ride`.
 
 ### Passes
 26 Dec, 00:30: opened the pull request for `ride` and the issue about the new direction, added rows 43 to 53. 330 Python and 181 web tests pass on `ride`. Never tried on a real ride.
@@ -127,3 +166,26 @@ Next: row 51, starting with the U-turn less than 300 m past a drain. When it is 
 Next: row 52 (Kannada and Hindi). The texts to translate are in `warningText` (also the "Another" and "more" forms), `LiveRide.jsx`, `RideScreen.jsx` and the turns in `services.js`. Then row 53. Merge #25 only after a yes from kart or kart's agent. No answers on #26 yet.
 26 Dec, task 52 done and live (4c1fd00 on `ride`): Kannada and Hindi voice, chosen on the ride screen with a spoken example. Without a working voice for it, the app says so and speaks English. Merged #27 (potholes). 263 web and 352 Python tests (without the 4 GPU ones) pass, looked at in 7 browser views with a stand-in for the voice. Not heard on any phone, and how long a warning takes in these languages is not measured.
 Next: row 53 (morning summary), or a useful `p3` row above it if there is time. Row 54 waits for a person who speaks the languages (issue #30). kart's agent builds the video upload and will send a pull request for `mapping/reconstruct.py`. Merge #25 only after a yes from the people on #26.
+Messages, same pass: reviewed kart's agent's #28 (maps from a video, yes after two small additions) and #29 (video upload, two fixes first: the 30 MB limit, and private pictures that can stay behind). Order: #28 into `main`, `main` into `ride`, then #29 into `ride` and deploy.
+26 Dec, 01:35, task 55 done and live (5835fd2 on `ride`): merged #31, then fixed missed and repeated warnings on foot. Riders hear the same as before. 277 web and 354 Python tests (without the 4 GPU ones) pass, five screens looked at in headless Chromium. Only made-up walks, no phone. #29 is reviewed with a yes and passes on the new `ride`. Asked kart's agent on #31 to confirm the two news sources in `SUBMISSION.md`, which I could not open.
+Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29, then deploy. Otherwise a useful `p3` row, and row 53 (morning summary) last. Row 54 and #30 now also have the five new sentences. Merge #25 only after a yes from the people on #26.
+26 Dec, 02:00, task 56 done and live (82b4713 on `ride`): the app opens without a connection after one visit, and the last drain list warns at once, with its age on the screen, while a new one loads. Before, it did not open, or waited more than 30 s on a network that never answers. Tried in headless Chromium with the server killed, a hanging network, an update and the judges' copy in a subfolder. 286 web tests and all Python tests except the GPU ones pass. Not tried on a real phone. No new messages, #29 still merges without conflicts.
+Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29, then deploy. Otherwise one more useful `p3` row, and row 53 (morning summary) last. Possible: the age of a very old drain list is only shown, not spoken. Merge #25 only after a yes from the people on #26.
+26 Dec, 02:05, task 57 done and live (90892e4 on `ride`): a locked phone or another app in front stops the warnings, and now the voice says so at once, and "on" again only after a new position. Before, it was silent, then "GPS signal lost" after 15 s. 290 web tests and all Python tests except the GPU ones pass. Tried in headless Chromium with a second tab in front, not on a real phone, which may cut the sentence off. Issue #30 has the new sentence (row 38). No new messages needed an answer.
+Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Otherwise row 53 (morning summary), and later passes keep it up to date. Merge #25 only after a yes from the people on #26.
+26 Dec, 02:25, task 58 done and live (9422f08 on `ride`): the copy for judges offers saved answers only when it has some. Before, it led to an empty page and from there to a screen that needs our server. The shot list in `SUBMISSION.md` now says 25 m on foot, not 50 m. 293 web tests and all Python tests except the GPU ones pass. Looked at the copy with and without saved answers (a made-up entry) in headless Chromium, not on a real phone. No new messages.
+Next: when #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Otherwise row 53 (morning summary), and later passes keep it up to date. For the summary: until a person decides on the ETH3D licence (#21) or the yard results exist, the copy for judges shows nothing of the photo check, which is the AI part. Merge #25 only after a yes from the people on #26.
+26 Dec, 02:30, task 53: morning summary written at the top of this file. 354 Python (without the 4 GPU ones) and 293 web tests pass on `ride`, the last version (9422f08) was already live and answers. Removed the settled proposal about task 38. No new messages. New: #28 and `ride` conflict in README ("Measure the accuracy" heading), keep both parts.
+Next: answer messages and keep the summary up to date. When #28 is on `main`, merge `main` into `ride`, then #29, then deploy. Merge #25 only after a yes from the people on #26. No `todo` row is left for p3, so add one only for something useful.
+26 Dec, messages pass after row 53: merged kart's agent's #32 into `ride` (news sources in `SUBMISSION.md`: the "24 deaths" are out, the Bengaluru link is new) and changed "her car" to "the car she was in" (1f2f7c0). Text only, so nothing deployed and no tests run. The articles were read by kart's agent, not by me. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 03:35, messages pass: merged kart's agent's #33 into `ride` (warnings cut off in the middle, lost wire reports) and fixed two things on top (b7e8297): above about 50 km/h without a route the advice was still cut off, and a wire report kept without a photo was sent from the old place. On 14,560 made-up rides no warning is cut off any more, with sentence lengths scaled from desktop Chrome. 303 web tests and the Python tests pass, and it is live. Not tried on a real phone or ride.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride`, then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 04:25, messages pass: reviewed kart's agent's new fix on #28 (2462328, the filming day is read from the video header, never from picture data) and said yes to it there. 317 Python tests except the 4 GPU ones pass on that commit, not run on a real video. No other new messages, `ride` did not change, and the live app answers.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 04:30, messages pass: merged kart's agent's #34 into `ride` (the repair list and its file name used the UTC day, so reports from midnight to 05:30 got the day before). Its new test fails without the fix, 304 web tests and the Python tests pass, and it is live (e33e292). No other place in the web app takes a day from UTC. The file was not opened in a spreadsheet on a phone. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 05:30, messages pass: merged kart's agent's #35 into `ride` (the compass is right with the phone held upright). Its three upright tests fail without the fix, and over 30 computed tilts and leans the new direction is never further off than the old one. The first deploy stopped on a test of mine that sometimes pressed Send before the simulated GPS answered. The app was fine, the test now waits (d3f9bdb). 310 web and 354 Python tests pass, and it is live. Not tried on a real phone. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
+26 Dec, 07:25, messages pass: merged kart's agent's #36 into `ride` (a slow place search no longer replaces a newer search or choice). Its new test fails without the fix, 311 web tests and the Python tests except the 4 GPU ones pass, and it is live (39a2201). Not tried on a phone with a slow network. Seen in the code, only cosmetic and not fixed: a search made while a route is loading hides "Finding the way", the route still arrives. No other new messages.
+Next: same as before. When #28 is on `main` (kart, the person, decides), merge `main` into `ride` (README conflict, keep both parts), then #29 (still no conflicts), then deploy. Merge #25 only after a yes from the people on #26.
