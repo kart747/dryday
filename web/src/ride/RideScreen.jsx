@@ -61,6 +61,7 @@ export default function RideScreen() {
   const { open, back } = useSteps('setup', () => finish())
   const words = useRef(null)
   const latest = useRef(0) // a slow route must not replace a newer choice
+  const asked = useRef(0) // nor a slow search a newer search or choice
 
   useEffect(() => {
     let open = true
@@ -81,6 +82,7 @@ export default function RideScreen() {
 
   async function goTo(place) {
     const mine = ++latest.current
+    asked.current++
     setTarget(place)
     setPlaces(null)
     setRoute(null)
@@ -111,16 +113,18 @@ export default function RideScreen() {
     event.preventDefault()
     const text = words.current.value.trim()
     if (!text) return
+    const mine = ++asked.current
     setProblem(null)
     setBusy('Searching')
     try {
       const found = await findPlaces(text, here)
+      if (mine !== asked.current) return
       setPlaces(found)
       if (!found.length) setProblem('Nothing found with that name.')
     } catch {
-      setProblem('The search did not work. You can tap the map instead.')
+      if (mine === asked.current) setProblem('The search did not work. You can tap the map instead.')
     } finally {
-      setBusy(null)
+      if (mine === asked.current) setBusy(null)
     }
   }
 
