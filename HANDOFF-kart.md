@@ -106,3 +106,6 @@ Next: the yard video, the pairs and the final map (#37).
 
 26 Dec, 16:35: #39 is in `main` (kart said yes). In the copy for judges, a made-up drain can be reported, confirmed and heard on the simulated ride, and the saved answers show a drawn street with the water taken away. 383 Python and 325 web tests pass, without the 4 GPU ones. Not tried on a phone or a real static host.
 Next: put the copy online (a person logs in), the real drain and ride, the yard video (#37).
+
+26 Dec, task 60 done: "Next drain" past the last drain now ends the simulated ride on "You have arrived" (it said "Off the route"), with a test for a jump from every 10 seconds of the ride. The README has screenshots and a "Check it yourself" section with commands that ran in a fresh clone on Linux, and a proof link for each judging part. 383 Python (before the web fix, no Python code changed after) and 327 web tests pass, GPU tests not run. Not tried: those commands on a Mac or Windows.
+Next: no p1 task is `todo`. For the person kart: the video, the copy for judges online, and the repo public (issue #37).
