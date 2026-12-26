@@ -101,4 +101,5 @@ Next: answer reviews. No new features after this, only fixes.
 Next: kart, the person, says yes or no to #28 into `main` and to the story on #26. Then the yard video and the pairs from issue #10. Only fixes until then.
 
 26 Dec, 12:45: kart said yes to both merges. #28, #29 and #25 are in `main`, which now has the rider app, the video map and the video step. Before merging, the same files passed 378 Python and 321 web tests, without the 4 GPU ones. #38 adds open trenches and a map file for other programs.
-Next: a yes from kart on #38. Then the yard video, the pairs and the final map (#37).
+#38 is in `main` too (kart said yes). 379 Python and 324 web tests pass, without the 4 GPU ones.
+Next: the yard video, the pairs and the final map (#37).
