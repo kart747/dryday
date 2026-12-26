@@ -40,10 +40,12 @@ export function readRoute(found) {
   const points = found.geometry.coordinates.map(([lon, lat]) => ({ lat, lon }))
   const line = measure(points)
   let from = 0
+  let before = 0 // the length of the step that leads to this one
   const turns = []
   for (const step of found.legs.flatMap((leg) => leg.steps)) {
     const [lon, lat] = step.maneuver.location
-    from = closest(line, { lat, lon }, from - 5, from + step.distance + 400)?.along ?? from
+    from = closest(line, { lat, lon }, from - 5, from + before + 400)?.along ?? from
+    before = step.distance
     const text = turnText(step)
     const { type, modifier, exit } = step.maneuver
     const round = type === 'roundabout' || type === 'rotary'
