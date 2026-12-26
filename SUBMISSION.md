@@ -111,7 +111,9 @@ Three pretrained models do the seeing in the photo check. We trained none of the
 | Clearly different places | 0 of 279 accepted |
 | **A similar building** | **12 of 152 accepted, all wrong** |
 
-We then made one limit stricter. On the same photos, that leaves 2 of the 12 lookalikes. We chose the limit on these photos, so it is no proof for other streets. All numbers are in the [README](https://github.com/kart747/dryday#measured-so-far).
+**On a street drawn by a computer,** where the true position is known: 20 of 20 flooded pictures located, markers at most 1 cm off, and 0 of 20 pictures of another drawn street accepted. This is much easier than a real street. It is what the copy for judges shows, so you can take the water away under the marker.
+
+In the ETH3D test, we then made one limit stricter. On the same photos, that leaves 2 of the 12 lookalikes. We chose the limit on these photos, so it is no proof for other streets. All numbers are in the [README](https://github.com/kart747/dryday#measured-so-far).
 
 ### Impact, and what is not proven
 
@@ -141,7 +143,7 @@ Our own work is the reporting and review, the warning rules, the mapping and dra
 | link | status |
 |---|---|
 | Video | to add |
-| Copy of the app for judges | to add, needs a static host ([steps](README.md#page-for-judges)). The simulated ride and the saved results work in it without our laptops. A page with sample results is ready ([README](README.md#backup-the-page-with-sample-results)) for `#saved`, but the photo licence must be decided first |
+| Copy of the app for judges | to add, needs a static host ([steps](README.md#page-for-judges)). Judges can report a made-up drain, confirm it, hear it on a simulated ride, and see saved photo answers for a drawn street, all without our laptops and without the ETH3D photos |
 | Code | https://github.com/kart747/dryday, **private on 25 Dec** |
 
 ## Video shot list

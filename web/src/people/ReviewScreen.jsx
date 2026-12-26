@@ -105,7 +105,7 @@ export default function ReviewScreen() {
       {items?.map((item) => (
         <section key={item.id}>
           <h2>{onlyVideo(item) ? 'Video for a map' : item.reviewed ? `Said to be ${kindOf(item).gone.toLowerCase()}` : `New report: ${kindOf(item).name}`}</h2>
-          {item.photos.length ? item.photos.map((name) => <ReportPhoto key={name} reviewKey={key} name={`photos/${name}`} />) : <p><strong>No photo.</strong> {item.kind === 'wire' ? 'Nobody has to go near a live wire for one.' : 'It was marked during a ride.'}</p>}
+          {item.photos.length ? item.photos.map((name) => <ReportPhoto key={name} reviewKey={key} name={`photos/${name}`} />) : <p><strong>No photo.</strong> {item.kind === 'wire' ? 'Nobody has to go near a live wire for one.' : noServer() ? '' : 'It was marked during a ride.'}</p>}
           <RideMap drains={[item]} start={item} zoom={18} />
           <p>{item.people} say it is there, {item.covered} say {kindOf(item).gone.toLowerCase()}. {item.side ? `Side: ${item.side}, heading ${Math.round(item.heading)}°.` : 'Side not known.'}</p>
           {item.videos?.map((film) => <Film key={film.id} reviewKey={key} film={film} onDelete={() => removeVideo(film.id)} />)}
