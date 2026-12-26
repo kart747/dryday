@@ -1,7 +1,7 @@
 [project]
 name = "dryday"
 version = "0.1.0"
-description = "Marks a street's hidden drains on a photo taken during a flood"
+description = "Warns riders by voice about open drains that flood water hides, and marks them on a flood photo"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
