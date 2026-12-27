@@ -173,11 +173,13 @@ export default function RideScreen() {
       <h2>Try it from here</h2>
       <p>A short simulated ride in Bengaluru with made-up drains. Turn the sound on.{noServer() && ' Drains that you reported and confirmed in this copy are in it too.'}</p>
       <button className={noServer() ? 'primary' : ''} onClick={() => start({ route: sample.route, target: sample.route.points.at(-1), drains: noServer() ? practiceDrains() : sample.drains, list: 'ok', simulated: { path: sample.route, canSkip: true } })}>Play a simulated ride</button>
-      <h3>Or try one situation</h3>
-      <p>Each takes one to three minutes. Everything in them is made up.</p>
-      {SCENARIOS.map((scenario) => (
-        <button key={scenario.id} className="scenario" onClick={() => play(scenario)}><strong>{scenario.title}</strong><span>{scenario.about}</span></button>
-      ))}
+      <details className="scenarios">
+        <summary>Or try one situation: on foot, GPS lost, a missed turn and more</summary>
+        <p>Each takes one to three minutes. Everything in them is made up.</p>
+        {SCENARIOS.map((scenario) => (
+          <button key={scenario.id} className="scenario" onClick={() => play(scenario)}><strong>{scenario.title}</strong><span>{scenario.about}</span></button>
+        ))}
+      </details>
     </section>
   )
 
