@@ -40,13 +40,12 @@ test('one tap plays every part in order, with the real warnings, and always says
     expect(screen.getByText('Simulation.').parentElement.textContent).toMatch(/made-up dangers/)
     await wait(1)
   }
-  expect(parts).toEqual(['Dry day', 'Rain', 'Ride', 'Under the water', 'On foot', 'Photo check', 'Repair list'])
+  expect(parts).toEqual(['Dry day', 'Rain', 'Ride', 'Under the water', 'On foot', 'Photo check', 'AI', 'Results', 'Repair list'])
   expect(part()).toBe('Limits')
   // Each once: a ride that starts again would say them twice.
   expect(said).toEqual([
     expect.stringMatching(/^Drain warnings are on/),
     expect.stringMatching(/^Open drain in \d+ metres, on your left/),
-    expect.stringMatching(/^Electric danger in \d+ metres, on your right/),
     expect.stringMatching(/^You have arrived/),
     expect.stringMatching(/^Drain warnings are on/),
     expect.stringMatching(/^Open drain in [23]0 metres, on your left\. Walk carefully/),
@@ -68,7 +67,7 @@ test('without saved answers it says so and goes on', async () => {
   await tap('Photo check')
   expect(screen.getByText(/saved answers did not load/)).toBeTruthy()
   await wait(21)
-  expect(part()).toBe('Repair list')
+  expect(part()).toBe('AI')
 })
 
 test('a part can be played again, and leaving stops the voice', async () => {

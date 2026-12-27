@@ -39,18 +39,19 @@ function viewOf(chapter, seconds, ride) {
 function Street({ chapter, ride }) {
   const canvas = useRef(null)
   useEffect(() => {
-    const ctx = canvas.current.getContext('2d')
+    const sheet = canvas.current // the page may already be gone when the last frame is drawn
+    const ctx = sheet.getContext('2d')
     if (!ctx) return
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const began = performance.now()
     let last = began
     let frame
     function draw(now) {
-      const { clientWidth: width, clientHeight: height } = canvas.current
+      const { clientWidth: width, clientHeight: height } = sheet
       const sharp = Math.min(2, window.devicePixelRatio || 1)
-      if (canvas.current.width !== Math.round(width * sharp) || canvas.current.height !== Math.round(height * sharp)) {
-        canvas.current.width = Math.round(width * sharp)
-        canvas.current.height = Math.round(height * sharp)
+      if (sheet.width !== Math.round(width * sharp) || sheet.height !== Math.round(height * sharp)) {
+        sheet.width = Math.round(width * sharp)
+        sheet.height = Math.round(height * sharp)
       }
       ctx.setTransform(sharp, 0, 0, sharp, 0, 0)
       const at = ride.current
@@ -82,6 +83,39 @@ function ReportPhone({ beat, rain }) {
         <li className={rain || beat >= 2 ? 'on' : ''}>Confirmed by a reviewer</li>
       </ol>
       {(rain || beat >= 2) && <p role="status" className="demo-done">Riders will be warned.</p>}
+    </div>
+  )
+}
+
+const STEPS = [
+  ['Dry photos', 'ALIKED and LightGlue match them, COLMAP builds a 3D map. A person outlines each drain.', 'AI'],
+  ['Flood photo', 'UperNet hides water, people and vehicles. LightGlue matches the rest.', 'AI'],
+  ['Safety gate', 'Five fixed checks in plain code. If one fails, it refuses.', 'No AI'],
+  ['Answer', 'The drain in red, or \u201cCan\u2019t locate this street\u201d.', 'No AI'],
+]
+
+function HowSlide() {
+  return (
+    <div className="demo-slide">
+      <h2>AI finds the place. Plain code decides if we may trust it.</h2>
+      <ol className="demo-steps">
+        {STEPS.map(([name, text, kind]) => <li key={name}><small className={kind === 'AI' ? 'ai' : ''}>{kind}</small><strong>{name}</strong><span>{text}</span></li>)}
+      </ol>
+      <p>The voice warnings use simple rules on the phone, with no AI, so each rule can be tested.</p>
+    </div>
+  )
+}
+
+/** The numbers are from "Measured so far" in the README. Change them there first. */
+function ResultsSlide() {
+  return (
+    <div className="demo-slide">
+      <h2>Photo check, measured on a street drawn by a computer</h2>
+      <dl className="demo-numbers">
+        <div><dd>20 of 20</dd><dt>flooded pictures located, marks at most 1 cm off</dt></div>
+        <div><dd>0 of 20</dd><dt>pictures of another street accepted</dt></div>
+      </dl>
+      <p><strong>Much easier than real life.</strong> On public sample photos, 2 pictures of lookalike places still got through. Not measured on a real street or in a real flood.</p>
     </div>
   )
 }
@@ -180,7 +214,7 @@ export default function DemoScreen() {
       setPlace(first.kind)
     } else {
       now.wanted = LANE
-      setPlace(PLACES.every(({ z }) => z < along) ? 'after' : along > DRAIN.z ? 'between' : 'before')
+      setPlace(along > DRAIN.z ? 'between' : 'before')
     }
     const wait = found.arrived ? AFTER_ARRIVING_MS : id === 'walk' && !fix.speed ? 2000 : null
     if (wait && !arriving.current) arriving.current = setTimeout(() => go(indexOf(id) + 1), wait)
@@ -188,15 +222,15 @@ export default function DemoScreen() {
   const leaveRide = useCallback(() => go(indexOf(id) + 1), [go, id])
 
   const photo = id === 'photo' && answers && (beat === 2 ? answers.refused : answers.found)
-  const caption = !chapter ? null : ['ride', 'walk'].includes(id) ? CAPTIONS[id][place] : CAPTIONS[id][Math.min(beat, CAPTIONS[id].length - 1)]
+  const caption = !chapter || chapter.slide ? null : ['ride', 'walk'].includes(id) ? CAPTIONS[id][place] : CAPTIONS[id][Math.min(beat, CAPTIONS[id].length - 1)]
 
   return (
-    <div className={chapter ? 'demo' : 'demo waiting'}>
+    <div className={chapter && !chapter.slide ? 'demo' : 'demo wide'}>
       <p className="demo-strip"><strong>Simulation.</strong> Drawn street, made-up dangers. <a href="#">Close</a></p>
       <div className="demo-stage">
         {photo ? (
           <div className="demo-photo"><MarkedPhoto key={photo.photo} src={`saved/${beat === 1 ? photo.dry : photo.photo}`} size={[photo.width, photo.height]} hazards={photo.result.hazards} plain /></div>
-        ) : id === 'city' ? <RepairList /> : <Street key={run} chapter={id} ride={ride} />}
+        ) : id === 'how' ? <HowSlide /> : id === 'results' ? <ResultsSlide /> : id === 'city' ? <RepairList /> : <Street key={run} chapter={id} ride={ride} />}
         {!chapter && (
           <div className="demo-start">
             <h1>Can you see the open drain?</h1>
@@ -206,7 +240,7 @@ export default function DemoScreen() {
         )}
         {caption && <p className="demo-caption" role="status">{caption}</p>}
       </div>
-      {chapter && <div className="demo-phone">
+      {chapter && !chapter.slide && <div className="demo-phone">
         {['ride', 'walk'].includes(id) ? <LiveRide key={run} {...(id === 'walk' ? WALK : RIDE)} voice={voice} noVoice={noVoice} onUpdate={follow} onEnd={leaveRide} />
           : id === 'photo' ? (
             <div className="demo-card">

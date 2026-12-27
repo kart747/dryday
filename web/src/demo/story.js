@@ -7,11 +7,12 @@ const street = part(sample.route, 330, 755) // straight, so the drawing needs no
 export const line = measure(street.points)
 
 /** Made once: a new object here would start the ride again. */
+const way = part(street, 0, 210) // it ends soon after the drain, or the video gets longer than 3 minutes
 export const RIDE = {
-  route: street,
-  target: street.points.at(-1),
+  route: way,
+  target: way.points.at(-1),
   drains: [danger(street, 165, 'drain', 'left'), danger(street, 325, 'wire', 'right')],
-  simulated: { title: 'demo', path: street },
+  simulated: { title: 'demo', path: way },
 }
 
 /** The dangers as the drawing needs them: metres along the street and which side. */
@@ -47,6 +48,8 @@ export const CHAPTERS = [
   { id: 'reveal', name: 'Under the water', seconds: 11, beats: [5] },
   { id: 'walk', name: 'On foot', beats: [] },
   { id: 'photo', name: 'Photo check', seconds: 20, beats: [6, 12] },
+  { id: 'how', name: 'AI', seconds: 12, beats: [], slide: true },
+  { id: 'results', name: 'Results', seconds: 12, beats: [], slide: true },
   { id: 'city', name: 'Repair list', seconds: 14, beats: [8] },
   { id: 'limits', name: 'Limits', beats: [] },
 ]
@@ -57,9 +60,7 @@ export const CAPTIONS = {
   ride: {
     before: 'A rider comes. The app is on, the eyes stay on the road.',
     drain: 'The phone can’t see the drain either. It knows it from the report.',
-    between: 'Passed, on the far side of the lane.',
-    wire: 'It also knows live wires, potholes, trenches and underpasses that flood.',
-    after: 'Nothing had to be read or tapped.',
+    between: 'The same voice warns about live wires, potholes, trenches and underpasses that flood.',
   },
   reveal: ['Back to where the voice warned about a drain on the left.', 'Take the water away: there it is.'],
   walk: {
