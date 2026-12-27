@@ -59,7 +59,7 @@ function useScreenOn() {
 }
 
 /** The screen during a ride. Everything on it can be missed, because it is also said. `simulated` is a scenario, see scenarios.js. */
-export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', listAt, voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onEnd }) {
+export default function LiveRide({ route: firstRoute, target, drains, list = 'ok', listAt, voice, noVoice, missingVoice, simulated, walking = false, onMove, onDetour, onSpot, onUpdate, onEnd }) {
   const [route, setRoute] = useState(firstRoute)
   const [fix, setFix] = useState(null)
   const [state, setState] = useState(null)
@@ -106,6 +106,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       setFix(next)
       setState(found)
       if (!simulated) onMove(next)
+      onUpdate?.(next, found)
       found.say.forEach(voice.say)
       if (found.offRoute && target && (!simulated || simulated.detour) && Date.now() - lastRoute > REROUTE_MS) {
         lastRoute = Date.now()
@@ -138,7 +139,7 @@ export default function LiveRide({ route: firstRoute, target, drains, list = 'ok
       open = false
       player.current.stop()
     }
-  }, [guide, voice, simulated, target, firstRoute, onMove, onDetour])
+  }, [guide, voice, simulated, target, firstRoute, onMove, onDetour, onUpdate])
 
   function markHere() {
     if (simulated) return setNote('Simulated ride: nothing was saved.')

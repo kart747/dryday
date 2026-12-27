@@ -15,6 +15,7 @@ export function fakeFix(line, along, time, speed = SPEED) {
     speed: along >= line.length ? 0 : speed,
     heading,
     time,
+    along,
   }
 }
 

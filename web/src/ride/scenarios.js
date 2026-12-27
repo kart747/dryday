@@ -14,7 +14,7 @@ const BESIDE_M = 4
 export const WALKING_SPEED = 1.4
 
 /** A piece of a way, with its turns. */
-function part({ points, turns = [] }, from, to) {
+export function part({ points, turns = [] }, from, to) {
   const line = measure(points)
   const between = points.filter((_, i) => line.starts[i] > from && line.starts[i] < to)
   const place = (along) => {
@@ -29,7 +29,7 @@ function part({ points, turns = [] }, from, to) {
 }
 
 /** A made-up danger beside a way, this far from its start. */
-function danger(way, along, kind, side = null, more) {
+export function danger(way, along, kind, side = null, more) {
   const { lat, lon, heading } = pointAt(measure(way.points), along)
   const across = (heading + (side === 'left' ? -90 : 90)) * RAD
   const off = side ? BESIDE_M : 0

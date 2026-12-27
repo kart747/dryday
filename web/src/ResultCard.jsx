@@ -10,8 +10,8 @@ function away({ distance_m, direction }) {
   return `${distance < 1 ? 'Less than 1 m' : `About ${distance} m`} away, ${direction}`
 }
 
-/** The photo with the drains drawn on it. `size` is the size the corners were measured in. */
-function MarkedPhoto({ src, size, hazards }) {
+/** The photo with the drains drawn on it. `size` is the size the corners were measured in. `plain` leaves out the words. */
+export function MarkedPhoto({ src, size, hazards, plain = false }) {
   const [loaded, setLoaded] = useState(null) // width and height, after EXIF rotation like the corners
   const [failed, setFailed] = useState(false)
   const [width, height] = size ?? loaded ?? []
@@ -33,7 +33,7 @@ function MarkedPhoto({ src, size, hazards }) {
           </svg>
         )}
       </div>
-      {hazards.length > 0 && (
+      {hazards.length > 0 && !plain && (
         <p>White line: the drain. Red: the danger zone around it. Water outside the red is not shown to be safe.</p>
       )}
     </>
