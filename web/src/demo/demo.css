@@ -1,0 +1,47 @@
+/* One screen without scrolling, so it can be recorded: the street, the phone beside it, the parts below. */
+.demo { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; height: 100dvh; background: #0e0f11; color: #f3f3f4; }
+.demo-strip { grid-column: 1 / -1; padding: 0.3rem 1rem; background: var(--sign); color: var(--ink); text-align: center; }
+.demo-strip a { margin-left: 0.75rem; color: inherit; }
+.demo-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.demo.waiting .demo-stage { grid-column: 1 / -1; }
+.demo-street { display: block; width: 100%; height: 100%; }
+.demo-caption { position: absolute; left: 1.5rem; top: 1.5rem; max-width: min(34rem, calc(100% - 3rem)); padding: 0.7rem 1.1rem; border-radius: 1rem; background: rgb(14 15 17 / 0.86); color: #fff; font-size: clamp(1.1rem, 2.3vw, 1.75rem); font-weight: 560; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+.demo-start { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1.25rem; padding: 1.5rem; background: rgb(14 15 17 / 0.5); text-align: center; }
+.demo-start h1 { font-size: clamp(1.8rem, 5vw, 3.5rem); line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; }
+.demo-start p { max-width: 30rem; font-size: 1.2rem; }
+.demo-start button { max-width: 20rem; }
+.demo-photo { display: grid; place-items: center; width: 100%; height: 100%; container-type: size; }
+.demo-photo .photo { width: min(100cqw, 133.33cqh); }
+.demo-photo .photo img { border-radius: 0; }
+
+.demo-phone { width: min(22.5rem, 34vw); margin: 1rem; overflow: hidden; border: 0.5rem solid #000; border-radius: 2rem; background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px #4b4f56; }
+.demo-phone main.ride { height: 100%; }
+.demo-phone .ride-more { display: none; } /* the parts below end the ride */
+.demo-card { display: flex; flex-direction: column; gap: 1rem; height: 100%; padding: 1.5rem 1.25rem; overflow: auto; }
+.demo-card h2 { font-size: 1.6rem; }
+.demo-card svg { width: 1.6rem; height: 1.6rem; vertical-align: middle; }
+.demo-card .warning { padding: 1.25rem; border-radius: 1rem; background: var(--danger); color: #fff; font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+.demo-card ol { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.demo-card ol li { padding: 0.7rem 1rem; border: 1.5px solid var(--line); border-radius: 1rem; color: var(--mute); }
+.demo-card ol li.on { border-color: var(--fg); color: var(--fg); font-weight: 600; }
+.demo-card .demo-done { padding: 0.75rem 1rem; border-radius: 1rem; background: var(--sign); color: var(--ink); font-weight: 600; }
+
+.demo-chapters { grid-column: 1 / -1; display: flex; gap: 0.5rem; padding: 0 1rem 1rem; }
+.demo-chapters button { flex: 1 1 0; width: auto; min-width: 0; min-height: 3rem; padding: 0.4rem 0.6rem; border-color: #6d727a; color: #f3f3f4; }
+.demo-chapters button[aria-current] { border-color: var(--sign); background: var(--sign); color: var(--ink); }
+
+/* A phone: the street on top, the ride screen below it. */
+@media (max-width: 48rem) and (orientation: portrait) {
+  .demo { grid-template: auto minmax(0, 0.9fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .demo.waiting { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .demo-strip { font-size: 0.95rem; }
+  .demo-phone { width: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .demo-caption { left: 0.75rem; top: 0.75rem; max-width: calc(100% - 1.5rem); }
+  .demo-phone .ride-panel { display: none; }
+  .demo-card { gap: 0.6rem; padding: 1rem; font-size: 1rem; }
+  .demo-card h2 { font-size: 1.3rem; }
+  .demo-card ol { gap: 0.4rem; }
+  .demo-card ol li { padding: 0.35rem 0.8rem; }
+  .demo-chapters { padding: 0.5rem; overflow-x: auto; }
+  .demo-chapters button { flex: none; }
+}

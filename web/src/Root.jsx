@@ -5,6 +5,7 @@ import { noServer } from './copy.js'
 import SavedResults from './SavedResults.jsx'
 
 // The map library is only loaded on the screens with a map.
+const DemoScreen = lazy(() => import('./demo/DemoScreen.jsx'))
 const RideScreen = lazy(() => import('./ride/RideScreen.jsx'))
 const ReportScreen = lazy(() => import('./people/ReportScreen.jsx'))
 const DrainMap = lazy(() => import('./people/DrainMap.jsx'))
@@ -13,6 +14,7 @@ const ReviewScreen = lazy(() => import('./people/ReviewScreen.jsx'))
 function pick(hash) {
   const [page, id] = hash.slice(1).split('/')
   if (page === 'saved' || (page === 'check' && noServer())) return <SavedResults />
+  if (page === 'demo') return <DemoScreen />
   if (page === 'ride') return <RideScreen />
   if (page === 'report') return <ReportScreen key={hash} spotId={id} />
   if (page === 'map') return <DrainMap key={hash} drainId={id} />
