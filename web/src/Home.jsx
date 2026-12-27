@@ -40,7 +40,7 @@ function ForJudges() {
   const more = hasSaved(useSaved())
   return (
     <p className="notice">
-      <strong>Copy for judges, with made-up drains.</strong> Everything runs in your browser. <a href="#report">Report a drain</a>, <a href="#review">confirm it as the reviewer</a>, then hear it on the <a href="#ride">simulated ride</a>.{more && <> See also the <a href="#saved">saved photo answers</a>.</>}
+      <strong>Copy for judges, with made-up drains.</strong> Everything runs in your browser. <a href="#report">Report a drain</a>, <a href="#review">confirm it as the reviewer</a>, then hear it on the <a href="#ride">simulated ride</a>. Short on time? <a href="#demo">Play the two-minute demo</a>.{more && <> See also the <a href="#saved">saved photo answers</a>.</>}
     </p>
   )
 }
@@ -76,8 +76,11 @@ export default function Home() {
       <div className="heard">
         <h2 className="headline">Heard, <span>not read.</span></h2>
         <blockquote>&ldquo;Open drain in 80 metres, on your left. <strong>Slow down, and keep away from the left edge.</strong>&rdquo;</blockquote>
-        <p>This is what a rider hears. Try it with a short simulated ride and made-up drains.</p>
-        <a className="more" href="#ride">Go to the ride screen</a>
+        <p>This is what a rider hears. Watch it in a drawn street, or try it with a short simulated ride. The drains in both are made up.</p>
+        <div className="actions">
+          <a className="button" href="#demo">Play the demo</a>
+          <a className="more" href="#ride">Go to the ride screen</a>
+        </div>
       </div>
       {!noServer() && <footer><a href="#saved">Saved results</a></footer>}
     </main>

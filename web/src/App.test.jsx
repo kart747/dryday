@@ -82,7 +82,7 @@ test('home tells the user to stay on dry ground', () => {
 test('home has a way in for riders, reporters and neighbours', () => {
   render(<Home />)
   const links = new Set(screen.getAllByRole('link').map((link) => link.getAttribute('href')))
-  expect([...links]).toEqual(['#ride', '#report', '#map', '#check', '#saved'])
+  expect([...links]).toEqual(['#ride', '#report', '#map', '#check', '#demo', '#saved'])
 })
 
 test('suggests the street from GPS and still lets the person pick another', async () => {
