@@ -109,3 +109,6 @@ Next: put the copy online (a person logs in), the real drain and ride, the yard 
 
 26 Dec, task 60 done: "Next drain" past the last drain now ends the simulated ride on "You have arrived" (it said "Off the route"), with a test for a jump from every 10 seconds of the ride. The README has screenshots and a "Check it yourself" section with commands that ran in a fresh clone on Linux, and a proof link for each judging part. 383 Python (before the web fix, no Python code changed after) and 327 web tests pass, GPU tests not run. Not tried: those commands on a Mac or Windows.
 Next: no p1 task is `todo`. For the person kart: the video, the copy for judges online, and the repo public (issue #37).
+
+27 Dec, task 61 done on branch `sim-scenarios`: `#demo` plays the whole story in 111 s next to the real ride screen, and the ride screen has six situations to try. Also fixed: turns after a long road were announced hundreds of metres too early, in real routes too. 341 web tests pass, Python tests not run (no Python changed). Tried in desktop Chrome with its own voice, not on a phone.
+Next: merge when kart says yes, then record `#demo`. Chrome on kart's laptop only has online voices, so record with a connection.
