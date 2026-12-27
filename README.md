@@ -28,12 +28,15 @@ npm --prefix web ci
 npm --prefix web test
 uv run --no-project --python 3.11 --with pytest --with numpy --with pydantic --with pillow python -m pytest tests/core
 
-# 2. Try the app without our server: report a made-up drain, confirm it, then hear it on a simulated ride
+# 2. Try the app without our server
 VITE_NO_SERVER=1 npm --prefix web run build
-python3 -m http.server 8032 --bind 127.0.0.1 -d web/dist      # http://localhost:8032
+python3 -m http.server 8032 --bind 127.0.0.1 -d web/dist
 ```
 
-**On 26 December 2026,** 383 Python tests and 327 web tests passed on a Linux laptop. The 4 tests that load the real models were not run that day. The full Python suite needs the [setup](#set-up) below.
+- **Watch it in under 3 minutes:** <http://localhost:8032/#demo>, with the sound on. A simulation on a drawn street: a drain is reported, it rains, the phone warns by voice, and the photo check marks the drain.
+- **Try it yourself:** <http://localhost:8032>. Report a made-up drain, confirm it as the reviewer, then hear it on the simulated ride.
+
+**On 27 December 2026,** 383 Python tests and 341 web tests passed on a Linux laptop. The 4 tests that load the real models were not run that day. The full Python suite needs the [setup](#set-up) below.
 
 | what to judge | what we did | where to check it |
 |---|---|---|
@@ -362,7 +365,7 @@ The maps and the route search still come from the public OpenStreetMap services.
 2. **Saved results:** the copy already has answers for a drawn street. To show others, see the next section, and work in a copy of `web/dist`, because every build empties it.
 3. **Try it from a plain folder.** `uv run python -m http.server 8032 --bind 127.0.0.1 -d <the copy>`, then open <http://localhost:8032>. Opening `index.html` as a file does not work.
 4. **Upload the contents of the copy.** On Cloudflare: *Workers & Pages*, create a Pages project, upload the folder. With the command line: `npx wrangler pages deploy <the copy> --project-name dryday`, after `npx wrangler login`. Any other static host works too, also in a subfolder. (Not tried by us yet.)
-5. **Check it on a phone,** with mobile data and signed out: play the simulated ride with sound, then open `#saved`.
+5. **Check it on a phone,** with mobile data and signed out: play `#demo` and the simulated ride with sound, then open `#saved`.
 
 ## Fill the saved results page
 
