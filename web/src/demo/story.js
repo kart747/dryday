@@ -1,7 +1,7 @@
 /** The demo: one made-up street, and the ride on it. The drawing and the ride screen both read this. */
 import { closest, measure } from '../ride/geo.js'
 import sample from '../ride/sample.json'
-import { danger, part } from '../ride/scenarios.js'
+import { WALKING_SPEED, danger, part } from '../ride/scenarios.js'
 
 const street = part(sample.route, 330, 755) // straight, so the drawing needs no corner
 export const line = measure(street.points)
@@ -18,13 +18,36 @@ export const RIDE = {
 export const PLACES = RIDE.drains.map((drain) => ({ kind: drain.kind, side: drain.side, z: closest(line, drain).along }))
 export const DRAIN = PLACES[0]
 
-/** Seconds: how long a chapter stays, and when its parts begin. The ride ends when the rider arrives. */
+/** The same drain, met on foot. It starts far enough away for GPS to learn the direction. */
+export const WALK_FROM = DRAIN.z - 44
+const pavement = part(street, WALK_FROM, DRAIN.z + 6)
+export const WALK = {
+  route: null,
+  target: pavement.points.at(-1),
+  drains: RIDE.drains,
+  walking: true,
+  simulated: { title: 'demo', path: pavement, speed: WALKING_SPEED },
+}
+
+/** What the people who repair the road get. Made up, like everything here. */
+const reported = (kind, along, side, trust, people, day) => danger(street, along, kind, side, { trust, people, covered: 0, last_seen: `2026-12-${day}T10:00:00+05:30` })
+export const PLACES_TO_REPAIR = [
+  reported('drain', 165, 'left', 'confirmed', 4, 21),
+  reported('wire', 325, 'right', 'confirmed', 3, 24),
+  reported('trench', 90, 'left', 'confirmed', 2, 23),
+  reported('pothole', 240, 'right', 'reported', 2, 25),
+  reported('underpass', 400, null, 'reported', 1, 26),
+]
+
+/** Seconds: how long a chapter stays, and when its parts begin. The ride and the walk end when their way does. */
 export const CHAPTERS = [
   { id: 'dry', name: 'Dry day', seconds: 16, beats: [5, 10] },
   { id: 'rain', name: 'Rain', seconds: 10, beats: [6] },
   { id: 'ride', name: 'Ride', beats: [] },
   { id: 'reveal', name: 'Under the water', seconds: 11, beats: [5] },
+  { id: 'walk', name: 'On foot', beats: [] },
   { id: 'photo', name: 'Photo check', seconds: 20, beats: [6, 12] },
+  { id: 'city', name: 'Repair list', seconds: 14, beats: [8] },
   { id: 'limits', name: 'Limits', beats: [] },
 ]
 
@@ -39,10 +62,16 @@ export const CAPTIONS = {
     after: 'Nothing had to be read or tapped.',
   },
   reveal: ['Back to where the voice warned about a drain on the left.', 'Take the water away: there it is.'],
+  walk: {
+    before: 'Not only riders. Someone walks home through the same water.',
+    drain: 'On foot it speaks later, from about 25 metres.',
+    between: 'The same report warned both of them.',
+  },
   photo: [
-    'On foot: one photo of the flooded street, and the app marks the drain.',
+    'Still not sure where it is? One photo from dry ground, and the app marks the drain.',
     'The same view without water. The drain is inside the mark.',
     'A street it does not know. It refuses, because a wrong mark is worse than none.',
   ],
+  city: ['A ward office can get the same reports as a repair list, and close the drain.', 'A delivery or map company could load the same places as a map file.'],
   limits: ['This was a simulation.'],
 }

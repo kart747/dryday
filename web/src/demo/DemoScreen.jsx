@@ -1,33 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Icon from '../icons.jsx'
+import { mapFile } from '../people/mapFile.js'
+import { listRows } from '../people/repairList.js'
 import { MarkedPhoto } from '../ResultCard.jsx'
 import LiveRide from '../ride/LiveRide.jsx'
 import '../ride/ride.css'
-import { SPEED } from '../ride/simulate.js'
 import { createVoice } from '../ride/voice.js'
 import { line as words } from '../ride/words.js'
 import { useSaved } from '../saved.js'
 import './demo.css'
-import { CAPTIONS, CHAPTERS, DRAIN, PLACES, RIDE } from './story.js'
+import { CAPTIONS, CHAPTERS, DRAIN, PLACES, PLACES_TO_REPAIR, RIDE, WALK, WALK_FROM } from './story.js'
 import { drawStreet } from './street.js'
 
 const LANE = -1.2 // riding on the left
 const AWAY = { left: 0.9, right: -2.4 }
 const LOOK_FROM = 5.5 // metres before the drain
 const AFTER_ARRIVING_MS = 5500 // the last sentence takes that long
+const indexOf = (id) => CHAPTERS.findIndex((one) => one.id === id)
+const fresh = (id) => {
+  const along = id === 'walk' ? WALK_FROM : 0
+  return { along, time: Date.now(), speed: 0, x: LANE, z: along, wanted: LANE, lean: 0 }
+}
 const ease = (share) => {
   const x = Math.min(1, Math.max(0, share))
   return x * x * (3 - 2 * x)
 }
 
-/** What the street looks like this many seconds into a chapter. The ride itself comes from its GPS fixes. */
+/** What the street looks like this many seconds into a chapter. The ride and the walk come from its GPS fixes. */
 function viewOf(chapter, seconds, ride) {
   const still = { x: LANE - 0.6, z: DRAIN.z - LOOK_FROM }
   if (chapter === 'dry') return { camera: { ...still, z: DRAIN.z - 15 + (15 - LOOK_FROM) * ease(seconds / 6) }, wet: 0, flood: 0 }
   if (chapter === 'rain') return { camera: still, wet: ease(seconds / 2.5), flood: ease((seconds - 1.5) / 5) }
   if (chapter === 'reveal') return { camera: still, wet: 1 - 0.6 * ease((seconds - 4) / 3), flood: 1 - ease((seconds - 3) / 3.5), mark: ease((seconds - 6) / 1) }
   if (chapter === 'start') return { camera: still, wet: 1, flood: 1 }
-  return { camera: { x: ride.x, z: ride.z, lean: ride.lean }, wet: 1, flood: 1, riding: chapter === 'ride' }
+  return { camera: { x: ride.x, z: ride.z, lean: chapter === 'walk' ? 0 : ride.lean }, wet: 1, flood: 1, riding: chapter === 'ride' }
 }
 
 function Street({ chapter, ride }) {
@@ -80,6 +86,36 @@ function ReportPhone({ beat, rain }) {
   )
 }
 
+/** The table that the app saves, as a spreadsheet shows it. */
+function RepairList() {
+  const [head, ...rows] = listRows(PLACES_TO_REPAIR)
+  const shown = [0, 1, 2, 4, 5, 6]
+  return (
+    <div className="demo-sheet">
+      <table>
+        <caption>Repair list, made-up places</caption>
+        <thead><tr>{shown.map((i) => <th key={i} scope="col">{head[i]}</th>)}</tr></thead>
+        <tbody>{rows.map((row) => <tr key={row.at(-1)}>{shown.map((i) => <td key={i}>{typeof row[i] === 'number' && i > 4 ? row[i].toFixed(5) : row[i]}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function SharePhone({ beat }) {
+  const [first] = JSON.parse(mapFile(PLACES_TO_REPAIR)).features
+  return (
+    <div className="demo-card">
+      <h2>Drain map</h2>
+      <p>The same reports, for people who can fix the road.</p>
+      <ol>
+        <li className={beat === 0 ? 'on' : ''}>Save these as a repair list</li>
+        <li className={beat === 1 ? 'on' : ''}>Save these as a map file</li>
+      </ol>
+      {beat === 1 && <p><strong>{first.properties.name}</strong><br />{first.properties.note}</p>}
+    </div>
+  )
+}
+
 /** The answers are real ones from the photo check, saved with their drawn pictures. */
 function answersIn(saved) {
   if (!Array.isArray(saved)) return null
@@ -95,7 +131,7 @@ export default function DemoScreen() {
   const [place, setPlace] = useState('before')
   const [voice, setVoice] = useState(null)
   const [noVoice, setNoVoice] = useState(false)
-  const ride = useRef({ along: 0, time: 0, speed: 0, x: LANE, z: 0, wanted: LANE, lean: 0 })
+  const ride = useRef(fresh())
   const arriving = useRef(null)
   const answers = answersIn(useSaved())
   const chapter = CHAPTERS[at]
@@ -104,7 +140,7 @@ export default function DemoScreen() {
   const go = useCallback((next) => {
     clearTimeout(arriving.current)
     arriving.current = null
-    ride.current = { along: 0, time: Date.now(), speed: 0, x: LANE, z: 0, wanted: LANE, lean: 0 }
+    ride.current = fresh(CHAPTERS[next]?.id)
     setBeat(0)
     setPlace('before')
     setAt(next)
@@ -115,9 +151,9 @@ export default function DemoScreen() {
   function play(next) {
     voice?.stop()
     setNoVoice(false)
-    const fresh = createVoice(() => setNoVoice(true))
-    fresh.start()
-    setVoice(fresh)
+    const spoken = createVoice(() => setNoVoice(true))
+    spoken.start()
+    setVoice(spoken)
     go(next)
   }
   useEffect(() => () => voice?.stop(), [voice])
@@ -125,7 +161,7 @@ export default function DemoScreen() {
 
   useEffect(() => {
     if (!chapter) return
-    if (chapter.id === 'ride') voice.say(words('started', false))
+    if (['ride', 'walk'].includes(chapter.id)) voice.say(words('started', false))
     const timers = chapter.beats.map((seconds, i) => setTimeout(() => setBeat(i + 1), seconds * 1000))
     if (chapter.seconds) timers.push(setTimeout(() => go(at + 1), chapter.seconds * 1000))
     return () => timers.forEach(clearTimeout)
@@ -134,23 +170,25 @@ export default function DemoScreen() {
   /** The drawing follows the same fixes and the same warnings as the ride screen. */
   const follow = useCallback((fix, found) => {
     const now = ride.current
-    now.along = fix.along
+    const along = fix.along + (id === 'walk' ? WALK_FROM : 0)
+    now.along = along
     now.time = Date.now()
-    now.speed = fix.speed ? SPEED : 0
+    now.speed = fix.speed
     const [first] = found.warning?.drains ?? []
     if (first) {
       now.wanted = AWAY[first.onSide] ?? LANE
       setPlace(first.kind)
     } else {
       now.wanted = LANE
-      setPlace(PLACES.every(({ z }) => z < fix.along) ? 'after' : fix.along > DRAIN.z ? 'between' : 'before')
+      setPlace(PLACES.every(({ z }) => z < along) ? 'after' : along > DRAIN.z ? 'between' : 'before')
     }
-    if (found.arrived && !arriving.current) arriving.current = setTimeout(() => go(CHAPTERS.findIndex((one) => one.id === 'ride') + 1), AFTER_ARRIVING_MS)
-  }, [go])
-  const leaveRide = useCallback(() => go(CHAPTERS.findIndex((one) => one.id === 'ride') + 1), [go])
+    const wait = found.arrived ? AFTER_ARRIVING_MS : id === 'walk' && !fix.speed ? 2000 : null
+    if (wait && !arriving.current) arriving.current = setTimeout(() => go(indexOf(id) + 1), wait)
+  }, [go, id])
+  const leaveRide = useCallback(() => go(indexOf(id) + 1), [go, id])
 
   const photo = id === 'photo' && answers && (beat === 2 ? answers.refused : answers.found)
-  const caption = !chapter ? null : id === 'ride' ? CAPTIONS.ride[place] : CAPTIONS[id][Math.min(beat, CAPTIONS[id].length - 1)]
+  const caption = !chapter ? null : ['ride', 'walk'].includes(id) ? CAPTIONS[id][place] : CAPTIONS[id][Math.min(beat, CAPTIONS[id].length - 1)]
 
   return (
     <div className={chapter ? 'demo' : 'demo waiting'}>
@@ -158,18 +196,18 @@ export default function DemoScreen() {
       <div className="demo-stage">
         {photo ? (
           <div className="demo-photo"><MarkedPhoto key={photo.photo} src={`saved/${beat === 1 ? photo.dry : photo.photo}`} size={[photo.width, photo.height]} hazards={photo.result.hazards} plain /></div>
-        ) : <Street key={run} chapter={id} ride={ride} />}
+        ) : id === 'city' ? <RepairList /> : <Street key={run} chapter={id} ride={ride} />}
         {!chapter && (
           <div className="demo-start">
             <h1>Can you see the open drain?</h1>
-            <p>Neither can a rider. This is how DryDay warns them. Two minutes, turn the sound on.</p>
+            <p>Neither can someone who rides or walks here. This is how DryDay warns them. Under three minutes, turn the sound on.</p>
             <button className="primary" onClick={() => play(0)}><strong>Play the demo</strong></button>
           </div>
         )}
         {caption && <p className="demo-caption" role="status">{caption}</p>}
       </div>
       {chapter && <div className="demo-phone">
-        {id === 'ride' ? <LiveRide key={run} {...RIDE} voice={voice} noVoice={noVoice} onUpdate={follow} onEnd={leaveRide} />
+        {['ride', 'walk'].includes(id) ? <LiveRide key={run} {...(id === 'walk' ? WALK : RIDE)} voice={voice} noVoice={noVoice} onUpdate={follow} onEnd={leaveRide} />
           : id === 'photo' ? (
             <div className="demo-card">
               <h2>Flood photo check</h2>
@@ -177,11 +215,11 @@ export default function DemoScreen() {
               {photo?.result.hazards.map((hazard) => <p key={hazard.id} className="where">{hazard.direction}</p>)}
               <p>A real answer of our models and safety checks, for a street drawn by a computer.</p>
             </div>
-          ) : id === 'limits' ? (
+          ) : id === 'city' ? <SharePhone beat={beat} /> : id === 'limits' ? (
             <div className="demo-card">
               <h2>What we don&rsquo;t know yet</h2>
               <ul>
-                <li>Not tested on a real ride or in a real flood.</li>
+                <li>Not tested on a real ride or walk, or in a real flood.</li>
                 <li>It only knows what people reported.</li>
                 <li>It never says that a road is safe.</li>
               </ul>

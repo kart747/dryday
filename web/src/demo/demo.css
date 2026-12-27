@@ -14,6 +14,12 @@
 .demo-photo .photo { width: min(100cqw, 133.33cqh); }
 .demo-photo .photo img { border-radius: 0; }
 
+.demo-sheet { display: grid; align-content: center; height: 100%; padding: 7rem 1.5rem 1.5rem; overflow: auto; background: #d9dbdf; }
+.demo-sheet table { width: 100%; border-collapse: collapse; background: #fff; color: #0e0f11; font-size: clamp(0.8rem, 1.35vw, 1.1rem); }
+.demo-sheet caption { padding: 0.5rem 0.75rem; background: #0e0f11; color: #fff; font-weight: 600; text-align: left; }
+.demo-sheet :is(th, td) { padding: 0.6rem 0.75rem; border: 1px solid #c3c6cc; text-align: left; vertical-align: top; }
+.demo-sheet th { background: #f0f1f3; }
+
 .demo-phone { width: min(22.5rem, 34vw); margin: 1rem; overflow: hidden; border: 0.5rem solid #000; border-radius: 2rem; background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px #4b4f56; }
 .demo-phone main.ride { height: 100%; }
 .demo-phone .ride-more { display: none; } /* the parts below end the ride */
@@ -38,6 +44,9 @@
   .demo-phone { width: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
   .demo-caption { left: 0.75rem; top: 0.75rem; max-width: calc(100% - 1.5rem); }
   .demo-phone .ride-panel { display: none; }
+  .demo-sheet { align-content: start; padding: 6.5rem 0.75rem 0.75rem; }
+  .demo-sheet :is(th, td) { padding: 0.3rem; font-size: 0.75rem; }
+  .demo-sheet :is(th, td):nth-child(n + 4) { display: none; }
   .demo-card { gap: 0.6rem; padding: 1rem; font-size: 1rem; }
   .demo-card h2 { font-size: 1.3rem; }
   .demo-card ol { gap: 0.4rem; }

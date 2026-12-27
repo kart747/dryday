@@ -40,7 +40,7 @@ function ForJudges() {
   const more = hasSaved(useSaved())
   return (
     <p className="notice">
-      <strong>Copy for judges, with made-up drains.</strong> Everything runs in your browser. <a href="#report">Report a drain</a>, <a href="#review">confirm it as the reviewer</a>, then hear it on the <a href="#ride">simulated ride</a>. Short on time? <a href="#demo">Play the two-minute demo</a>.{more && <> See also the <a href="#saved">saved photo answers</a>.</>}
+      <strong>Copy for judges, with made-up drains.</strong> Everything runs in your browser. <a href="#report">Report a drain</a>, <a href="#review">confirm it as the reviewer</a>, then hear it on the <a href="#ride">simulated ride</a>. Short on time? <a href="#demo">Play the short demo</a>.{more && <> See also the <a href="#saved">saved photo answers</a>.</>}
     </p>
   )
 }
