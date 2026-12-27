@@ -95,11 +95,9 @@ Three pretrained models do the seeing in the photo check. We trained none of the
 
 **On a computer, with made-up drains:** automated tests check that a drain is said once, in time and on the correct side, and that lost GPS is spoken.
 
-**On a real ride: to add.** Not measured yet: real drains reported, warnings spoken in time, and whether they are heard through a helmet, rain and traffic.
+**On a real ride: not tested.** The ride in our video is a simulation on a drawn street, with a made-up drain. We have not measured whether a warning is heard in time through a helmet, rain and traffic.
 
 **In one real yard,** with a board as a **stand-in drain** and a newspaper over it, checked by eye: 5 new photos, 4 located, 1 refused, no marker in the wrong place. All were taken within an hour of the map. No flood, and the error was not measured.
-
-**On the final map of that yard: to add** from `eval/report.md` once task 15 is done. Not measured yet: share located, median and worst marker error, confident wrong markers, seconds per photo.
 
 **On public sample photos** ([ETH3D](https://www.eth3d.net)), with made-up drains and painted water:
 
@@ -142,7 +140,7 @@ Our own work is the reporting and review, the warning rules, the mapping and dra
 
 | link | status |
 |---|---|
-| Video | to add |
+| Video | recorded on 27 Dec, 2:39, a simulation. The link is added after the upload |
 | Copy of the app for judges | to add, needs a static host ([steps](README.md#page-for-judges)). Judges can report a made-up drain, confirm it, hear it on a simulated ride, and see saved photo answers for a drawn street, all without our laptops and without the ETH3D photos |
 | Code | https://github.com/kart747/dryday, **private on 25 Dec** |
 
