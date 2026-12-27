@@ -8,16 +8,18 @@ const cell = (value) => `"${String(value ?? '').replace(/^[=+@\t\r]/, "'$&").rep
 
 const localDay = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
 
-/** Confirmed first, then what most phones reported, then what was seen longest ago. */
-export function repairList(drains) {
+/** The rows, with the names of the columns first. Confirmed ones come first, then what most phones reported, then what was seen longest ago. */
+export function listRows(drains) {
   const order = [...drains].sort((a, b) =>
     (b.trust === 'confirmed') - (a.trust === 'confirmed') || b.people - a.people || String(a.last_seen).localeCompare(String(b.last_seen)))
   const rows = order.map((drain) => [
     kindOf(drain).name, drain.trust === 'confirmed' ? 'yes' : 'no', drain.people, drain.covered, drain.last_seen && localDay(new Date(drain.last_seen)), drain.lat, drain.lon,
     `https://www.openstreetmap.org/?mlat=${drain.lat}&mlon=${drain.lon}#map=19/${drain.lat}/${drain.lon}`, drain.id,
   ])
-  return [COLUMNS, ...rows].map((row) => row.map(cell).join(',')).join('\r\n')
+  return [COLUMNS, ...rows]
 }
+
+export const repairList = (drains) => listRows(drains).map((row) => row.map(cell).join(',')).join('\r\n')
 
 /** Opens in any spreadsheet. The mark at the start tells Excel that it is UTF-8. */
 export const saveList = (drains) => saveFile(`dryday-repair-list-${localDay(new Date())}.csv`, 'text/csv', '\ufeff', repairList(drains))
